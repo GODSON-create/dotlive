@@ -2624,6 +2624,14 @@ export type Database = {
         Args: { _key: string; _reason: string; _value: number }
         Returns: undefined
       }
+      verify_academy_certificate: {
+        Args: { _certificate_id: string }
+        Returns: {
+          certificate_id: string
+          issued_at: string
+          program_name: string
+        }[]
+      }
       wallet_reconciliation: {
         Args: never
         Returns: {
