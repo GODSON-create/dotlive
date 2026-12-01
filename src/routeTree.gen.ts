@@ -33,7 +33,9 @@ import { Route as AuthenticatedChallengeReportRouteImport } from './routes/_auth
 import { Route as AuthenticatedCommunityRouteImport } from './routes/_authenticated/community'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDemoRouteImport } from './routes/_authenticated/demo'
+import { Route as AuthenticatedFindrRouteImport } from './routes/_authenticated/findr'
 import { Route as AuthenticatedFoundryRouteImport } from './routes/_authenticated/foundry'
+import { Route as AuthenticatedInvestRouteImport } from './routes/_authenticated/invest'
 import { Route as AuthenticatedInvestorRouteImport } from './routes/_authenticated/investor'
 import { Route as AuthenticatedLeaderboardsRouteImport } from './routes/_authenticated/leaderboards'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
@@ -49,9 +51,12 @@ import { Route as FounderDotIdRouteImport } from './routes/founder.$dotId'
 import { Route as RRefRouteImport } from './routes/r.$ref'
 import { Route as ResultIdRouteImport } from './routes/result.$id'
 import { Route as VentureSlugRouteImport } from './routes/venture.$slug'
+import { Route as AuthenticatedBuildIndexRouteImport } from './routes/_authenticated/build.index'
 import { Route as AuthenticatedExploreCommunitiesIndexRouteImport } from './routes/_authenticated/explore-communities.index'
 import { Route as AuthenticatedExploreCommunitiesIdRouteImport } from './routes/_authenticated/explore-communities.$id'
 import { Route as AuthenticatedJoinCodeRouteImport } from './routes/_authenticated/join.$code'
+import { Route as AuthenticatedBuildVenturesIdRouteImport } from './routes/_authenticated/build.ventures.$id'
+import { Route as AuthenticatedBuildVenturesNewRouteImport } from './routes/_authenticated/build.ventures.new'
 import { Route as ApiPublicPingLinkCallbackRouteImport } from './routes/api/public/ping/link-callback'
 import { Route as ApiPublicPingWebhookRouteImport } from './routes/api/public/ping/webhook'
 import { Route as ApiPublicWebhooksPaystackRouteImport } from './routes/api/public/webhooks/paystack'
@@ -177,9 +182,19 @@ const AuthenticatedDemoRoute = AuthenticatedDemoRouteImport.update({
   path: '/demo',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFindrRoute = AuthenticatedFindrRouteImport.update({
+  id: '/findr',
+  path: '/findr',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedFoundryRoute = AuthenticatedFoundryRouteImport.update({
   id: '/foundry',
   path: '/foundry',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedInvestRoute = AuthenticatedInvestRouteImport.update({
+  id: '/invest',
+  path: '/invest',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedInvestorRoute = AuthenticatedInvestorRouteImport.update({
@@ -259,6 +274,11 @@ const VentureSlugRoute = VentureSlugRouteImport.update({
   path: '/venture/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedBuildIndexRoute = AuthenticatedBuildIndexRouteImport.update({
+  id: '/build/',
+  path: '/build/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedExploreCommunitiesIndexRoute =
   AuthenticatedExploreCommunitiesIndexRouteImport.update({
     id: '/explore-communities/',
@@ -276,6 +296,18 @@ const AuthenticatedJoinCodeRoute = AuthenticatedJoinCodeRouteImport.update({
   path: '/join/$code',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBuildVenturesIdRoute =
+  AuthenticatedBuildVenturesIdRouteImport.update({
+    id: '/build/ventures/$id',
+    path: '/build/ventures/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedBuildVenturesNewRoute =
+  AuthenticatedBuildVenturesNewRouteImport.update({
+    id: '/build/ventures/new',
+    path: '/build/ventures/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicPingLinkCallbackRoute =
   ApiPublicPingLinkCallbackRouteImport.update({
     id: '/api/public/ping/link-callback',
@@ -318,7 +350,9 @@ export interface FileRoutesByFullPath {
   '/community': typeof AuthenticatedCommunityRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/demo': typeof AuthenticatedDemoRoute
+  '/findr': typeof AuthenticatedFindrRoute
   '/foundry': typeof AuthenticatedFoundryRoute
+  '/invest': typeof AuthenticatedInvestRoute
   '/investor': typeof AuthenticatedInvestorRoute
   '/leaderboards': typeof AuthenticatedLeaderboardsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -336,7 +370,10 @@ export interface FileRoutesByFullPath {
   '/venture/$slug': typeof VentureSlugRoute
   '/explore-communities/$id': typeof AuthenticatedExploreCommunitiesIdRoute
   '/join/$code': typeof AuthenticatedJoinCodeRoute
+  '/build/': typeof AuthenticatedBuildIndexRoute
   '/explore-communities/': typeof AuthenticatedExploreCommunitiesIndexRoute
+  '/build/ventures/$id': typeof AuthenticatedBuildVenturesIdRoute
+  '/build/ventures/new': typeof AuthenticatedBuildVenturesNewRoute
   '/api/public/ping/link-callback': typeof ApiPublicPingLinkCallbackRoute
   '/api/public/ping/webhook': typeof ApiPublicPingWebhookRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
@@ -365,7 +402,9 @@ export interface FileRoutesByTo {
   '/community': typeof AuthenticatedCommunityRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/demo': typeof AuthenticatedDemoRoute
+  '/findr': typeof AuthenticatedFindrRoute
   '/foundry': typeof AuthenticatedFoundryRoute
+  '/invest': typeof AuthenticatedInvestRoute
   '/investor': typeof AuthenticatedInvestorRoute
   '/leaderboards': typeof AuthenticatedLeaderboardsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -383,7 +422,10 @@ export interface FileRoutesByTo {
   '/venture/$slug': typeof VentureSlugRoute
   '/explore-communities/$id': typeof AuthenticatedExploreCommunitiesIdRoute
   '/join/$code': typeof AuthenticatedJoinCodeRoute
+  '/build': typeof AuthenticatedBuildIndexRoute
   '/explore-communities': typeof AuthenticatedExploreCommunitiesIndexRoute
+  '/build/ventures/$id': typeof AuthenticatedBuildVenturesIdRoute
+  '/build/ventures/new': typeof AuthenticatedBuildVenturesNewRoute
   '/api/public/ping/link-callback': typeof ApiPublicPingLinkCallbackRoute
   '/api/public/ping/webhook': typeof ApiPublicPingWebhookRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
@@ -414,7 +456,9 @@ export interface FileRoutesById {
   '/_authenticated/community': typeof AuthenticatedCommunityRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/demo': typeof AuthenticatedDemoRoute
+  '/_authenticated/findr': typeof AuthenticatedFindrRoute
   '/_authenticated/foundry': typeof AuthenticatedFoundryRoute
+  '/_authenticated/invest': typeof AuthenticatedInvestRoute
   '/_authenticated/investor': typeof AuthenticatedInvestorRoute
   '/_authenticated/leaderboards': typeof AuthenticatedLeaderboardsRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
@@ -432,7 +476,10 @@ export interface FileRoutesById {
   '/venture/$slug': typeof VentureSlugRoute
   '/_authenticated/explore-communities/$id': typeof AuthenticatedExploreCommunitiesIdRoute
   '/_authenticated/join/$code': typeof AuthenticatedJoinCodeRoute
+  '/_authenticated/build/': typeof AuthenticatedBuildIndexRoute
   '/_authenticated/explore-communities/': typeof AuthenticatedExploreCommunitiesIndexRoute
+  '/_authenticated/build/ventures/$id': typeof AuthenticatedBuildVenturesIdRoute
+  '/_authenticated/build/ventures/new': typeof AuthenticatedBuildVenturesNewRoute
   '/api/public/ping/link-callback': typeof ApiPublicPingLinkCallbackRoute
   '/api/public/ping/webhook': typeof ApiPublicPingWebhookRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
@@ -463,7 +510,9 @@ export interface FileRouteTypes {
     | '/community'
     | '/dashboard'
     | '/demo'
+    | '/findr'
     | '/foundry'
+    | '/invest'
     | '/investor'
     | '/leaderboards'
     | '/onboarding'
@@ -481,7 +530,10 @@ export interface FileRouteTypes {
     | '/venture/$slug'
     | '/explore-communities/$id'
     | '/join/$code'
+    | '/build/'
     | '/explore-communities/'
+    | '/build/ventures/$id'
+    | '/build/ventures/new'
     | '/api/public/ping/link-callback'
     | '/api/public/ping/webhook'
     | '/api/public/webhooks/paystack'
@@ -510,7 +562,9 @@ export interface FileRouteTypes {
     | '/community'
     | '/dashboard'
     | '/demo'
+    | '/findr'
     | '/foundry'
+    | '/invest'
     | '/investor'
     | '/leaderboards'
     | '/onboarding'
@@ -528,7 +582,10 @@ export interface FileRouteTypes {
     | '/venture/$slug'
     | '/explore-communities/$id'
     | '/join/$code'
+    | '/build'
     | '/explore-communities'
+    | '/build/ventures/$id'
+    | '/build/ventures/new'
     | '/api/public/ping/link-callback'
     | '/api/public/ping/webhook'
     | '/api/public/webhooks/paystack'
@@ -558,7 +615,9 @@ export interface FileRouteTypes {
     | '/_authenticated/community'
     | '/_authenticated/dashboard'
     | '/_authenticated/demo'
+    | '/_authenticated/findr'
     | '/_authenticated/foundry'
+    | '/_authenticated/invest'
     | '/_authenticated/investor'
     | '/_authenticated/leaderboards'
     | '/_authenticated/onboarding'
@@ -576,7 +635,10 @@ export interface FileRouteTypes {
     | '/venture/$slug'
     | '/_authenticated/explore-communities/$id'
     | '/_authenticated/join/$code'
+    | '/_authenticated/build/'
     | '/_authenticated/explore-communities/'
+    | '/_authenticated/build/ventures/$id'
+    | '/_authenticated/build/ventures/new'
     | '/api/public/ping/link-callback'
     | '/api/public/ping/webhook'
     | '/api/public/webhooks/paystack'
@@ -779,11 +841,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDemoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/findr': {
+      id: '/_authenticated/findr'
+      path: '/findr'
+      fullPath: '/findr'
+      preLoaderRoute: typeof AuthenticatedFindrRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/foundry': {
       id: '/_authenticated/foundry'
       path: '/foundry'
       fullPath: '/foundry'
       preLoaderRoute: typeof AuthenticatedFoundryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/invest': {
+      id: '/_authenticated/invest'
+      path: '/invest'
+      fullPath: '/invest'
+      preLoaderRoute: typeof AuthenticatedInvestRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/investor': {
@@ -891,6 +967,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VentureSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/build/': {
+      id: '/_authenticated/build/'
+      path: '/build'
+      fullPath: '/build/'
+      preLoaderRoute: typeof AuthenticatedBuildIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/explore-communities/': {
       id: '/_authenticated/explore-communities/'
       path: '/explore-communities'
@@ -910,6 +993,20 @@ declare module '@tanstack/react-router' {
       path: '/join/$code'
       fullPath: '/join/$code'
       preLoaderRoute: typeof AuthenticatedJoinCodeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/build/ventures/$id': {
+      id: '/_authenticated/build/ventures/$id'
+      path: '/build/ventures/$id'
+      fullPath: '/build/ventures/$id'
+      preLoaderRoute: typeof AuthenticatedBuildVenturesIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/build/ventures/new': {
+      id: '/_authenticated/build/ventures/new'
+      path: '/build/ventures/new'
+      fullPath: '/build/ventures/new'
+      preLoaderRoute: typeof AuthenticatedBuildVenturesNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/ping/link-callback': {
@@ -945,7 +1042,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCommunityRoute: typeof AuthenticatedCommunityRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDemoRoute: typeof AuthenticatedDemoRoute
+  AuthenticatedFindrRoute: typeof AuthenticatedFindrRoute
   AuthenticatedFoundryRoute: typeof AuthenticatedFoundryRoute
+  AuthenticatedInvestRoute: typeof AuthenticatedInvestRoute
   AuthenticatedInvestorRoute: typeof AuthenticatedInvestorRoute
   AuthenticatedLeaderboardsRoute: typeof AuthenticatedLeaderboardsRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
@@ -958,7 +1057,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedWorkRoute: typeof AuthenticatedWorkRoute
   AuthenticatedExploreCommunitiesIdRoute: typeof AuthenticatedExploreCommunitiesIdRoute
   AuthenticatedJoinCodeRoute: typeof AuthenticatedJoinCodeRoute
+  AuthenticatedBuildIndexRoute: typeof AuthenticatedBuildIndexRoute
   AuthenticatedExploreCommunitiesIndexRoute: typeof AuthenticatedExploreCommunitiesIndexRoute
+  AuthenticatedBuildVenturesIdRoute: typeof AuthenticatedBuildVenturesIdRoute
+  AuthenticatedBuildVenturesNewRoute: typeof AuthenticatedBuildVenturesNewRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -970,7 +1072,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCommunityRoute: AuthenticatedCommunityRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDemoRoute: AuthenticatedDemoRoute,
+  AuthenticatedFindrRoute: AuthenticatedFindrRoute,
   AuthenticatedFoundryRoute: AuthenticatedFoundryRoute,
+  AuthenticatedInvestRoute: AuthenticatedInvestRoute,
   AuthenticatedInvestorRoute: AuthenticatedInvestorRoute,
   AuthenticatedLeaderboardsRoute: AuthenticatedLeaderboardsRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
@@ -984,8 +1088,11 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedExploreCommunitiesIdRoute:
     AuthenticatedExploreCommunitiesIdRoute,
   AuthenticatedJoinCodeRoute: AuthenticatedJoinCodeRoute,
+  AuthenticatedBuildIndexRoute: AuthenticatedBuildIndexRoute,
   AuthenticatedExploreCommunitiesIndexRoute:
     AuthenticatedExploreCommunitiesIndexRoute,
+  AuthenticatedBuildVenturesIdRoute: AuthenticatedBuildVenturesIdRoute,
+  AuthenticatedBuildVenturesNewRoute: AuthenticatedBuildVenturesNewRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

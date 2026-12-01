@@ -54,6 +54,7 @@ import { getAdminCampaigns, updateCampaignStatus } from "@/lib/spotlight.functio
 import { SpotlightStatusBadge } from "@/components/spotlight/spotlight-ui";
 import { toast } from "sonner";
 import { PingAdminPanel } from "@/components/ping/PingStatus";
+import { AdminVentureReviewPanel } from "@/components/app/AdminVentureReviewPanel";
 
 const POOL_ENGINE_AVAILABLE: boolean = false;
 
@@ -113,6 +114,7 @@ function AdminPage() {
       <Tabs defaultValue="overview" className="mt-6">
         <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto border-b border-border bg-transparent p-0 pb-3">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="ventures">Venture Reviews</TabsTrigger>
           <TabsTrigger value="acquisition">Acquisition</TabsTrigger>
           <TabsTrigger value="challenge">Builders Challenge</TabsTrigger>
           <TabsTrigger value="users">User Management</TabsTrigger>
@@ -126,6 +128,7 @@ function AdminPage() {
           {isSuperAdmin && <TabsTrigger value="roles">Roles & Audit</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview"><OverviewTab /></TabsContent>
+        <TabsContent value="ventures"><AdminVentureReviewPanel /></TabsContent>
         <TabsContent value="acquisition"><AcquisitionPanel /></TabsContent>
         <TabsContent value="challenge"><ChallengeReport /></TabsContent>
         <TabsContent value="users"><UsersTab /></TabsContent>
@@ -625,7 +628,7 @@ function ReserveTab() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-border [background-image:var(--gradient-primary)] p-6 text-primary-foreground">
+      <div className="rounded-[20px] border border-border bg-hero-ink p-6 text-hero-ink-foreground">
         <div className="flex items-center gap-2">
           <Landmark className="size-5" />
           <h3 className="font-display font-semibold">DOT Ecosystem Reserve</h3>

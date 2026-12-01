@@ -64,6 +64,13 @@
       "when": 1796107330611,
       "tag": "0008_scope_selected_table_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796114400000,
+      "tag": "0009_dot_foundation_ventures_and_flags",
+      "breakpoints": true
     }
   ]
 }

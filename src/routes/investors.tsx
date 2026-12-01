@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell, FeatureGrid } from "@/components/site/PageShell";
+import { TactileHeroButton } from "@/components/dot/DotButtons";
 
 export const Route = createFileRoute("/investors")({
   head: () => ({
@@ -8,32 +9,61 @@ export const Route = createFileRoute("/investors")({
       {
         name: "description",
         content:
-          "Discover fundable African ventures on DOT Demo. Filter by Vantage Point, review reports, request meetings and track your pipeline.",
+          "Discover approved African ventures on FINDR, review tiered venture evidence, and connect with AURION-backed investor infrastructure.",
       },
       { property: "og:title", content: "DOT for Investors" },
-      { property: "og:description", content: "Discover and fund Africa's best ventures." },
+      { property: "og:description", content: "Structured venture discovery on FINDR powered by DOT & AURION." },
     ],
   }),
   component: InvestorsPage,
 });
 
 const features = [
-  { title: "Venture discovery", desc: "Browse ventures with filters, search, Vantage sorting and saved lists." },
-  { title: "Vantage reports", desc: "Review fundability, investment readiness and venture health for every opportunity." },
-  { title: "Meeting requests", desc: "Request meetings with founders directly through DOT Demo." },
-  { title: "Capital partner dashboard", desc: "Track commitments, pipeline, Demo participation and portfolio." },
-  { title: "Built for every category", desc: "VCs, Angels, DFIs, Banks, Corporates and Family Offices." },
-  { title: "Pilot funding", desc: "100 Runway Ventures × $1,000 and 10 Pre-Seed Ventures × $10,000 — a $200,000 target." },
+  {
+    title: "FINDR Discovery",
+    tag: "Discovery",
+    desc: "Filter approved venture profiles by sector, stage, and geography with clear boundaries between discovery profiles and formal offerings.",
+  },
+  {
+    title: "AVA & Evidence Tiers",
+    tag: "Verification",
+    desc: "Verified investors unlock investor-tier traction metrics, supporting evidence links, and authorized pitch decks.",
+  },
+  {
+    title: "Direct Founder Comms",
+    tag: "Ping",
+    desc: "Reach founders directly through Ping messaging threads without fragmented inboxes or duplicate chat records.",
+  },
+  {
+    title: "AURION Capital Infrastructure",
+    tag: "Canonical Ledger",
+    desc: "Investor eligibility, KYC verification, portfolio records, and verified settlement workflows are canonically managed through AURION.",
+  },
+  {
+    title: "Capital Partners Workspace",
+    tag: "Institutions",
+    desc: "Purpose-built structure for VCs, Angels, Syndicates, DFIs, Corporates, and Family Offices reviewing African ventures.",
+  },
+  {
+    title: "Transparent Governance",
+    tag: "Compliance",
+    desc: "Public profiles never imply investment approval, due diligence completion, or guaranteed financial performance.",
+  },
 ];
 
 function InvestorsPage() {
   return (
     <PageShell
-      eyebrow="Investors"
-      title="Discover and fund Africa's most ready ventures"
-      intro="DOT Demo connects capital partners with fundable ventures, ranked and verified by Vantage intelligence."
+      eyebrow="Investors & Capital Partners"
+      title="Evaluate verifiable ventures with zero guesswork"
+      intro="FINDR surfaces reviewed DOT ventures alongside AURION's canonical investor infrastructure — giving capital partners structured signal and clear governance."
     >
       <FeatureGrid items={features} />
+      <div className="mt-12 flex justify-center">
+        <TactileHeroButton to="/auth" showCompanion={false}>
+          Sign in to investor workspace
+        </TactileHeroButton>
+      </div>
     </PageShell>
   );
 }

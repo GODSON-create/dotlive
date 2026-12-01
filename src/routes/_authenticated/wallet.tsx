@@ -125,60 +125,63 @@ function WalletPage() {
 
   return (
     <AppShell>
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-3xl font-bold">DOT Wallet</h1>
+          <p className="text-xs font-medium text-muted-foreground">Wallet & Credits</p>
+          <h1 className="mt-1 font-display text-2xl font-semibold sm:text-3xl">DOT Wallet</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Activate access, receive awards and transition between currencies.
+            Non-cash DOT platform credits are tracked separately from AURION financial assets.
           </p>
         </div>
-        
-        <p className="text-xs text-muted-foreground">DOT credits are platform credits, not cash. They cannot be withdrawn.</p>
+        <p className="text-xs text-muted-foreground">
+          DOT credits are non-cash platform credits and cannot be withdrawn as money.
+        </p>
       </div>
 
       {verifying && (
-        <div className="mt-4 flex items-center gap-2 rounded-xl border border-border bg-card p-4 text-sm">
-          <Loader2 className="size-4 animate-spin text-primary" /> Activating founder access tier…
+        <div className="mt-4 flex items-center gap-2 rounded-[16px] border border-border bg-card p-4 text-sm">
+          <Loader2 className="size-4 animate-spin text-primary" /> Verifying credit activation…
         </div>
       )}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-6 sm:col-span-2 [background-image:var(--gradient-primary)]">
-          <div className="flex items-center gap-2 text-primary-foreground/80">
-            <Wallet className="size-5" />
-            <span className="text-sm font-medium">Available balance ({currency})</span>
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <div className="rounded-[24px] border border-border bg-hero-ink p-6 text-hero-ink-foreground lg:col-span-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-hero-ink-muted">
+              <Wallet className="size-4 text-primary" strokeWidth={1.75} />
+              <span className="text-xs font-medium">Non-cash DOT credits ({currency})</span>
+            </div>
+            <span className="text-xs text-gold">Not withdrawable cash</span>
           </div>
-          <p className="mt-4 font-display text-4xl font-black text-primary-foreground">
+          <p className="mt-4 font-display text-4xl font-semibold text-hero-ink-foreground tabular-nums">
             {formatValue(balance, currency)}
           </p>
-          {currency !== "DOT" && (
-            <p className="mt-1 text-sm text-primary-foreground/80">≈ {formatValue(balance, "DOT")}</p>
-          )}
           {dotId && (
             <button
               onClick={copyDotId}
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:bg-primary-foreground/20"
+              className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-hero-ink-foreground transition hover:bg-white/10"
             >
-              <span className="text-primary-foreground/70">Your DOT ID</span>
-              <span className="font-mono font-semibold">{dotId}</span>
-              {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+              <span className="text-hero-ink-muted">DOT ID</span>
+              <span className="font-mono font-medium">{dotId}</span>
+              {copied ? <Check className="size-3.5 text-primary" /> : <Copy className="size-3.5" />}
             </button>
           )}
         </div>
-        <div className="flex flex-col justify-center gap-3 rounded-2xl border border-border bg-card p-6">
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button variant="hero" className="w-full font-semibold">
-                <ArrowDownToLine className="size-4" /> Activate Founder Access
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Activate Founder Access & Scholarship</DialogTitle>
-                <DialogDescription>
-                  Choose a support tier commit to become fundable on DOT.
-                </DialogDescription>
-              </DialogHeader>
+        <div className="flex flex-col justify-between gap-3 rounded-[24px] border border-border bg-card p-5">
+          <div className="space-y-3">
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button variant="default" className="h-11 w-full font-medium">
+                  <ArrowDownToLine className="size-4" strokeWidth={1.75} /> Purchase DOT Credits
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Purchase DOT Platform Credits</DialogTitle>
+                  <DialogDescription>
+                    Credits are used for DOT platform utilities and services. They are not cash or withdrawable funds.
+                  </DialogDescription>
+                </DialogHeader>
               <div className="space-y-3">
                 <Label htmlFor="amount">Commitment Amount (DOT)</Label>
                 <Input
@@ -216,8 +219,9 @@ function WalletPage() {
             </DialogContent>
           </Dialog>
           <TransferDialog balance={balance} myDotId={dotId} />
-          <p className="text-center text-xs text-muted-foreground">
-            Transfers between verified members are reviewed before settlement
+          </div>
+          <p className="text-xs text-muted-foreground">
+            AURION verified financial balances (AVX, supported crypto, vesting) connect in Phase 3.
           </p>
         </div>
       </div>

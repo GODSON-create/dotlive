@@ -1,10 +1,14 @@
 import { useState, useEffect } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Mail, Loader2, ArrowLeft, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/use-auth";
 import { Logo } from "@/components/site/Logo";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { KineticBackdrop } from "@/components/site/KineticBackdrop";
+import { DotCapsuleButton } from "@/components/dot/DotButtons";
+import { LiveDotSign } from "@/components/dot/DotSymbols";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -158,13 +162,21 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-muted/30">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
-        <Link to="/" className="mb-8 flex justify-center">
+    <div className="relative flex min-h-dvh flex-col text-foreground">
+      <KineticBackdrop />
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
+        <div className="dot-glass mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full px-4">
           <Logo />
-        </Link>
-
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <DotCapsuleButton to="/" variant="glass" size="sm">
+              Home
+            </DotCapsuleButton>
+          </div>
+        </div>
+      </header>
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-12 pt-6">
+        <div className="dot-glass-panel rounded-[32px] p-6 sm:p-8">
           {mode === "otp-verify" ? (
             <div className="space-y-6 text-center">
               <button
@@ -201,7 +213,11 @@ function AuthPage() {
           ) : (
             <>
               <div className="mb-6 text-center">
-                <h1 className="font-display text-2xl font-bold">
+                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-[11px] font-semibold text-primary">
+                  <LiveDotSign tone="volt" />
+                  <span>DOT Ecosystem Identity</span>
+                </div>
+                <h1 className="font-display text-2xl font-extrabold tracking-[-0.025em]">
                   {mode === "signup"
                     ? "Create your account"
                     : mode === "forgot"

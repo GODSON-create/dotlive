@@ -1,0 +1,187 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
+import {
+  HeroCompanionPrism,
+  KineticArrow,
+  LiveDotSign,
+  SparkHallmark,
+} from "./DotSymbols";
+
+/**
+ * Reimagined tactile buttons, editorial stamps, and scroll-reveal containers.
+ */
+
+export function TactileHeroButton({
+  to,
+  children,
+  showCompanion = true,
+  className,
+}: {
+  to: string;
+  children: ReactNode;
+  showCompanion?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cn("group/hero relative inline-flex items-center", className)}>
+      {/* Outer concentric halo ring matching the attached template's double-ring pill geometry */}
+      <Link
+        to={to}
+        className="group/btn relative inline-flex rounded-full border border-border/90 bg-glass-bg p-1.5 backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-bento-volt/60 hover:shadow-[0_14px_40px_-14px_oklch(0.875_0.185_130/0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="relative inline-flex h-12 items-center gap-3 rounded-full border border-[#121A17]/80 bg-bento-volt px-7 text-[15px] font-bold tracking-[-0.01em] text-bento-volt-fg shadow-[0_3px_0_0_#101916,inset_0_1px_0_rgba(255,255,255,0.55)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:-translate-y-0.5 group-hover/btn:shadow-[0_5px_0_0_#101916,inset_0_1px_0_rgba(255,255,255,0.7)] group-active/btn:translate-y-0.5 group-active/btn:shadow-[0_1px_0_0_#101916] sm:h-13 sm:px-8 sm:text-base">
+          <SparkHallmark className="size-3.5 text-bento-volt-fg/70 transition-transform duration-300 group-hover/btn:rotate-45" />
+          <span>{children}</span>
+          <KineticArrow className="text-bento-volt-fg" />
+        </span>
+      </Link>
+
+      {/* Interactive companion emblem perched cleanly beside the CTA */}
+      {showCompanion && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none -ml-4 mt-4 hidden transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/hero:-translate-y-1.5 group-hover/hero:rotate-6 sm:inline-flex"
+        >
+          <HeroCompanionPrism className="size-13 drop-shadow-[0_8px_14px_rgba(0,0,0,0.22)]" />
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function DotCapsuleButton({
+  to,
+  children,
+  variant = "glass",
+  size = "md",
+  pulseDot = false,
+  diagonal = false,
+  showArrow = false,
+  onClick,
+  className,
+}: {
+  to?: string;
+  children: ReactNode;
+  variant?: "glass" | "obsidian" | "volt";
+  size?: "sm" | "md" | "lg";
+  pulseDot?: boolean;
+  diagonal?: boolean;
+  showArrow?: boolean;
+  onClick?: () => void;
+  className?: string;
+}) {
+  const styles = cn(
+    "group/btn inline-flex items-center justify-center gap-2 rounded-full font-semibold tracking-[-0.01em] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    size === "sm" && "h-9 px-4 text-xs",
+    size === "md" && "h-10 px-5 text-sm",
+    size === "lg" && "h-12 px-6 text-sm",
+    variant === "glass" &&
+      "border border-glass-border bg-glass-bg text-foreground backdrop-blur-xl hover:border-foreground/25 hover:bg-card/90 shadow-[inset_0_1px_0_var(--glass-highlight)]",
+    variant === "obsidian" &&
+      "border border-white/10 bg-bento-dark text-bento-dark-fg shadow-[0_6px_20px_-8px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] hover:-translate-y-px hover:bg-[#192023]",
+    variant === "volt" &&
+      "border border-[#101916]/75 bg-bento-volt text-bento-volt-fg shadow-[0_2px_0_0_#101916,inset_0_1px_0_rgba(255,255,255,0.55)] hover:-translate-y-px hover:shadow-[0_4px_0_0_#101916]",
+    className,
+  );
+
+  const dotTone =
+    variant === "obsidian" ? "volt" : variant === "volt" ? "ink" : "emerald";
+
+  const inner = (
+    <>
+      <LiveDotSign tone={dotTone} pulse={pulseDot} />
+      <span>{children}</span>
+      {showArrow && <KineticArrow diagonal={diagonal} className="size-3.5" />}
+    </>
+  );
+
+  if (to) {
+    return (
+      <Link to={to} onClick={onClick} className={styles}>
+        {inner}
+      </Link>
+    );
+  }
+
+  return (
+    <button type="button" onClick={onClick} className={styles}>
+      {inner}
+    </button>
+  );
+}
+
+/** Sculpted editorial tilted pill stamp (inspired by the template's headline annotation) */
+export function EditorialStamp({
+  topLine,
+  bottomLine,
+  className,
+}: {
+  topLine: string;
+  bottomLine: string;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex flex-col items-start -rotate-3 select-none transition-transform duration-300 ease-out hover:rotate-0",
+        className,
+      )}
+    >
+      <span className="rounded-full border border-foreground/25 bg-card/95 px-2.5 py-0.5 text-[10px] font-semibold leading-tight tracking-tight text-foreground shadow-sm backdrop-blur-md">
+        {topLine}
+      </span>
+      <span className="-mt-1 ml-4 rounded-full border border-foreground/25 bg-bento-volt px-2.5 py-0.5 text-[10px] font-bold leading-tight tracking-tight text-bento-volt-fg shadow-sm">
+        {bottomLine}
+      </span>
+    </span>
+  );
+}
+
+/** Smooth viewport-aware staggered entrance reveal */
+export function RevealSection({
+  children,
+  delayMs = 0,
+  className,
+}: {
+  children: ReactNode;
+  delayMs?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      style={{ transitionDelay: `${delayMs}ms` }}
+      className={cn(
+        "transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        visible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}

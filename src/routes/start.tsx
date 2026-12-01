@@ -1,15 +1,35 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Compass, Rocket, Users } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import { Logo } from "@/components/site/Logo";
-import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { KineticBackdrop } from "@/components/site/KineticBackdrop";
+import {
+  DotCapsuleButton,
+  RevealSection,
+  TactileHeroButton,
+} from "@/components/dot/DotButtons";
+import {
+  LiveDotSign,
+  SignFindr,
+  SignFoundry,
+  SignRegistry,
+  SparkHallmark,
+} from "@/components/dot/DotSymbols";
 
 export const Route = createFileRoute("/start")({
   head: () => ({
     meta: [
-      { title: "Start on DOT — Africa's Venture Progression Network" },
-      { name: "description", content: "Join DOT free. One account to assess your venture, join a Foundry like ARISE, pitch and get funded." },
-      { property: "og:title", content: "Start on DOT — Africa's Venture Progression Network" },
-      { property: "og:description", content: "Join DOT free. One account to assess your venture, join a Foundry, pitch and get funded." },
+      { title: "Start on DOT — Venture Building & Investment Platform" },
+      {
+        name: "description",
+        content:
+          "Create one DOT account to build your venture record, measure AVA readiness, and join founder communities.",
+      },
+      { property: "og:title", content: "Start on DOT" },
+      {
+        property: "og:description",
+        content:
+          "Create one DOT account to build your venture record, measure AVA readiness, and join founder communities.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -18,50 +38,136 @@ export const Route = createFileRoute("/start")({
 });
 
 const STEPS = [
-  { icon: Users, title: "Create one DOT account", body: "Free. Your single identity across every Foundry, event and pitch." },
-  { icon: Compass, title: "Take your AVA assessment", body: "See where your venture stands and what to fix next." },
-  { icon: Rocket, title: "Join a Foundry", body: "Progress week by week — ARISE is the first Foundry on DOT." },
+  {
+    num: "№01",
+    icon: SignFoundry,
+    title: "Create one DOT account",
+    body: "Your single ecosystem identity across ventures, Foundries, communities, and events.",
+    style: "dark" as const,
+  },
+  {
+    num: "№02",
+    icon: SignRegistry,
+    title: "Register your venture draft",
+    body: "Capture venture details, team permissions, traction evidence, and pitch documents.",
+    style: "glass" as const,
+  },
+  {
+    num: "№03",
+    icon: SignFindr,
+    title: "Track AVA & prepare for FINDR",
+    body: "Measure readiness over time and submit your venture for discovery review when ready.",
+    style: "volt" as const,
+  },
 ];
 
 function StartPage() {
   return (
-    <main className="min-h-screen bg-background">
-      <header className="flex items-center justify-between px-5 py-5 sm:px-10">
-        <Logo />
-        <Link to="/auth" className="text-sm font-medium text-muted-foreground hover:text-foreground">Sign in</Link>
-      </header>
-      <section className="mx-auto grid max-w-6xl gap-12 px-5 pb-20 pt-10 sm:px-10 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
-        <div>
-          <p className="text-sm font-semibold text-gold">Free to join · No payment required</p>
-          <h1 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">
-            Build your venture on Africa's progression network.
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-            DOT takes founders from idea to funded: assess, learn, validate, pitch and scale — with one account wherever you found us.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button variant="hero" size="lg" asChild>
-              <Link to="/auth">Create your free account <ArrowRight /></Link>
-            </Button>
-            <Button variant="outline" size="lg" asChild>
-              <Link to="/auth">I already have an account</Link>
-            </Button>
+    <main className="relative flex min-h-dvh flex-col text-foreground">
+      <KineticBackdrop />
+
+      {/* Minimalist floating glass header */}
+      <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4">
+        <div className="dot-glass mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full px-4">
+          <Logo />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <DotCapsuleButton to="/auth" variant="glass" size="sm">
+              Sign in
+            </DotCapsuleButton>
           </div>
         </div>
-        <ol className="space-y-4">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex gap-4 rounded-lg border border-border bg-card p-5 shadow-sm">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <s.icon className="size-5" aria-hidden />
-              </span>
-              <div>
-                <p className="text-xs font-medium text-muted-foreground">Step {i + 1}</p>
-                <h2 className="font-display text-lg font-semibold">{s.title}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+      </header>
+
+      <section className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
+        <div className="dot-glass-panel rounded-[36px] px-5 py-10 sm:px-10 sm:py-14">
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3.5 py-1.5 text-xs font-semibold text-foreground backdrop-blur-xl">
+              <LiveDotSign tone="volt" pulse />
+              <span>Free to join · No payment required</span>
+              <SparkHallmark className="size-3 text-primary" />
+            </span>
+
+            <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[3.6rem]">
+              Build your venture on a structured progression platform.
+            </h1>
+
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Assess readiness, document verifiable traction, collaborate with your team, and prepare for structured investor discovery — all from one account.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <TactileHeroButton to="/auth" showCompanion={false}>
+                Create free account
+              </TactileHeroButton>
+              <DotCapsuleButton to="/auth" variant="glass" size="lg" showArrow diagonal>
+                Sign in
+              </DotCapsuleButton>
+            </div>
+          </div>
+
+          {/* 3-Card Contrasting Onboarding Triad */}
+          <ol className="mt-12 grid gap-4 md:grid-cols-3">
+            {STEPS.map((s, idx) => {
+              const Icon = s.icon;
+              return (
+                <RevealSection key={s.title} delayMs={idx * 70}>
+                  <li
+                    className={
+                      s.style === "dark"
+                        ? "flex h-full flex-col justify-between rounded-[26px] border border-white/10 bg-bento-dark p-6 text-bento-dark-fg shadow-[0_18px_40px_-24px_rgba(0,0,0,0.6)]"
+                        : s.style === "volt"
+                          ? "flex h-full flex-col justify-between rounded-[26px] border border-[#121A17]/20 bg-bento-volt p-6 text-bento-volt-fg shadow-[0_18px_40px_-24px_oklch(0.75_0.18_130/0.35)]"
+                          : "dot-glass flex h-full flex-col justify-between rounded-[26px] p-6 text-foreground"
+                    }
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={
+                            s.style === "dark"
+                              ? "flex size-10 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-bento-volt"
+                              : s.style === "volt"
+                                ? "flex size-10 items-center justify-center rounded-2xl bg-[#111815] text-bento-volt"
+                                : "flex size-10 items-center justify-center rounded-2xl bg-bento-dark text-bento-volt"
+                          }
+                        >
+                          <Icon className="size-5" aria-hidden="true" />
+                        </span>
+                        <span
+                          className={
+                            s.style === "dark"
+                              ? "font-mono text-xs font-bold text-bento-volt"
+                              : s.style === "volt"
+                                ? "font-mono text-xs font-bold text-bento-volt-fg"
+                                : "font-mono text-xs font-bold text-primary"
+                          }
+                        >
+                          {s.num}
+                        </span>
+                      </div>
+
+                      <h2 className="mt-5 font-display text-lg font-bold tracking-[-0.02em]">
+                        {s.title}
+                      </h2>
+                      <p
+                        className={
+                          s.style === "dark"
+                            ? "mt-2 text-sm leading-relaxed text-white/72"
+                            : s.style === "volt"
+                              ? "mt-2 text-sm leading-relaxed text-bento-volt-fg/82"
+                              : "mt-2 text-sm leading-relaxed text-muted-foreground"
+                        }
+                      >
+                        {s.body}
+                      </p>
+                    </div>
+                  </li>
+                </RevealSection>
+              );
+            })}
+          </ol>
+        </div>
       </section>
     </main>
   );

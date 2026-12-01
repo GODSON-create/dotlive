@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell, FeatureGrid } from "@/components/site/PageShell";
+import { TactileHeroButton } from "@/components/dot/DotButtons";
 
 export const Route = createFileRoute("/platform")({
   head: () => ({
@@ -8,10 +9,10 @@ export const Route = createFileRoute("/platform")({
       {
         name: "description",
         content:
-          "The six pillars of DOT: Vantage, DOT Academy, Founder Sessions, Pitchathons, DOT Demo and the Community Operating System.",
+          "The unified architecture of DOT: Venture Registry, AVA Readiness, FINDR Discovery, AURION Financial Infrastructure, Ping Comms & Media, and Community OS.",
       },
       { property: "og:title", content: "The DOT Platform" },
-      { property: "og:description", content: "Six pillars. One venture progression network." },
+      { property: "og:description", content: "Six integrated capabilities. One minimalist venture platform." },
     ],
   }),
   component: PlatformPage,
@@ -19,28 +20,34 @@ export const Route = createFileRoute("/platform")({
 
 const pillars = [
   {
-    title: "Vantage",
-    desc: "Venture assessment and intelligence engine. A 0–1000 Vantage Point plus fundability and investment readiness scores with reports, benchmarking and reassessment.",
+    title: "Venture Registry",
+    tag: "DOT Core",
+    desc: "Structured venture records with co-founder roles, traction evidence, pitch documents, tiered visibility, and an immutable review audit trail.",
   },
   {
-    title: "DOT Academy",
-    desc: "Founder learning progression powered by Whop. DOT handles access control, course tracking, scoring, rewards and eligibility — Whop handles content delivery.",
+    title: "AVA Readiness",
+    tag: "Intelligence",
+    desc: "Benchmark operational readiness across problem clarity, market traction, product execution, and team depth with structured reassessment.",
   },
   {
-    title: "Founder Sessions",
-    desc: "Live access to entrepreneurs, investors, operators and experts. Event listings, DOT-based registration, attendance tracking and replays.",
+    title: "FINDR Discovery",
+    tag: "Marketplace",
+    desc: "Approved DOT venture profiles surface alongside published AURION offerings with explicit separation between public profiles and formal offerings.",
   },
   {
-    title: "Pitchathons",
-    desc: "Founder selection and evaluation. Applications, submissions, judge portals, scoring, rankings and leaderboards with configurable eligibility.",
+    title: "AURION Financial Stack",
+    tag: "System of Record",
+    desc: "Canonical wallet ledgers, verified asset records, investor eligibility, and capital partner infrastructure — strictly separated from non-cash DOT credits.",
   },
   {
-    title: "DOT Demo",
-    desc: "Investor discovery and funding marketplace. Venture profiles, pitch decks, investor profiles, meeting requests and funding tracking.",
+    title: "Ping Comms & Media",
+    tag: "Communication",
+    desc: "Direct founder-to-investor messaging, group channels, and educational media distribution powered natively by Ping without duplicating message storage.",
   },
   {
-    title: "Community OS",
-    desc: "Community-led founder acquisition. Referral links, community dashboards, community Vantage scoring and DOT leader rewards.",
+    title: "Foundries & Community OS",
+    tag: "Distribution",
+    desc: "Execution cohorts like ARISE Foundry, Builders Challenge milestones, Pitchathons, and vetted university, city, and sector communities.",
   },
 ];
 
@@ -49,9 +56,14 @@ function PlatformPage() {
     <PageShell
       eyebrow="The Platform"
       title="Six integrated pillars built for venture progression"
-      intro="DOT combines venture intelligence, education, access, competition, capital discovery and community-led distribution into a single network."
+      intro="DOT unites venture operations, AVA readiness, FINDR discovery, AURION financial infrastructure, Ping communications, and founder communities into one coherent system."
     >
       <FeatureGrid items={pillars} />
+      <div className="mt-12 flex justify-center">
+        <TactileHeroButton to="/start" showCompanion={false}>
+          Launch your venture
+        </TactileHeroButton>
+      </div>
     </PageShell>
   );
 }

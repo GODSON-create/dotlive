@@ -20,19 +20,25 @@ import { captureAttribution, claimAttribution } from "@/lib/attribution";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <p className="font-mono text-sm text-primary">404</p>
+        <h1 className="mt-2 font-display text-2xl font-semibold text-foreground">Page not found</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          The page you are looking for does not exist or has moved.
         </p>
-        <div className="mt-6">
+        <div className="mt-6 flex justify-center gap-3">
+          <Link
+            to="/dashboard"
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Open workspace
+          </Link>
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
-            Go home
+            Home
           </Link>
         </div>
       </div>
@@ -48,13 +54,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+        <h1 className="font-display text-xl font-semibold text-foreground">
+          This page could not be loaded
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Something interrupted loading. Retry or return to the home screen.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -62,13 +68,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Try again
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
             Go home
           </a>
@@ -82,47 +88,39 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DOT — Africa's Venture Creation Network" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { title: "DOT — Venture Building & Investment Platform" },
       {
         name: "description",
         content:
-          "DOT helps African founders Assess, Learn, Improve, Validate, Pitch, Fund and Scale — a measurable venture progression network.",
+          "Build verifiable ventures, track AVA readiness, connect with investors through FINDR, and manage your workspace on DOT.",
       },
       { name: "author", content: "DOT" },
-      { property: "og:title", content: "DOT — Africa's Venture Creation Network" },
+      { property: "og:title", content: "DOT — Venture Building & Investment Platform" },
       {
         property: "og:description",
         content:
-          "Move your venture from idea to funded. Vantage intelligence, DOT Academy, Sessions, Pitchathons, DOT Demo and a community operating system.",
+          "Build verifiable ventures, track AVA readiness, connect with investors through FINDR, and manage your workspace on DOT.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@DOTafrica" },
-      { name: "twitter:title", content: "DOT — Africa's Venture Creation Network" },
-      { name: "description", content: "DOT is Africa's venture-building network that helps builders learn skills, join teams, launch startups, and access opportunities." },
-      { property: "og:description", content: "DOT is Africa's venture-building network that helps builders learn skills, join teams, launch startups, and access opportunities." },
-      { name: "twitter:description", content: "DOT is Africa's venture-building network that helps builders learn skills, join teams, launch startups, and access opportunities." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/izLwHKTn5oRTgqHxFz7cy3Kvtlg1/social-images/social-1781945909310-ChatGPT_Image_Jun_20,_2026,_09_58_17_AM.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/izLwHKTn5oRTgqHxFz7cy3Kvtlg1/social-images/social-1781945909310-ChatGPT_Image_Jun_20,_2026,_09_58_17_AM.webp" },
+      { name: "twitter:title", content: "DOT — Venture Building & Investment Platform" },
+      {
+        name: "twitter:description",
+        content:
+          "Build verifiable ventures, track AVA readiness, connect with investors through FINDR, and manage your workspace on DOT.",
+      },
     ],
     links: [
-      {
-        rel: "preconnect",
-        href: "https://api.fontshare.com",
-      },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
       },
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      {
-        rel: "canonical",
-        href: "https://dotlive.cv",
-      },
+      { rel: "stylesheet", href: appCss },
+      { rel: "canonical", href: "https://dotlive.cv" },
     ],
   }),
   shellComponent: RootShell,
@@ -133,11 +131,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('dot-theme');var d=t? t==='dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`,
+            // Dark ink is the locked default theme; honor explicit saved 'light' preference.
+            __html: `(function(){try{var t=localStorage.getItem('dot-theme');var isDark=t? t==='dark' : true;document.documentElement.classList.toggle('dark',isDark);}catch(e){document.documentElement.classList.add('dark');}})();`,
           }}
         />
         <HeadContent />

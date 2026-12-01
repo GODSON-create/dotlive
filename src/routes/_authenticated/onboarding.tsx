@@ -38,10 +38,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { INDUSTRIES, AFRICAN_COUNTRIES, type AppRole, formatNaira, formatDot } from "@/lib/constants";
+import { INDUSTRIES, AFRICAN_COUNTRIES, SELF_ASSIGNABLE_ROLES, type AppRole, formatNaira, formatDot } from "@/lib/constants";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { submitAssessment } from "@/lib/vantage.functions";
+import { updateUserRoles } from "@/lib/user.functions";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({ meta: [{ title: "Welcome to DOT" }] }),
@@ -56,11 +57,10 @@ interface RoleOption {
 }
 
 const ROLE_OPTIONS: RoleOption[] = [
-  { role: "founder", title: "Founder", desc: "Building a venture and raising capital.", icon: Rocket },
+  { role: "founder", title: "Founder", desc: "Building a venture and tracking readiness.", icon: Rocket },
   { role: "builder", title: "Builder", desc: "Developer, designer, or product operator.", icon: Hammer },
   { role: "community_leader", title: "Community Leader", desc: "Running a startup community or hub.", icon: Users },
-  { role: "investor", title: "Investor", desc: "Discovering and backing high-potential startups.", icon: Briefcase },
-  { role: "vendor", title: "Vendor", desc: "Offering professional startup services.", icon: Store },
+  { role: "vendor", title: "Vendor", desc: "Offering specialist startup services.", icon: Store },
 ];
 
 const STAGE_OPTIONS = [
@@ -95,6 +95,7 @@ function OnboardingPage() {
   const navigate = useNavigate();
   const { user, roles, profile, loading, refresh } = useAuth();
   const submitAssessmentFn = useServerFn(submitAssessment);
+  const updateRolesFn = useServerFn(updateUserRoles);
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedRoles, setSelectedRoles] = useState<AppRole[]>([]);
@@ -202,15 +203,9 @@ function OnboardingPage() {
         .eq("id", user.id);
       if (profileErr) throw profileErr;
 
-      // 2. Insert user roles
-      const roleInserts = selectedRoles.map(role => ({
-        user_id: user.id,
-        role: role
-      }));
-      const { error: roleErr } = await supabase
-        .from("user_roles")
-        .insert(roleInserts);
-      if (roleErr && !roleErr.message.includes("duplicate")) throw roleErr;
+      // 2. Assign self-assignable roles via server function (SEC-01)
+      const safeRoles = selectedRoles.filter((r) => SELF_ASSIGNABLE_ROLES.includes(r));
+      await updateRolesFn({ data: { roles: safeRoles.length > 0 ? safeRoles : ["founder"] } });
 
       // 3. Upsert Founder Profile
       const { error: fpErr } = await supabase

@@ -2315,6 +2315,320 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_feature_flags: {
+        Row: {
+          description: string
+          enabled: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          description: string
+          enabled?: boolean
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          description?: string
+          enabled?: boolean
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      ventures: {
+        Row: {
+          archived_at: string | null
+          business_model: string | null
+          city: string | null
+          country: string | null
+          created_at: string
+          description: string | null
+          id: string
+          lifecycle_status: string
+          logo_url: string | null
+          name: string
+          owner_id: string
+          public_contact: Json
+          published_at: string | null
+          review_feedback: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sector: string
+          slug: string
+          stage: string
+          submitted_at: string | null
+          tagline: string | null
+          updated_at: string
+          visibility_config: Json
+          website_url: string | null
+        }
+        Insert: {
+          archived_at?: string | null
+          business_model?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          lifecycle_status?: string
+          logo_url?: string | null
+          name: string
+          owner_id: string
+          public_contact?: Json
+          published_at?: string | null
+          review_feedback?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sector?: string
+          slug: string
+          stage?: string
+          submitted_at?: string | null
+          tagline?: string | null
+          updated_at?: string
+          visibility_config?: Json
+          website_url?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          business_model?: string | null
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          lifecycle_status?: string
+          logo_url?: string | null
+          name?: string
+          owner_id?: string
+          public_contact?: Json
+          published_at?: string | null
+          review_feedback?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sector?: string
+          slug?: string
+          stage?: string
+          submitted_at?: string | null
+          tagline?: string | null
+          updated_at?: string
+          visibility_config?: Json
+          website_url?: string | null
+        }
+        Relationships: []
+      }
+      venture_audit_log: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          diff: Json
+          from_status: string | null
+          id: string
+          reason: string | null
+          to_status: string | null
+          venture_id: string
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          diff?: Json
+          from_status?: string | null
+          id?: string
+          reason?: string | null
+          to_status?: string | null
+          venture_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          diff?: Json
+          from_status?: string | null
+          id?: string
+          reason?: string | null
+          to_status?: string | null
+          venture_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venture_audit_log_venture_id_fkey"
+            columns: ["venture_id"]
+            isOneToOne: false
+            referencedRelation: "ventures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      venture_documents: {
+        Row: {
+          created_at: string
+          doc_type: string
+          external_url: string | null
+          id: string
+          mime_type: string | null
+          size_bytes: number | null
+          storage_path: string | null
+          title: string
+          updated_at: string
+          uploaded_by: string
+          venture_id: string
+          visibility: string
+        }
+        Insert: {
+          created_at?: string
+          doc_type: string
+          external_url?: string | null
+          id?: string
+          mime_type?: string | null
+          size_bytes?: number | null
+          storage_path?: string | null
+          title: string
+          updated_at?: string
+          uploaded_by: string
+          venture_id: string
+          visibility?: string
+        }
+        Update: {
+          created_at?: string
+          doc_type?: string
+          external_url?: string | null
+          id?: string
+          mime_type?: string | null
+          size_bytes?: number | null
+          storage_path?: string | null
+          title?: string
+          updated_at?: string
+          uploaded_by?: string
+          venture_id?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venture_documents_venture_id_fkey"
+            columns: ["venture_id"]
+            isOneToOne: false
+            referencedRelation: "ventures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      venture_members: {
+        Row: {
+          can_edit: boolean
+          can_manage_team: boolean
+          can_submit: boolean
+          created_at: string
+          id: string
+          invited_by: string | null
+          role: string
+          status: string
+          title: string | null
+          updated_at: string
+          user_id: string
+          venture_id: string
+        }
+        Insert: {
+          can_edit?: boolean
+          can_manage_team?: boolean
+          can_submit?: boolean
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          role: string
+          status?: string
+          title?: string | null
+          updated_at?: string
+          user_id: string
+          venture_id: string
+        }
+        Update: {
+          can_edit?: boolean
+          can_manage_team?: boolean
+          can_submit?: boolean
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          role?: string
+          status?: string
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+          venture_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venture_members_venture_id_fkey"
+            columns: ["venture_id"]
+            isOneToOne: false
+            referencedRelation: "ventures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      venture_metrics: {
+        Row: {
+          created_at: string
+          created_by: string
+          customers_count: number | null
+          evidence_note: string | null
+          evidence_url: string | null
+          id: string
+          monthly_revenue_usd: number | null
+          operating_metric_label: string | null
+          operating_metric_value: string | null
+          period_label: string
+          traction_summary: string | null
+          updated_at: string
+          venture_id: string
+          visibility: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          customers_count?: number | null
+          evidence_note?: string | null
+          evidence_url?: string | null
+          id?: string
+          monthly_revenue_usd?: number | null
+          operating_metric_label?: string | null
+          operating_metric_value?: string | null
+          period_label: string
+          traction_summary?: string | null
+          updated_at?: string
+          venture_id: string
+          visibility?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          customers_count?: number | null
+          evidence_note?: string | null
+          evidence_url?: string | null
+          id?: string
+          monthly_revenue_usd?: number | null
+          operating_metric_label?: string | null
+          operating_metric_value?: string | null
+          period_label?: string
+          traction_summary?: string | null
+          updated_at?: string
+          venture_id?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venture_metrics_venture_id_fkey"
+            columns: ["venture_id"]
+            isOneToOne: false
+            referencedRelation: "ventures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -2640,6 +2954,80 @@ export type Database = {
           user_id: string
           wallet_balance: number
         }[]
+      }
+      can_edit_venture: {
+        Args: { _user_id: string; _venture_id: string }
+        Returns: boolean
+      }
+      can_manage_venture_team: {
+        Args: { _user_id: string; _venture_id: string }
+        Returns: boolean
+      }
+      can_submit_venture: {
+        Args: { _user_id: string; _venture_id: string }
+        Returns: boolean
+      }
+      create_spotlight_campaign_atomic: {
+        Args: {
+          _cost_dot: number
+          _package_type: string
+          _pitch: string
+          _target_impressions: number
+          _venture_name: string
+        }
+        Returns: Database["public"]["Tables"]["spotlight_campaigns"]["Row"]
+      }
+      create_venture_draft: {
+        Args: {
+          _business_model?: string
+          _city?: string
+          _country?: string
+          _description?: string
+          _logo_url?: string
+          _name: string
+          _sector?: string
+          _slug: string
+          _stage?: string
+          _tagline?: string
+          _website_url?: string
+        }
+        Returns: string
+      }
+      is_venture_member: {
+        Args: { _user_id: string; _venture_id: string }
+        Returns: boolean
+      }
+      is_venture_owner: {
+        Args: { _user_id: string; _venture_id: string }
+        Returns: boolean
+      }
+      is_verified_investor_viewer: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
+      remove_venture_member: {
+        Args: { _target_user_id: string; _venture_id: string }
+        Returns: undefined
+      }
+      set_platform_feature_flag: {
+        Args: { _enabled: boolean; _key: string }
+        Returns: undefined
+      }
+      transition_venture_lifecycle: {
+        Args: { _feedback?: string; _to_status: string; _venture_id: string }
+        Returns: Database["public"]["Tables"]["ventures"]["Row"]
+      }
+      upsert_venture_member: {
+        Args: {
+          _can_edit?: boolean
+          _can_manage_team?: boolean
+          _can_submit?: boolean
+          _role: string
+          _target_dot_id: string
+          _title?: string
+          _venture_id: string
+        }
+        Returns: string
       }
     }
     Enums: {

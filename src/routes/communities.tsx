@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell, FeatureGrid } from "@/components/site/PageShell";
+import { TactileHeroButton } from "@/components/dot/DotButtons";
 
 export const Route = createFileRoute("/communities")({
   head: () => ({
@@ -16,22 +17,27 @@ export const Route = createFileRoute("/communities")({
 });
 
 const features = [
-  { title: "University", desc: "Connect with founders and builders from your campus." },
-  { title: "City / Region", desc: "Meet people building near you." },
-  { title: "Industry", desc: "Join peers working in the same sector." },
-  { title: "Interest", desc: "Gather around a shared theme or problem." },
-  { title: "Builder", desc: "Ship alongside other makers and operators." },
-  { title: "Leader tools", desc: "Community leaders get invite links and a member view in Community OS." },
+  { title: "University", tag: "Campus", desc: "Connect with founders and builders launching from campuses across Africa." },
+  { title: "City & Region", tag: "Local", desc: "Meet verified operators, mentors, and makers building in your city." },
+  { title: "Industry", tag: "Sector", desc: "Collaborate with founders solving problems in fintech, logistics, climate, and AI." },
+  { title: "Foundries", tag: "Cohorts", desc: "Join execution-focused Foundries like ARISE with structured accountability." },
+  { title: "Builders", tag: "Shipping", desc: "Work alongside product engineers, designers, and operators shipping weekly." },
+  { title: "Community OS", tag: "Leaders", desc: "Community leaders get verified invite links, member rosters, and growth insights." },
 ];
 
 function CommunitiesPage() {
   return (
     <PageShell
       eyebrow="Communities"
-      title="Find your people on DOT"
-      intro="Sign in to browse communities and join as many as fit you. Membership is free."
+      title="Build alongside your people on DOT"
+      intro="Sign in to explore vetted founder communities and join as many as fit your venture. Membership is free."
     >
       <FeatureGrid items={features} />
+      <div className="mt-12 flex justify-center">
+        <TactileHeroButton to="/auth" showCompanion={false}>
+          Explore communities
+        </TactileHeroButton>
+      </div>
     </PageShell>
   );
 }

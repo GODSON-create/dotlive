@@ -25,8 +25,7 @@ export const submitSpotlightCampaign = createServerFn({ method: "POST" })
     return submitCampaignInput.parse(payload);
   })
   .handler(async ({ data, context }) => {
-    const { userId, supabase } = context;
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { supabase } = context;
 
     // Map packages to costs
     const packageCosts: Record<string, number> = {
@@ -43,34 +42,20 @@ export const submitSpotlightCampaign = createServerFn({ method: "POST" })
       Premium: 150000,
     };
 
-    // 1. Charge spotlight fee
-    const { data: charged, error: chargeErr } = await supabase.rpc("charge_spotlight_fee", {
-      _user_id: userId,
-      _fee: cost,
-      _package: data.packageType,
-    });
+    // Atomic debit + campaign insert in one PostgreSQL transaction (migration 0009, fixes SEC-03)
+    const { data: campaign, error: atomicErr } = await supabase.rpc(
+      "create_spotlight_campaign_atomic",
+      {
+        _venture_name: data.ventureName,
+        _pitch: data.pitch,
+        _package_type: data.packageType,
+        _cost_dot: cost,
+        _target_impressions: targetImpressions[data.packageType],
+      },
+    );
 
-    if (chargeErr) throw new Error(chargeErr.message);
-    if (!charged) {
-      throw new Error("INSUFFICIENT_FUNDS");
-    }
-
-    // 2. Insert spotlight campaign (use supabaseAdmin to bypass founder write restrictions on specific fields)
-    const { data: campaign, error: insertErr } = await supabaseAdmin
-      .from("spotlight_campaigns")
-      .insert({
-        user_id: userId,
-        venture_name: data.ventureName,
-        pitch: data.pitch,
-        package_type: data.packageType,
-        cost_dot: cost,
-        target_impressions: targetImpressions[data.packageType],
-        status: "pending",
-      })
-      .select()
-      .single();
-
-    if (insertErr) throw new Error(insertErr.message);
+    if (atomicErr) throw new Error(atomicErr.message);
+    if (!campaign) throw new Error("Could not create Spotlight campaign");
     return campaign;
   });
 
