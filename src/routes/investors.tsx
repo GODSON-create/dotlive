@@ -5,14 +5,17 @@ import { TactileHeroButton } from "@/components/dot/DotButtons";
 export const Route = createFileRoute("/investors")({
   head: () => ({
     meta: [
-      { title: "Investors & Capital Partners — DOT" },
+      { title: "Investors & Institutions — DOT | Venture Building & Capital Platform" },
       {
         name: "description",
         content:
-          "Discover approved African ventures on FINDR, review tiered venture evidence, and connect with AURION-backed investor infrastructure.",
+          "Discover reviewed ventures on FINDR, evaluate structured traction and readiness signals, connect directly with founders, and manage your investment journey on DOT.",
       },
-      { property: "og:title", content: "DOT for Investors" },
-      { property: "og:description", content: "Structured venture discovery on FINDR powered by DOT & AURION." },
+      { property: "og:title", content: "DOT for Investors & Institutions" },
+      {
+        property: "og:description",
+        content: "Discover stronger ventures, evaluate opportunities faster, and connect directly with founders on DOT.",
+      },
     ],
   }),
   component: InvestorsPage,
@@ -20,48 +23,48 @@ export const Route = createFileRoute("/investors")({
 
 const features = [
   {
-    title: "FINDR Discovery",
-    tag: "Discovery",
-    desc: "Filter approved venture profiles by sector, stage, and geography with clear boundaries between discovery profiles and formal offerings.",
+    title: "FINDR Venture Discovery",
+    tag: "Marketplace",
+    desc: "Browse reviewed venture profiles by sector, stage, and geography on FINDR — DOT's integrated discovery marketplace — with clear boundaries between public profiles and formal offerings.",
   },
   {
-    title: "AVA & Evidence Tiers",
+    title: "Structured Readiness Signals",
+    tag: "Intelligence",
+    desc: "Evaluate businesses faster with consistent operational readiness diagnostics, documented milestones, and evidence-backed traction snapshots.",
+  },
+  {
+    title: "Tiered Diligence Access",
     tag: "Verification",
-    desc: "Verified investors unlock investor-tier traction metrics, supporting evidence links, and authorized pitch decks.",
+    desc: "Verified investors and capital partners can request and access investor-tier metrics, supporting evidence, and authorised pitch materials.",
   },
   {
-    title: "Direct Founder Comms",
-    tag: "Ping",
-    desc: "Reach founders directly through Ping messaging threads without fragmented inboxes or duplicate chat records.",
+    title: "Direct Founder Conversations",
+    tag: "Collaboration",
+    desc: "Move from initial interest to direct founder conversations inside DOT without chasing scattered email threads or disconnected tools.",
   },
   {
-    title: "AURION Capital Infrastructure",
-    tag: "Canonical Ledger",
-    desc: "Investor eligibility, KYC verification, portfolio records, and verified settlement workflows are canonically managed through AURION.",
-  },
-  {
-    title: "Capital Partners Workspace",
+    title: "Built for Every Capital Partner",
     tag: "Institutions",
-    desc: "Purpose-built structure for VCs, Angels, Syndicates, DFIs, Corporates, and Family Offices reviewing African ventures.",
+    desc: "Designed for angels, venture funds, syndicates, DFIs, corporates, and family offices managing discovery, pipelines, and investment journeys.",
   },
   {
-    title: "Transparent Governance",
-    tag: "Compliance",
-    desc: "Public profiles never imply investment approval, due diligence completion, or guaranteed financial performance.",
+    title: "Transparent Standards",
+    tag: "Governance",
+    desc: "Public venture profiles never imply investment approval, completed due diligence, guaranteed returns, or financial endorsement.",
   },
 ];
 
 function InvestorsPage() {
   return (
     <PageShell
-      eyebrow="Investors & Capital Partners"
-      title="Evaluate verifiable ventures with zero guesswork"
-      intro="FINDR surfaces reviewed DOT ventures alongside AURION's canonical investor infrastructure — giving capital partners structured signal and clear governance."
+      eyebrow="For Investors & Institutions"
+      title="Discover stronger ventures and evaluate opportunities faster"
+      intro="DOT helps angels, funds, and institutional partners discover reviewed ventures on FINDR, inspect structured traction, connect directly with founders, and manage their investment journey in one place."
     >
       <FeatureGrid items={features} />
       <div className="mt-12 flex justify-center">
         <TactileHeroButton to="/auth" showCompanion={false}>
-          Sign in to investor workspace
+          Enter investor workspace
         </TactileHeroButton>
       </div>
     </PageShell>

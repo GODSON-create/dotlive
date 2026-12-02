@@ -30,6 +30,12 @@ import {
   Copy,
   Store,
   Hammer,
+  Bell,
+  GraduationCap,
+  KeyRound,
+  CreditCard,
+  Palette,
+  Edit3,
 } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -44,8 +50,12 @@ import {
   formatDot,
 } from "@/lib/constants";
 import { updateUserRoles } from "@/lib/user.functions";
+import { listMyNotificationsFn, markNotificationReadFn } from "@/lib/findr.functions";
 import { toast } from "sonner";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ProfileEditDialog } from "@/components/app/ProfileEditDialog";
+import { PingAccountPanel } from "@/components/ping/PingAccountPanel";
+import { SettingsGroupCard, SettingsRow } from "@/components/dot/WorkspacePrimitives";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -111,6 +121,7 @@ const SECONDARY_NAV: NavItem[] = [
   { label: "Spotlight", to: "/spotlight", icon: Sparkles },
   { label: "ARISE Foundry", to: "/foundry", icon: Building2 },
   { label: "Communities", to: "/explore-communities", icon: Users },
+  { label: "Leader Hub", to: "/community", icon: Users, roles: ["community_leader", "admin", "super_admin"] },
   { label: "Capital Partners", to: "/capital-partner", icon: Building2, roles: ["capital_partner", "admin", "super_admin"] },
   { label: "Challenge Reporting", to: "/challenge-report", icon: Users, roles: ["community_leader", "admin", "super_admin"] },
   { label: "Pitchathons", to: "/pitchathons", icon: Trophy },
@@ -138,12 +149,15 @@ function isNavActive(pathname: string, item: NavItem): boolean {
 export function AppShell({ children }: { children: ReactNode }) {
   const { profile, roles, activeRole, switchActiveRole, loading, user, refresh } = useAuth();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const [showRoleDialog, setShowRoleDialog] = useState(false);
+  const [showEditProfile, setShowEditProfile] = useState(false);
   const [tempRoles, setTempRoles] = useState<AppRole[]>([]);
   const [savingRoles, setSavingRoles] = useState(false);
   const [showProfileDrawer, setShowProfileDrawer] = useState(false);
+  const [showNotificationsDrawer, setShowNotificationsDrawer] = useState(false);
   const [showInboxDrawer, setShowInboxDrawer] = useState(false);
   const [showGriotDrawer, setShowGriotDrawer] = useState(false);
   const [newPassword, setNewPassword] = useState("");
@@ -153,6 +167,33 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [showNavigation, setShowNavigation] = useState(false);
   const wallet = useWallet();
+
+  const listNotifications = useServerFn(listMyNotificationsFn);
+  const markRead = useServerFn(markNotificationReadFn);
+
+  const notificationsQuery = useQuery({
+    queryKey: ["my-notifications", user?.id],
+    queryFn: () => listNotifications(),
+    enabled: !!user,
+    staleTime: 60_000,
+  });
+  const notifications = (notificationsQuery.data?.notifications ?? []) as Array<{
+    id: string;
+    category: string;
+    title: string;
+    body: string;
+    action_url: string | null;
+    read_at: string | null;
+    created_at: string;
+  }>;
+  const unreadCount = notifications.filter((n) => !n.read_at).length;
+
+  const markReadMutation = useMutation({
+    mutationFn: (id: string) => markRead({ data: { id } }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["my-notifications", user?.id] });
+    },
+  });
 
   useEffect(() => {
     try {
@@ -187,6 +228,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   async function handleSignOut() {
     await supabase.auth.signOut();
+    qc.clear();
     navigate({ to: "/auth", replace: true });
   }
 
@@ -363,6 +405,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
             </Link>
 
+            {/* Notifications Bell (Image 1 & 2 header pattern) */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowNotificationsDrawer(true)}
+              aria-label="Open notifications"
+              title="Notifications"
+              className="relative size-10 rounded-full text-muted-foreground hover:text-foreground"
+            >
+              <Bell className="size-5" strokeWidth={1.75} />
+              {unreadCount > 0 && (
+                <span className="absolute right-2 top-2 flex size-2 rounded-full bg-primary ring-2 ring-canvas" />
+              )}
+            </Button>
+
             {/* Ping Inbox entry point */}
             <Button
               variant="ghost"
@@ -502,12 +559,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Floating Concentric Pill Bottom Dock (Ref A + Ref D, Rule #14) */}
+      {/* Mobile Floating Kinetic-Glass Concentric Pill Bottom Dock (Images 1, 2, 4, 5) */}
       <nav
         aria-label="Primary mobile navigation"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        <div className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-1 rounded-full border border-border bg-card/95 p-1.5 shadow-md backdrop-blur-md">
+        <div className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-1 rounded-full border border-glass-border bg-glass-panel p-1.5 shadow-lg backdrop-blur-xl">
           {PRIMARY_NAV.map((item) => {
             const active = isNavActive(pathname, item);
             return (
@@ -519,63 +576,127 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className={cn(
                   "flex h-11 items-center justify-center gap-2 rounded-full transition-all duration-200",
                   active
-                    ? "bg-primary px-4 text-primary-foreground font-medium"
-                    : "w-11 text-muted-foreground hover:bg-muted hover:text-foreground",
+                    ? "bg-hero-ink px-4 text-hero-ink-foreground shadow-sm dark:bg-primary dark:text-primary-foreground font-semibold"
+                    : "w-11 text-muted-foreground hover:bg-muted/80 hover:text-foreground",
                 )}
               >
-                <item.icon className="size-5 shrink-0" strokeWidth={1.75} />
-                {active && <span className="text-xs font-semibold">{item.label}</span>}
+                <item.icon className="size-[19px] shrink-0" strokeWidth={1.85} />
+                {active && <span className="text-xs font-semibold tracking-tight">{item.label}</span>}
               </Link>
             );
           })}
         </div>
       </nav>
 
-      {/* Mobile Full Navigation Drawer */}
+      {/* Mobile Categorized Workspace Hub Drawer (Part D — eliminates long stacked menus) */}
       <Sheet open={showNavigation} onOpenChange={setShowNavigation}>
-        <SheetContent side="left" className="w-[min(88vw,320px)] overflow-y-auto bg-sidebar p-4">
-          <SheetHeader className="mb-5 text-left">
+        <SheetContent side="left" className="w-[min(92vw,360px)] overflow-y-auto bg-canvas p-4">
+          <SheetHeader className="mb-4 text-left">
             <SheetTitle>
               <Logo to="/dashboard" />
             </SheetTitle>
-            <SheetDescription>Switch workspaces or manage your account.</SheetDescription>
+            <SheetDescription>Jump directly to any workspace category.</SheetDescription>
           </SheetHeader>
-          {renderSidebarNav(false)}
-          <div className="mt-6 space-y-1 border-t border-sidebar-border pt-4">
-            <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">Active role</p>
-            {roles.map((role) => (
+
+          <div className="space-y-4">
+            {/* Primary Destinations Grid */}
+            <div className="rounded-[20px] border border-border bg-card p-3 space-y-2">
+              <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Core Destinations
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {PRIMARY_NAV.map((item) => {
+                  const active = isNavActive(pathname, item);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className={cn(
+                        "flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors",
+                        active
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-surface-elevated/50 text-foreground hover:border-primary/40",
+                      )}
+                    >
+                      <item.icon className="size-4 shrink-0" strokeWidth={1.85} />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Secondary Workspaces Categorized Grid */}
+            <div className="rounded-[20px] border border-border bg-card p-3 space-y-2">
+              <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Workspaces &amp; Programmes
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {visibleSecondary.map((item) => {
+                  const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className={cn(
+                        "flex items-center gap-2 rounded-xl border px-2.5 py-2 text-xs font-medium transition-colors",
+                        active
+                          ? "border-primary/40 bg-primary/10 text-primary"
+                          : "border-border/70 bg-surface-elevated/40 text-foreground hover:bg-muted",
+                      )}
+                    >
+                      <item.icon className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Compact Role Switcher + Sign Out */}
+            <div className="rounded-[20px] border border-border bg-card p-3 space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Active Role
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNavigation(false);
+                    openRoleDialog();
+                  }}
+                  className="text-[11px] font-medium text-primary hover:underline"
+                >
+                  Manage
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {roles.map((role) => (
+                  <button
+                    key={role}
+                    type="button"
+                    onClick={() => switchActiveRole(role)}
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                      role === activeRole
+                        ? "border-primary bg-primary/15 text-primary font-semibold"
+                        : "border-border bg-surface-elevated/40 text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {ROLE_LABELS[role]}
+                  </button>
+                ))}
+              </div>
               <Button
-                key={role}
                 variant="ghost"
-                className={cn(
-                  "h-10 w-full justify-start gap-2.5",
-                  role === activeRole && "bg-primary/10 text-primary",
-                )}
-                onClick={() => switchActiveRole(role)}
+                size="sm"
+                className="mt-1 h-9 w-full justify-start gap-2 text-xs text-destructive hover:text-destructive"
+                onClick={handleSignOut}
               >
-                <UserCheck className="size-4" strokeWidth={1.75} />
-                {ROLE_LABELS[role]}
+                <LogOut className="size-3.5" />
+                Sign out
               </Button>
-            ))}
-            <Button
-              variant="ghost"
-              className="h-10 w-full justify-start gap-2.5"
-              onClick={() => {
-                setShowNavigation(false);
-                openRoleDialog();
-              }}
-            >
-              <Settings className="size-4" strokeWidth={1.75} />
-              Manage roles
-            </Button>
-            <Button
-              variant="ghost"
-              className="h-10 w-full justify-start gap-2.5 text-muted-foreground"
-              onClick={handleSignOut}
-            >
-              <LogOut className="size-4" strokeWidth={1.75} />
-              Sign out
-            </Button>
+            </div>
           </div>
         </SheetContent>
       </Sheet>
@@ -768,17 +889,84 @@ export function AppShell({ children }: { children: ReactNode }) {
         </DialogContent>
       </Dialog>
 
-      {/* Profile Drawer (Ref B layout; DOT Learn / AcademyProgressSection removed) */}
+      {/* Notifications Drawer (Real notifications table with graceful empty state) */}
+      <Sheet open={showNotificationsDrawer} onOpenChange={setShowNotificationsDrawer}>
+        <SheetContent side="right" className="w-full sm:max-w-md bg-card p-5 overflow-y-auto">
+          <SheetHeader className="text-left border-b border-border pb-4">
+            <div className="flex items-center justify-between gap-2 pr-6">
+              <SheetTitle className="font-display text-lg font-semibold">Notifications</SheetTitle>
+              <StatusIndicator
+                label={unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}
+                tone={unreadCount > 0 ? "emerald" : "neutral"}
+              />
+            </div>
+            <SheetDescription>
+              Venture review updates, FINDR enquiries, credit transfers, and account alerts.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5 space-y-3">
+            {notifications.length === 0 ? (
+              <div className="rounded-[20px] border border-border bg-surface-elevated/50 p-6 text-center space-y-2">
+                <Bell className="mx-auto size-6 text-muted-foreground" strokeWidth={1.6} />
+                <p className="text-sm font-medium text-foreground">No notifications yet</p>
+                <p className="text-xs text-muted-foreground">
+                  Activity across your ventures, FINDR enquiries, and wallet will appear here in real time.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border overflow-hidden rounded-[20px] border border-border bg-card">
+                {notifications.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => {
+                      if (!n.read_at) markReadMutation.mutate(n.id);
+                    }}
+                    className={cn(
+                      "flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-muted/40",
+                      !n.read_at && "bg-primary/[0.04]",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "mt-1.5 size-2 shrink-0 rounded-full",
+                        n.read_at ? "bg-muted-foreground/30" : "bg-primary",
+                      )}
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="text-sm font-medium text-foreground">{n.title}</p>
+                      <p className="text-xs text-muted-foreground">{n.body}</p>
+                      <p className="text-[11px] text-muted-foreground tabular-nums">
+                        {new Date(n.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Profile & Account Settings Drawer (Image 3 Metallic Member Card + Image 5 Grouped Settings) */}
       <Sheet open={showProfileDrawer} onOpenChange={setShowProfileDrawer}>
         <SheetContent
           side="right"
-          className="max-h-dvh w-full overflow-y-auto border-l border-border bg-card p-5 text-foreground sm:max-w-md"
+          className="max-h-dvh w-full overflow-y-auto border-l border-border bg-canvas p-5 text-foreground sm:max-w-md"
         >
-          <SheetHeader className="border-b border-border pb-4 text-left">
-            <div className="flex items-center gap-3">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-hero-ink font-display text-lg font-semibold text-hero-ink-foreground">
-                {initial}
-              </span>
+          <SheetHeader className="pb-2 text-left">
+            <div className="flex items-center gap-3.5">
+              {profile?.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt={profile.name || "Member"}
+                  className="size-13 shrink-0 rounded-full border border-border object-cover"
+                />
+              ) : (
+                <span className="flex size-13 shrink-0 items-center justify-center rounded-full border border-border bg-hero-ink font-display text-lg font-semibold text-hero-ink-foreground">
+                  {initial}
+                </span>
+              )}
               <div className="min-w-0">
                 <SheetTitle className="truncate font-display text-lg font-semibold">
                   {profile?.name || "Member"}
@@ -790,85 +978,133 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </SheetHeader>
 
-          <div className="mt-5 space-y-5 text-left">
-            {/* Identity Summary */}
-            <div className="rounded-[16px] border border-border bg-surface-elevated/50 p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs text-muted-foreground">DOT ID</p>
-                  <p className="mt-0.5 font-mono text-sm font-medium text-foreground">
-                    {profile?.dot_id || "—"}
-                  </p>
+          <div className="mt-4 space-y-5 text-left">
+            {/* Metallic Obsidian Member Card (Image 3 Profile Reference) */}
+            <div className="relative overflow-hidden rounded-[22px] border border-white/10 bg-hero-ink p-4 text-hero-ink-foreground shadow-md">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full bg-gold/20 blur-2xl"
+              />
+              <div className="relative z-10 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-medium text-hero-ink-muted">Non-cash DOT Credits</p>
+                    <p className="mt-0.5 font-display text-2xl font-bold tabular-nums">
+                      {wallet.isPending ? "—" : `${formatDot(wallet.data ?? 0)} DOT`}
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-gold">
+                    {activeRole ? ROLE_LABELS[activeRole] : "Member"}
+                  </span>
                 </div>
-                {profile?.dot_id && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      navigator.clipboard.writeText(profile.dot_id!);
-                      setCopiedDotId(true);
-                      toast.success("DOT ID copied");
-                      setTimeout(() => setCopiedDotId(false), 1500);
-                    }}
-                  >
-                    {copiedDotId ? (
-                      <Check className="size-3.5 text-primary" />
-                    ) : (
-                      <Copy className="size-3.5" />
-                    )}
-                    Copy
-                  </Button>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs">
-                <div>
-                  <p className="text-muted-foreground">Active role</p>
-                  <p className="mt-0.5 font-medium text-foreground">
-                    {activeRole ? ROLE_LABELS[activeRole] : "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Location</p>
-                  <p className="mt-0.5 font-medium text-foreground">
-                    {profile?.location || "—"}
-                  </p>
+                <div className="flex items-center justify-between border-t border-white/10 pt-3">
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-hero-ink-muted">DOT ID</p>
+                    <p className="font-mono text-xs font-medium text-hero-ink-foreground">
+                      {profile?.dot_id || "—"}
+                    </p>
+                  </div>
+                  {profile?.dot_id && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 rounded-full border-white/15 bg-white/10 text-xs text-hero-ink-foreground hover:bg-white/20"
+                      onClick={() => {
+                        navigator.clipboard.writeText(profile.dot_id!);
+                        setCopiedDotId(true);
+                        toast.success("DOT ID copied");
+                        setTimeout(() => setCopiedDotId(false), 1500);
+                      }}
+                    >
+                      {copiedDotId ? (
+                        <Check className="size-3.5 text-primary" />
+                      ) : (
+                        <Copy className="size-3.5" />
+                      )}
+                      Copy
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
 
-            <AvaHistorySection userId={user?.id} />
-            <WalletActivitySection userId={user?.id} />
+            {/* Grouped Settings Cards (Image 5 Seva Kogaev Reference) */}
+            <SettingsGroupCard title="General">
+              <SettingsRow
+                icon={Edit3}
+                label="Edit profile"
+                subtitle={profile?.location || "Update bio, links, and industry"}
+                onClick={() => {
+                  setShowProfileDrawer(false);
+                  setShowEditProfile(true);
+                }}
+              />
+              <SettingsRow
+                icon={Bell}
+                label="Notifications"
+                subtitle={unreadCount > 0 ? `${unreadCount} unread alerts` : "Up to date"}
+                onClick={() => {
+                  setShowProfileDrawer(false);
+                  setShowNotificationsDrawer(true);
+                }}
+              />
+              <SettingsRow
+                icon={Palette}
+                label="Appearance"
+                subtitle="Dark ink / Alabaster parity"
+                rightSlot={<ThemeToggle />}
+              />
+            </SettingsGroupCard>
 
-            {/* Clean Settings Actions */}
-            <div className="divide-y divide-border rounded-[16px] border border-border bg-card px-4">
-              <button
-                type="button"
+            <SettingsGroupCard title="Workspace & Security">
+              <SettingsRow
+                icon={UserRound}
+                label="Manage workspace roles"
+                subtitle={roles.map((r) => ROLE_LABELS[r]).join(", ") || "Configure roles"}
                 onClick={() => {
                   setShowProfileDrawer(false);
                   openRoleDialog();
                 }}
-                className="flex h-12 w-full items-center justify-between text-sm text-foreground hover:text-primary"
-              >
-                <span className="flex items-center gap-2.5">
-                  <UserRound className="size-4 text-muted-foreground" strokeWidth={1.75} />
-                  Manage roles
-                </span>
-                <Settings className="size-4 text-muted-foreground" strokeWidth={1.75} />
-              </button>
-              <button
-                type="button"
+              />
+              <SettingsRow
+                icon={KeyRound}
+                label="Password & security"
+                subtitle="Reset password via verified email"
+                to="/reset-password"
+              />
+              <SettingsRow
+                icon={GraduationCap}
+                label="Learning & progression"
+                subtitle="DOT Academy & Builders Challenge"
+                to="/challenge"
+              />
+            </SettingsGroupCard>
+
+            <SettingsGroupCard title="Payments & Transfers">
+              <SettingsRow
+                icon={CreditCard}
+                label="DOT Wallet & AURION"
+                subtitle="Credits, transfers, and multi-asset rails"
+                to="/wallet"
+              />
+              <SettingsRow
+                icon={LogOut}
+                label="Sign out"
+                subtitle="Clears local session and workspace cache"
                 onClick={handleSignOut}
-                className="flex h-12 w-full items-center justify-between text-sm text-destructive"
-              >
-                <span className="flex items-center gap-2.5">
-                  <LogOut className="size-4" strokeWidth={1.75} />
-                  Sign out
-                </span>
-              </button>
-            </div>
+                destructive
+              />
+            </SettingsGroupCard>
+
+            <PingAccountPanel />
+
+            <AvaHistorySection userId={user?.id} />
+            <WalletActivitySection userId={user?.id} />
           </div>
         </SheetContent>
       </Sheet>
+
+      <ProfileEditDialog open={showEditProfile} onOpenChange={setShowEditProfile} />
     </div>
   );
 }

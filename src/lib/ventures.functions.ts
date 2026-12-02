@@ -485,7 +485,9 @@ export const listAdminVenturesFn = createServerFn({ method: "GET" })
 
 /**
  * Public / discovery venture read by slug.
- * Strictly enforces published-only status and audience-based visibility redaction.
+ * Strictly enforces published-only status and audience-based visibility redaction:
+ * - Unauthenticated / regular members receive `"public"` tier only
+ * - Verified investors / capital partners / admins / venture members receive `"investor"` or `"member"` tier
  */
 export const getPublicVentureBySlugFn = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) =>
@@ -493,6 +495,7 @@ export const getPublicVentureBySlugFn = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getRequestHeader } = await import("@tanstack/react-start/server");
 
     const { data: venture, error } = await supabaseAdmin
       .from("ventures")
@@ -506,6 +509,50 @@ export const getPublicVentureBySlugFn = createServerFn({ method: "GET" })
       throw new Error(error.message);
     }
     if (!venture) return null;
+
+    // Optional verified-caller audience upgrade (never trusts client-supplied role)
+    let audience: VentureAudience = "public";
+    const authHeader = getRequestHeader("authorization");
+    const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+    if (token) {
+      try {
+        const { data: claimsRes } = await supabaseAdmin.auth.getClaims(token);
+        const callerId = claimsRes?.claims?.sub;
+        if (callerId) {
+          if (callerId === venture.owner_id) {
+            audience = "team_or_admin";
+          } else {
+            const [{ data: prof }, { data: roles }, { data: memberRow }] = await Promise.all([
+              supabaseAdmin
+                .from("profiles")
+                .select("verified, suspended")
+                .eq("id", callerId)
+                .maybeSingle(),
+              supabaseAdmin.from("user_roles").select("role").eq("user_id", callerId),
+              supabaseAdmin
+                .from("venture_members")
+                .select("id")
+                .eq("venture_id", venture.id)
+                .eq("user_id", callerId)
+                .eq("status", "active")
+                .maybeSingle(),
+            ]);
+            const roleSet = new Set((roles ?? []).map((r) => r.role));
+            if (memberRow || roleSet.has("admin") || roleSet.has("super_admin")) {
+              audience = "team_or_admin";
+            } else if (
+              prof?.verified &&
+              !prof?.suspended &&
+              (roleSet.has("investor") || roleSet.has("capital_partner"))
+            ) {
+              audience = "verified_investor";
+            }
+          }
+        }
+      } catch {
+        audience = "public";
+      }
+    }
 
     const [{ data: metrics }, { data: documents }, { data: members }, { data: ownerProf }] =
       await Promise.all([
@@ -531,7 +578,6 @@ export const getPublicVentureBySlugFn = createServerFn({ method: "GET" })
           .maybeSingle(),
       ]);
 
-    const audience: VentureAudience = "public";
     const filtered = filterVentureForAudience({
       venture: venture as unknown as VentureRecord,
       metrics: (metrics ?? []) as unknown as VentureMetricRecord[],
@@ -542,20 +588,23 @@ export const getPublicVentureBySlugFn = createServerFn({ method: "GET" })
 
     return {
       ...filtered,
+      audience,
       owner: ownerProf ?? null,
     };
   });
 
 export const listPublishedVenturesFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabase } = context;
-    const { data, error } = await supabase
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
       .from("ventures")
-      .select("id, slug, name, logo_url, tagline, sector, country, city, stage, lifecycle_status, published_at")
+      .select(
+        "id, slug, name, logo_url, tagline, sector, country, city, stage, business_model, lifecycle_status, published_at, owner_id",
+      )
       .eq("lifecycle_status", "published")
       .order("published_at", { ascending: false })
-      .limit(50);
+      .limit(100);
 
     if (error) {
       if (isMissingTableError(error)) return { schemaReady: false, ventures: [] };

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { randomUUID } from "crypto";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -6,9 +7,30 @@ import { parseWalletSettings, quoteCheckout } from "@/lib/wallet-pricing";
 
 const PAYSTACK_BASE = "https://api.paystack.co";
 
+function isSafeCallbackUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    const isLocal =
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
+      (url.protocol === "http:" || url.protocol === "https:");
+    if (!isLocal && url.protocol !== "https:") return false;
+    const allowedOrigin = process.env.APP_ORIGIN?.trim();
+    if (allowedOrigin && url.origin !== allowedOrigin && !isLocal) {
+      return false;
+    }
+    return url.pathname === "/wallet" || url.pathname.startsWith("/wallet/");
+  } catch {
+    return false;
+  }
+}
+
 const initInput = z.object({
   dotAmount: z.number().int().positive().max(10_000_000),
-  callbackUrl: z.string().url(),
+  callbackUrl: z.string().url().refine(isSafeCallbackUrl, "Invalid callback URL"),
+});
+
+const quoteInput = z.object({
+  dotAmount: z.number().int().positive().max(10_000_000),
 });
 
 const verifyInput = z.object({
@@ -16,9 +38,63 @@ const verifyInput = z.object({
 });
 
 function makeReference(userId: string): string {
-  const rand = Math.random().toString(36).slice(2, 10);
-  return `dot_${userId.slice(0, 8)}_${Date.now()}_${rand}`;
+  const token = randomUUID().replace(/-/g, "").slice(0, 12);
+  return `dot_${userId.slice(0, 8)}_${Date.now()}_${token}`;
 }
+
+/**
+ * Read-only server pricing quote for non-cash DOT platform credits.
+ * Surfaces exact server-held pricing and honest FX availability before checkout.
+ */
+export const getWalletCheckoutQuote = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: any) => {
+    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
+    return quoteInput.parse(payload);
+  })
+  .handler(async ({ data }) => {
+    const configured = Boolean(process.env.PAYSTACK_SECRET_KEY?.trim());
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: settingsRows, error } = await supabaseAdmin
+        .from("wallet_settings")
+        .select("key, value, updated_at");
+      if (error) {
+        return {
+          configured,
+          ok: false as const,
+          reason: "Pricing settings are temporarily unavailable.",
+        };
+      }
+      const settings = parseWalletSettings(settingsRows ?? []);
+      const quote = quoteCheckout(settings, data.dotAmount);
+      if (!quote.ok) {
+        return {
+          configured,
+          ok: false as const,
+          reason: quote.reason,
+          minPurchaseDot: settings.minPurchaseDot,
+          priceUsdPerDot: settings.purchasePriceUsd,
+        };
+      }
+      return {
+        configured,
+        ok: true as const,
+        dotAmount: quote.dotAmount,
+        usdAmount: quote.usdAmount,
+        nairaAmount: quote.nairaAmount,
+        priceUsdPerDot: quote.priceUsd,
+        ngnPerUsd: quote.ngnPerUsd,
+        minPurchaseDot: settings.minPurchaseDot,
+      };
+    } catch {
+      return {
+        configured,
+        ok: false as const,
+        reason: "Server pricing service is not configured in this environment.",
+      };
+    }
+  });
 
 /**
  * Step 1 — create a pending payment record and a Paystack hosted-checkout
@@ -38,16 +114,29 @@ export const initPaystackPayment = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Resolve a billing email
-    let email = (claims as { email?: string }).email;
-    if (!email) {
-      const { data: profile } = await supabaseAdmin
-        .from("profiles")
-        .select("email")
-        .eq("id", userId)
-        .maybeSingle();
-      email = profile?.email ?? undefined;
+    // Block suspended accounts and frozen wallets before collecting payment
+    const [{ data: profileRow, error: profErr }, { data: walletRow, error: walErr }] =
+      await Promise.all([
+        supabaseAdmin
+          .from("profiles")
+          .select("email, suspended")
+          .eq("id", userId)
+          .maybeSingle(),
+        supabaseAdmin
+          .from("wallets")
+          .select("status")
+          .eq("user_id", userId)
+          .maybeSingle(),
+      ]);
+
+    if (profErr) throw new Error("Could not verify account status");
+    if (walErr) throw new Error("Could not verify wallet status");
+    if (profileRow?.suspended) throw new Error("Suspended accounts cannot purchase credits");
+    if (walletRow && (walletRow as { status?: string }).status === "frozen") {
+      throw new Error("Frozen wallets cannot purchase credits");
     }
+
+    const email = (claims as { email?: string }).email || profileRow?.email || undefined;
     if (!email) throw new Error("No email on file for this account");
 
     // Price and FX come only from server-held settings; never from the client.
@@ -83,27 +172,38 @@ export const initPaystackPayment = createServerFn({ method: "POST" })
       body: JSON.stringify({
         email,
         amount: quote.koboAmount,
+        currency: "NGN",
         reference,
         callback_url: data.callbackUrl,
-        metadata: { user_id: userId, dot_amount: dotAmount },
+        metadata: {
+          user_id: userId,
+          dot_amount: dotAmount,
+          payment_purpose: "dot_credits",
+        },
       }),
     });
 
-    const body = (await res.json()) as {
-      status: boolean;
-      message: string;
-      data?: { authorization_url: string };
-    };
+    let body: { status?: boolean; message?: string; data?: { authorization_url?: string } } = {};
+    try {
+      body = (await res.json()) as typeof body;
+    } catch {
+      body = { status: false, message: "Invalid response from payment gateway" };
+    }
 
     if (!res.ok || !body.status || !body.data?.authorization_url) {
       await supabaseAdmin
         .from("payments")
-        .update({ status: "failed", metadata: { error: body.message } })
+        .update({ status: "failed", metadata: { error: body.message ?? `HTTP ${res.status}` } })
         .eq("reference", reference);
       throw new Error(body.message || "Could not start payment");
     }
 
-    return { authorizationUrl: body.data.authorization_url, reference, nairaAmount, usdAmount: quote.usdAmount };
+    return {
+      authorizationUrl: body.data.authorization_url,
+      reference,
+      nairaAmount,
+      usdAmount: quote.usdAmount,
+    };
   });
 
 /**
@@ -139,29 +239,71 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
         .select("balance")
         .eq("user_id", userId)
         .maybeSingle();
-      return { status: "success" as const, balance: Number(w?.balance ?? 0), dotAmount: Number(payment.dot_amount), nairaAmount: Number(payment.naira_amount) };
+      return {
+        status: "success" as const,
+        balance: Number(w?.balance ?? 0),
+        dotAmount: Number(payment.dot_amount),
+        nairaAmount: Number(payment.naira_amount),
+      };
     }
 
-    const res = await fetch(`${PAYSTACK_BASE}/transaction/verify/${encodeURIComponent(data.reference)}`, {
-      headers: { Authorization: `Bearer ${secret}` },
-    });
-    const body = (await res.json()) as {
-      status: boolean;
-      data?: { status: string; amount: number; channel: string; paid_at: string; reference: string };
+    const res = await fetch(
+      `${PAYSTACK_BASE}/transaction/verify/${encodeURIComponent(data.reference)}`,
+      { headers: { Authorization: `Bearer ${secret}` } },
+    );
+
+    if (!res.ok) {
+      throw new Error("Payment gateway verification temporarily unavailable");
+    }
+
+    let body: {
+      status?: boolean;
+      data?: {
+        status?: string;
+        amount?: number;
+        currency?: string;
+        channel?: string;
+        paid_at?: string;
+        reference?: string;
+      };
     };
+    try {
+      body = (await res.json()) as typeof body;
+    } catch {
+      throw new Error("Invalid verification response from payment gateway");
+    }
 
     const tx = body.data;
-    const expectedKobo = Number(payment.naira_amount) * 100;
+    const expectedKobo = Math.round(Number(payment.naira_amount) * 100);
 
-    if (!body.status || !tx || tx.status !== "success" || tx.amount !== expectedKobo) {
-      await supabaseAdmin
-        .from("payments")
-        .update({ status: tx?.status === "success" ? "amount_mismatch" : "failed" })
-        .eq("reference", data.reference);
-      return { status: "failed" as const, balance: 0, dotAmount: Number(payment.dot_amount), nairaAmount: Number(payment.naira_amount) };
+    // Do NOT prematurely overwrite async pending/ongoing channels to failed (avoids webhook race)
+    if (tx && (tx.status === "pending" || tx.status === "ongoing" || tx.status === "queued")) {
+      return {
+        status: "pending" as const,
+        balance: 0,
+        dotAmount: Number(payment.dot_amount),
+        nairaAmount: Number(payment.naira_amount),
+      };
     }
 
-    await supabaseAdmin
+    const currencyOk = !tx?.currency || tx.currency.toUpperCase() === "NGN";
+    if (!body.status || !tx || tx.status !== "success" || tx.amount !== expectedKobo || !currencyOk) {
+      const failureStatus =
+        tx?.status === "success" ? "amount_mismatch" : tx?.status === "abandoned" ? "abandoned" : "failed";
+      await supabaseAdmin
+        .from("payments")
+        .update({ status: failureStatus })
+        .eq("reference", data.reference)
+        .is("credited_at", null);
+      return {
+        status: "failed" as const,
+        balance: 0,
+        dotAmount: Number(payment.dot_amount),
+        nairaAmount: Number(payment.naira_amount),
+      };
+    }
+
+    const { error: updErr } = await supabaseAdmin
       .from("payments")
       .update({
         status: "success",
@@ -169,12 +311,19 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
         channel: tx.channel,
         paid_at: tx.paid_at,
       })
-      .eq("reference", data.reference);
+      .eq("reference", data.reference)
+      .is("credited_at", null);
+    if (updErr) throw new Error(updErr.message);
 
     const { data: balance, error: cErr } = await supabaseAdmin.rpc("credit_paystack_payment", {
       _reference: data.reference,
     });
     if (cErr) throw new Error(cErr.message);
 
-    return { status: "success" as const, balance: Number(balance ?? 0), dotAmount: Number(payment.dot_amount), nairaAmount: Number(payment.naira_amount) };
+    return {
+      status: "success" as const,
+      balance: Number(balance ?? 0),
+      dotAmount: Number(payment.dot_amount),
+      nairaAmount: Number(payment.naira_amount),
+    };
   });

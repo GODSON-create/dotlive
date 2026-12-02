@@ -15,11 +15,11 @@ import {
 export const Route = createFileRoute("/scholarship")({
   head: () => ({
     meta: [
-      { title: "Founder Scholarship Program — DOT" },
+      { title: "Founder Scholarship — DOT | Venture Building & Capital Platform" },
       {
         name: "description",
         content:
-          "Secure institutional subsidies, AVA venture assessments, and structured readiness reports to progress your startup.",
+          "Apply for subsidized founder access to DOT's venture readiness diagnostics, structured growth reports, and ecosystem sessions.",
       },
     ],
   }),
@@ -28,38 +28,38 @@ export const Route = createFileRoute("/scholarship")({
 
 const benefits = [
   {
-    title: "AVA Venture Assessment",
-    desc: "Rigorous assessment covering strategy, market, product, and team execution metrics.",
+    title: "Operational Readiness Assessment",
+    desc: "Benchmark your venture across strategy, market demand, product execution, and team strength to identify high-impact next steps.",
     icon: SignVerifySeal,
   },
   {
-    title: "Vantage Diagnostic Report",
-    desc: "Structured diagnostic feedback highlighting strengths and measurable operational gaps.",
+    title: "Structured Diagnostic Report",
+    desc: "Receive clear, actionable business intelligence highlighting operational strengths and concrete gaps before approaching capital partners.",
     icon: SignRegistry,
   },
   {
-    title: "FINDR Discovery Readiness",
-    desc: "Structured preparation and review workflow for publishing approved venture profiles.",
+    title: "FINDR Discovery Preparation",
+    desc: "Structure your venture profile, traction evidence, and sharing tiers for review and publication on FINDR, DOT's discovery marketplace.",
     icon: SignFindr,
   },
   {
-    title: "Founder Spotlight Access",
-    desc: "Eligible ventures can apply for curated spotlight placement inside DOT.",
+    title: "Founder Spotlight Eligibility",
+    desc: "Eligible ventures can apply for curated ecosystem spotlight placement inside DOT using non-cash platform credits.",
     icon: SparkHallmark,
   },
   {
-    title: "Verified Founder Identity",
-    desc: "One DOT identity across ventures, co-founder roles, Foundries, and communities.",
+    title: "Unified Founder Identity",
+    desc: "Manage ventures, co-founder roles, execution Foundries, and community memberships from one DOT account.",
     icon: SignFoundry,
   },
   {
-    title: "Founder Sessions & Pitchathons",
-    desc: "Access live workshops, Ping community sessions, and competitive ecosystem pitchathons.",
+    title: "Live Sessions & Pitchathons",
+    desc: "Join practical operator workshops, founder Q&As, and structured ecosystem pitchathons.",
     icon: SignPing,
   },
   {
-    title: "AURION Investor Readiness",
-    desc: "Prepare clean structured records compatible with AURION capital partner infrastructure.",
+    title: "Capital-Ready Record",
+    desc: "Organise verified traction snapshots and pitch materials so investors and institutions can evaluate your venture faster.",
     icon: SignAurion,
   },
 ];
@@ -68,8 +68,8 @@ function ScholarshipPage() {
   return (
     <PageShell
       eyebrow="Founder Scholarship"
-      title="Africa's Venture Progression Subsidies"
-      intro="Subsidized founder access to DOT's diagnostic suite, structured readiness reports, and curated community progression."
+      title="Subsidized access to help founders build better, faster"
+      intro="Qualified founders receive subsidized access to DOT's business intelligence diagnostics, structured venture tools, and ecosystem sessions — with transparent pricing and clear programme terms."
     >
       <div className="space-y-14">
         {/* Contrasting Obsidian + Volt Subsidy Stage */}
@@ -79,22 +79,22 @@ function ScholarshipPage() {
               <div className="space-y-5">
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-xs font-semibold text-bento-volt">
                   <LiveDotSign tone="volt" pulse />
-                  Institutional Support Program
+                  Subsidized Founder Access
                 </span>
                 <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl">
                   Apply for the ₦30,000 Subsidized Access
                 </h2>
                 <p className="text-sm leading-relaxed text-white/72 sm:text-base">
-                  Venture building should be backed by clean, verifiable milestones. DOT offers qualified founders subsidized access to our diagnostic suite, review tools, and ecosystem sessions.
+                  Strong ventures are built on clear milestones, not guesswork. DOT provides eligible founders with subsidized access to readiness diagnostics, review tools, and ecosystem sessions. Participation supports venture preparation and does not guarantee funding.
                 </p>
               </div>
 
               <div className="mt-8 grid gap-3 sm:grid-cols-2">
                 {[
-                  "Structured AVA readiness report",
-                  "Digital milestone verification",
-                  "Community & Foundry access",
-                  "Non-cash DOT credit allocation",
+                  "Operational readiness diagnostic report",
+                  "Structured milestone & evidence tracking",
+                  "Community, Foundry & live session access",
+                  "2,000 non-cash DOT platform credits",
                 ].map((point) => (
                   <div
                     key={point}
@@ -122,13 +122,13 @@ function ScholarshipPage() {
                   ₦30,000
                 </p>
                 <p className="mt-3 text-xs font-medium leading-relaxed text-bento-volt-fg/80">
-                  Allocates 2,000 non-cash DOT platform credits for assessment &amp; spotlight tools. Paid in local currency via Paystack.
+                  Allocates 2,000 non-cash DOT platform credits (not withdrawable cash) for assessment and spotlight tools. Paid in local currency via Paystack.
                 </p>
               </div>
 
               <div className="mt-8">
                 <TactileHeroButton to="/auth" showCompanion={false} className="w-full justify-center">
-                  Claim scholarship
+                  Apply for scholarship
                 </TactileHeroButton>
               </div>
             </div>

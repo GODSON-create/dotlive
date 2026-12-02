@@ -60,6 +60,10 @@ import { Route as AuthenticatedBuildVenturesNewRouteImport } from './routes/_aut
 import { Route as ApiPublicPingLinkCallbackRouteImport } from './routes/api/public/ping/link-callback'
 import { Route as ApiPublicPingWebhookRouteImport } from './routes/api/public/ping/webhook'
 import { Route as ApiPublicWebhooksPaystackRouteImport } from './routes/api/public/webhooks/paystack'
+import { Route as ApiV1PingDispatchRouteImport } from './routes/api/v1/ping/dispatch'
+import { Route as ApiV1PingLinkCallbackRouteImport } from './routes/api/v1/ping/link-callback'
+import { Route as ApiV1PingWebhookRouteImport } from './routes/api/v1/ping/webhook'
+import { Route as ApiV1PingPreviewsVentureRouteImport } from './routes/api/v1/ping/previews.venture'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -325,6 +329,27 @@ const ApiPublicWebhooksPaystackRoute =
     path: '/api/public/webhooks/paystack',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1PingDispatchRoute = ApiV1PingDispatchRouteImport.update({
+  id: '/api/v1/ping/dispatch',
+  path: '/api/v1/ping/dispatch',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1PingLinkCallbackRoute = ApiV1PingLinkCallbackRouteImport.update({
+  id: '/api/v1/ping/link-callback',
+  path: '/api/v1/ping/link-callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1PingWebhookRoute = ApiV1PingWebhookRouteImport.update({
+  id: '/api/v1/ping/webhook',
+  path: '/api/v1/ping/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1PingPreviewsVentureRoute =
+  ApiV1PingPreviewsVentureRouteImport.update({
+    id: '/api/v1/ping/previews/venture',
+    path: '/api/v1/ping/previews/venture',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -377,6 +402,10 @@ export interface FileRoutesByFullPath {
   '/api/public/ping/link-callback': typeof ApiPublicPingLinkCallbackRoute
   '/api/public/ping/webhook': typeof ApiPublicPingWebhookRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/api/v1/ping/dispatch': typeof ApiV1PingDispatchRoute
+  '/api/v1/ping/link-callback': typeof ApiV1PingLinkCallbackRoute
+  '/api/v1/ping/webhook': typeof ApiV1PingWebhookRoute
+  '/api/v1/ping/previews/venture': typeof ApiV1PingPreviewsVentureRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -429,6 +458,10 @@ export interface FileRoutesByTo {
   '/api/public/ping/link-callback': typeof ApiPublicPingLinkCallbackRoute
   '/api/public/ping/webhook': typeof ApiPublicPingWebhookRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/api/v1/ping/dispatch': typeof ApiV1PingDispatchRoute
+  '/api/v1/ping/link-callback': typeof ApiV1PingLinkCallbackRoute
+  '/api/v1/ping/webhook': typeof ApiV1PingWebhookRoute
+  '/api/v1/ping/previews/venture': typeof ApiV1PingPreviewsVentureRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -483,6 +516,10 @@ export interface FileRoutesById {
   '/api/public/ping/link-callback': typeof ApiPublicPingLinkCallbackRoute
   '/api/public/ping/webhook': typeof ApiPublicPingWebhookRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/api/v1/ping/dispatch': typeof ApiV1PingDispatchRoute
+  '/api/v1/ping/link-callback': typeof ApiV1PingLinkCallbackRoute
+  '/api/v1/ping/webhook': typeof ApiV1PingWebhookRoute
+  '/api/v1/ping/previews/venture': typeof ApiV1PingPreviewsVentureRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -537,6 +574,10 @@ export interface FileRouteTypes {
     | '/api/public/ping/link-callback'
     | '/api/public/ping/webhook'
     | '/api/public/webhooks/paystack'
+    | '/api/v1/ping/dispatch'
+    | '/api/v1/ping/link-callback'
+    | '/api/v1/ping/webhook'
+    | '/api/v1/ping/previews/venture'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -589,6 +630,10 @@ export interface FileRouteTypes {
     | '/api/public/ping/link-callback'
     | '/api/public/ping/webhook'
     | '/api/public/webhooks/paystack'
+    | '/api/v1/ping/dispatch'
+    | '/api/v1/ping/link-callback'
+    | '/api/v1/ping/webhook'
+    | '/api/v1/ping/previews/venture'
   id:
     | '__root__'
     | '/'
@@ -642,6 +687,10 @@ export interface FileRouteTypes {
     | '/api/public/ping/link-callback'
     | '/api/public/ping/webhook'
     | '/api/public/webhooks/paystack'
+    | '/api/v1/ping/dispatch'
+    | '/api/v1/ping/link-callback'
+    | '/api/v1/ping/webhook'
+    | '/api/v1/ping/previews/venture'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -669,6 +718,10 @@ export interface RootRouteChildren {
   ApiPublicPingLinkCallbackRoute: typeof ApiPublicPingLinkCallbackRoute
   ApiPublicPingWebhookRoute: typeof ApiPublicPingWebhookRoute
   ApiPublicWebhooksPaystackRoute: typeof ApiPublicWebhooksPaystackRoute
+  ApiV1PingDispatchRoute: typeof ApiV1PingDispatchRoute
+  ApiV1PingLinkCallbackRoute: typeof ApiV1PingLinkCallbackRoute
+  ApiV1PingWebhookRoute: typeof ApiV1PingWebhookRoute
+  ApiV1PingPreviewsVentureRoute: typeof ApiV1PingPreviewsVentureRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1030,6 +1083,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksPaystackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/ping/dispatch': {
+      id: '/api/v1/ping/dispatch'
+      path: '/api/v1/ping/dispatch'
+      fullPath: '/api/v1/ping/dispatch'
+      preLoaderRoute: typeof ApiV1PingDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/ping/link-callback': {
+      id: '/api/v1/ping/link-callback'
+      path: '/api/v1/ping/link-callback'
+      fullPath: '/api/v1/ping/link-callback'
+      preLoaderRoute: typeof ApiV1PingLinkCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/ping/webhook': {
+      id: '/api/v1/ping/webhook'
+      path: '/api/v1/ping/webhook'
+      fullPath: '/api/v1/ping/webhook'
+      preLoaderRoute: typeof ApiV1PingWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/ping/previews/venture': {
+      id: '/api/v1/ping/previews/venture'
+      path: '/api/v1/ping/previews/venture'
+      fullPath: '/api/v1/ping/previews/venture'
+      preLoaderRoute: typeof ApiV1PingPreviewsVentureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1123,6 +1204,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPingLinkCallbackRoute: ApiPublicPingLinkCallbackRoute,
   ApiPublicPingWebhookRoute: ApiPublicPingWebhookRoute,
   ApiPublicWebhooksPaystackRoute: ApiPublicWebhooksPaystackRoute,
+  ApiV1PingDispatchRoute: ApiV1PingDispatchRoute,
+  ApiV1PingLinkCallbackRoute: ApiV1PingLinkCallbackRoute,
+  ApiV1PingWebhookRoute: ApiV1PingWebhookRoute,
+  ApiV1PingPreviewsVentureRoute: ApiV1PingPreviewsVentureRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

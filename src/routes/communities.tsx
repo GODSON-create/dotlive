@@ -5,10 +5,17 @@ import { TactileHeroButton } from "@/components/dot/DotButtons";
 export const Route = createFileRoute("/communities")({
   head: () => ({
     meta: [
-      { title: "Communities — DOT Venture Progression Network" },
-      { name: "description", content: "Find and join university, city, industry, interest and builder communities on DOT." },
-      { property: "og:title", content: "DOT Communities" },
-      { property: "og:description", content: "Find and join founder communities on DOT." },
+      { title: "Communities & Leaders — DOT | Venture Building & Capital Platform" },
+      {
+        name: "description",
+        content:
+          "Join campus hubs, city chapters, industry circles, and execution Foundries on DOT — free for builders and founders, with dedicated tools for community leaders.",
+      },
+      { property: "og:title", content: "Communities — DOT Venture Building & Capital Platform" },
+      {
+        property: "og:description",
+        content: "Build better and build faster alongside peers, builders, institutions, and community leaders on DOT.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -17,25 +24,49 @@ export const Route = createFileRoute("/communities")({
 });
 
 const features = [
-  { title: "University", tag: "Campus", desc: "Connect with founders and builders launching from campuses across Africa." },
-  { title: "City & Region", tag: "Local", desc: "Meet verified operators, mentors, and makers building in your city." },
-  { title: "Industry", tag: "Sector", desc: "Collaborate with founders solving problems in fintech, logistics, climate, and AI." },
-  { title: "Foundries", tag: "Cohorts", desc: "Join execution-focused Foundries like ARISE with structured accountability." },
-  { title: "Builders", tag: "Shipping", desc: "Work alongside product engineers, designers, and operators shipping weekly." },
-  { title: "Community OS", tag: "Leaders", desc: "Community leaders get verified invite links, member rosters, and growth insights." },
+  {
+    title: "University Hubs",
+    tag: "Campus",
+    desc: "Connect with student founders, technical builders, and innovation hubs launching ventures across campuses.",
+  },
+  {
+    title: "City & Regional Chapters",
+    tag: "Local",
+    desc: "Meet operators, mentors, and fellow entrepreneurs building businesses in your city and region.",
+  },
+  {
+    title: "Industry Circles",
+    tag: "Sector",
+    desc: "Exchange playbooks and solve real market bottlenecks with peers working across fintech, logistics, climate, and AI.",
+  },
+  {
+    title: "Execution Foundries",
+    tag: "Cohorts",
+    desc: "Join structured cohorts like ARISE Foundry built around weekly accountability, peer feedback, and measurable shipping.",
+  },
+  {
+    title: "Builder Collectives",
+    tag: "Shipping",
+    desc: "Find engineers, product designers, and operators ready to collaborate on real products and move faster together.",
+  },
+  {
+    title: "Community Leader Tools",
+    tag: "Leaders",
+    desc: "Organise local founders with shareable invite links, member visibility, and structured progression reporting.",
+  },
 ];
 
 function CommunitiesPage() {
   return (
     <PageShell
-      eyebrow="Communities"
-      title="Build alongside your people on DOT"
-      intro="Sign in to explore vetted founder communities and join as many as fit your venture. Membership is free."
+      eyebrow="Communities & Leaders"
+      title="Build faster alongside peers, builders, and community leaders"
+      intro="Join free founder and builder communities across campuses, cities, sectors, and execution Foundries — or lead a local ecosystem directly on DOT."
     >
       <FeatureGrid items={features} />
       <div className="mt-12 flex justify-center">
         <TactileHeroButton to="/auth" showCompanion={false}>
-          Explore communities
+          Join DOT communities
         </TactileHeroButton>
       </div>
     </PageShell>

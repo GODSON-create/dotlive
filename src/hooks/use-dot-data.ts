@@ -103,6 +103,27 @@ export function useMyEnrollments() {
   });
 }
 
+export function useMyMemberships() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["memberships", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("community_members")
+        .select("*, communities(id,name,description,region,category,community_type,city,country,university_name)")
+        .eq("founder_id", user!.id)
+        .order("joined_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+/**
+ * Multi-community safe replacement for previous `.maybeSingle()` call that threw PGRST116
+ * whenever a user belonged to 2+ communities.
+ */
 export function useMyMembership() {
   const { user } = useAuth();
   return useQuery({
@@ -113,9 +134,93 @@ export function useMyMembership() {
         .from("community_members")
         .select("*, communities(id,name,description,region,category,community_type,city,country,university_name)")
         .eq("founder_id", user!.id)
-        .maybeSingle();
+        .order("joined_at", { ascending: false })
+        .limit(1);
       if (error) throw error;
-      return data;
+      return data?.[0] ?? null;
+    },
+  });
+}
+
+export function useMyAcademyProgress() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["my-academy-progress", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const [enrollmentsRes, progressRes, certificatesRes] = await Promise.all([
+        supabase
+          .from("academy_enrollments")
+          .select("id, program_id, status, started_at, completed_at, academy_programs(id, name, code)")
+          .eq("user_id", user!.id),
+        supabase
+          .from("academy_module_progress")
+          .select("id, module_id, program_id, status, best_score, completed_at")
+          .eq("user_id", user!.id),
+        supabase
+          .from("academy_certificates")
+          .select("id, program_id, certificate_id, average_score, issued_at")
+          .eq("user_id", user!.id),
+      ]);
+      return {
+        enrollments: enrollmentsRes.data ?? [],
+        completedModules: (progressRes.data ?? []).filter((m) => m.status === "completed").length,
+        totalStartedModules: (progressRes.data ?? []).length,
+        certificates: certificatesRes.data ?? [],
+      };
+    },
+  });
+}
+
+export function useMyTransferRequests() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["transfer-requests", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("transfer_requests")
+        .select("*")
+        .or(`sender_id.eq.${user!.id},recipient_id.eq.${user!.id}`)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useMyInvestorSaves() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["investor-saves", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("investor_saves")
+        .select("*")
+        .eq("investor_id", user!.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useMyMeetingRequests() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["meeting-requests", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("meeting_requests")
+        .select("*")
+        .or(`investor_id.eq.${user!.id},founder_id.eq.${user!.id}`)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return data ?? [];
     },
   });
 }

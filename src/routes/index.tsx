@@ -28,17 +28,17 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DOT — Venture Building & Investment Platform" },
+      { title: "DOT — Venture Building & Capital Platform | Build Better. Build Faster." },
       {
         name: "description",
         content:
-          "Build verifiable ventures, track AVA readiness, surface approved profiles on FINDR, and connect financial infrastructure through AURION and messaging through Ping.",
+          "Build better. Build faster. DOT brings venture development, business intelligence, FINDR discovery, collaboration, and capital access into one integrated platform for founders and investors.",
       },
-      { property: "og:title", content: "DOT — Venture Building & Investment Platform" },
+      { property: "og:title", content: "DOT — Venture Building & Capital Platform" },
       {
         property: "og:description",
         content:
-          "Build verifiable ventures, track AVA readiness, and connect with investors through FINDR.",
+          "Build better. Build faster. One integrated environment to build stronger ventures, evaluate opportunities on FINDR, and move forward faster.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -51,17 +51,17 @@ const WORKSPACE_TABS = [
   {
     id: "build",
     num: "№01",
-    label: "Founders · Build",
+    label: "Founders · Venture Building",
     icon: SignRegistry,
-    headline: "Your canonical venture registry — built for real diligence.",
+    headline: "Build a stronger business in one structured workspace.",
     summary:
-      "Save drafts, invite co-founders with granular server-enforced roles, attach traction evidence and pitch decks, and move cleanly through audited review.",
+      "Capture your venture story, collaborate with co-founders and builders, document real traction, and turn raw momentum into an investor-ready record.",
     facts: [
-      { k: "Access Control", v: "Owner · Co-Founder · Editor · Advisor" },
-      { k: "Audit Trail", v: "Append-only immutable Postgres log" },
-      { k: "Progression", v: "AVA Readiness & Builders Challenge" },
+      { k: "Team Workspace", v: "Owners, co-founders, editors & advisors" },
+      { k: "Business Intelligence", v: "Operational readiness & growth diagnostics" },
+      { k: "Progress History", v: "Clear milestones & transparent change logs" },
     ],
-    ctaLabel: "Create your venture",
+    ctaLabel: "Start building free",
     ctaTo: "/start",
   },
   {
@@ -69,13 +69,13 @@ const WORKSPACE_TABS = [
     num: "№02",
     label: "FINDR · Discovery",
     icon: SignFindr,
-    headline: "Structured investor discovery with crystal-clear boundaries.",
+    headline: "Discover prepared ventures and evaluate opportunities with clarity.",
     summary:
-      "Approved DOT venture profiles surface alongside published AURION offerings — strictly separating public profiles from formal investment offerings.",
+      "FINDR is DOT's integrated venture and investment discovery marketplace — connecting reviewed founder profiles with investors while keeping public profiles distinct from formal offerings.",
     facts: [
-      { k: "Publication Gate", v: "Admin-reviewed before public listing" },
-      { k: "Redaction", v: "Public · Verified Investor · Private" },
-      { k: "Disclosure", v: "Zero implied endorsement or guarantees" },
+      { k: "Curated Discovery", v: "Reviewed venture profiles & sector filters" },
+      { k: "Controlled Access", v: "Public, verified investor & private tiers" },
+      { k: "Clear Standards", v: "No implied endorsement or return promises" },
     ],
     ctaLabel: "Explore investor access",
     ctaTo: "/investors",
@@ -83,33 +83,33 @@ const WORKSPACE_TABS = [
   {
     id: "aurion",
     num: "№03",
-    label: "AURION · Capital",
+    label: "Capital · Investor Access",
     icon: SignAurion,
-    headline: "Canonical financial infrastructure — zero duplicate ledgers.",
+    headline: "Navigate capital access and investment workflows in one place.",
     summary:
-      "Wallets, investor eligibility, capital partner records, and verified asset ledgers remain canonically owned by AURION and separated from non-cash DOT credits.",
+      "DOT brings investor readiness, wallet tracking, portfolio visibility, and institutional participation into a disciplined capital environment — keeping non-cash DOT platform credits clearly separate from financial assets.",
     facts: [
-      { k: "System of Record", v: "AURION canonical financial engine" },
-      { k: "Credit Separation", v: "Non-cash DOT credits kept distinct" },
-      { k: "Safety Guard", v: "Fail-closed feature-flagged adapters" },
+      { k: "Capital Readiness", v: "Structured records for angels & institutions" },
+      { k: "Clear Separation", v: "Non-cash DOT credits kept distinct from cash" },
+      { k: "Measured Rollout", v: "Financial features activate only when verified" },
     ],
-    ctaLabel: "Review architecture",
+    ctaLabel: "Explore the platform",
     ctaTo: "/platform",
   },
   {
     id: "ping",
     num: "№04",
-    label: "Ping · Comms",
+    label: "Network · Collaboration",
     icon: SignPing,
-    headline: "Direct messaging, media distribution, and live founder comms.",
+    headline: "Connect founders, investors, institutions, and communities directly.",
     summary:
-      "Ping powers conversations between founders and investors — and hosts education and media distribution so DOT stays sharply focused on venture execution.",
+      "Move conversations forward faster with integrated founder-to-investor messaging, live operator sessions, execution Foundries, and active local communities.",
     facts: [
-      { k: "Messaging Store", v: "Single Ping backend — zero duplication" },
-      { k: "Media & Learning", v: "Handled natively on Ping" },
-      { k: "Foundries", v: "ARISE cohorts & vetted communities" },
+      { k: "Direct Messaging", v: "Reach founders and investors without friction" },
+      { k: "Live Learning", v: "Operator workshops, cohorts & media sessions" },
+      { k: "Ecosystem Hubs", v: "Campus, city, sector & Foundry communities" },
     ],
-    ctaLabel: "Browse communities",
+    ctaLabel: "Explore communities",
     ctaTo: "/communities",
   },
 ] as const;
@@ -117,27 +117,27 @@ const WORKSPACE_TABS = [
 const GOVERNANCE_STEPS = [
   {
     num: "№01",
-    label: "Draft",
-    rule: "Private to owners & invited team members",
-    detail: "Capture venture identity, traction metrics, evidence links, and pitch decks safely.",
+    label: "Structure",
+    rule: "Private to your founding team",
+    detail: "Organise your venture overview, team roles, traction snapshots, and pitch documents in one workspace.",
   },
   {
     num: "№02",
-    label: "Submit",
-    rule: "Server validates completeness & locks review columns",
-    detail: "Direct client mutation of lifecycle columns is blocked by database trigger.",
+    label: "Validate",
+    rule: "Evidence & readiness benchmarks",
+    detail: "Benchmark operational maturity, strengthen weak spots, and attach supporting evidence to key milestones.",
   },
   {
     num: "№03",
     label: "Review",
-    rule: "DOT reviewers inspect evidence & visibility tiers",
-    detail: "Approve, request specific changes, or reject with written reviewer feedback.",
+    rule: "Clear editorial feedback before listing",
+    detail: "Submit when ready for a structured review of profile completeness, supporting materials, and sharing tiers.",
   },
   {
     num: "№04",
-    label: "Publish",
-    rule: "Visibility-redacted profile goes live on FINDR",
-    detail: "Public visitors see only approved fields; verified investors see investor-tier data.",
+    label: "Discover",
+    rule: "Controlled publication on FINDR",
+    detail: "Publish approved profiles to FINDR so investors can discover your venture and request deeper conversations.",
   },
 ] as const;
 
@@ -218,29 +218,29 @@ function LandingPage() {
               <div className="relative z-10 mx-auto max-w-3xl text-center">
                 <div className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3.5 py-1.5 text-xs font-semibold tracking-tight text-foreground backdrop-blur-xl">
                   <LiveDotSign tone="volt" pulse />
-                  <span>DOT × AURION × FINDR × Ping</span>
+                  <span>DOT · Venture Building &amp; Capital Platform</span>
                 </div>
 
                 <h1 className="relative mx-auto mt-6 font-display text-[2.6rem] font-extrabold leading-[0.98] tracking-[-0.04em] text-foreground sm:text-[4rem] lg:text-[4.6rem]">
-                  <span className="block">№1 Venture Building</span>
+                  <span className="block">Build better.</span>
                   <span className="relative inline-block">
-                    &amp; Capital Platform
+                    Build faster.
                     <EditorialStamp
-                      topLine="Verified Registry"
-                      bottomLine="Zero noise!"
+                      topLine="Built for Founders"
+                      bottomLine="& Investors"
                       className="absolute -right-8 -top-7 hidden whitespace-nowrap sm:inline-flex lg:-right-28 lg:-top-3"
                     />
                   </span>
                 </h1>
 
                 <p className="mx-auto mt-5 max-w-xl text-sm font-medium leading-relaxed text-muted-foreground sm:text-base">
-                  Build verifiable ventures, track AVA readiness, and connect with verified investors — free to start today.
+                  DOT brings venture development, business intelligence, discovery, collaboration, and capital access into one integrated environment.
                 </p>
 
                 {/* Centerpiece Double-Ring Tactile CTA + Companion Prism */}
                 <div className="mt-8 flex flex-col items-center justify-center gap-4">
                   <TactileHeroButton to="/start">
-                    Launch your venture
+                    Start building free
                   </TactileHeroButton>
 
                   <div className="flex flex-col items-center justify-center gap-2.5 text-xs text-muted-foreground sm:flex-row sm:gap-3">
@@ -250,7 +250,7 @@ function LandingPage() {
                     <span className="hidden h-3 w-px bg-border sm:inline-block" aria-hidden="true" />
                     <span className="inline-flex items-center justify-center gap-1.5 text-center font-medium">
                       <SignVerifySeal className="size-3.5 shrink-0 text-primary" />
-                      <span>Server-enforced · No fabricated metrics</span>
+                      <span>For founders, investors, builders &amp; institutions</span>
                     </span>
                   </div>
                 </div>
@@ -272,17 +272,17 @@ function LandingPage() {
                 <div className="max-w-xl space-y-2.5">
                   <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary backdrop-blur-xl">
                     <LiveDotSign tone="emerald" />
-                    Platform Architecture
+                    Inside DOT
                   </span>
                   <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
-                    Four systems. Clear ownership. One minimalist experience.
+                    Everything you need to build, evaluate, and move forward faster.
                   </h2>
                 </div>
 
                 {/* Floating Glass Pill Switcher */}
                 <div
                   role="tablist"
-                  aria-label="DOT Ecosystem Systems"
+                  aria-label="DOT Platform Capabilities"
                   className="dot-glass inline-flex max-w-full flex-wrap items-center gap-1 rounded-full p-1.5"
                 >
                   {WORKSPACE_TABS.map((tab) => {
@@ -356,7 +356,7 @@ function LandingPage() {
                         </span>
                       </div>
                       <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-bento-volt">
-                        CANONICAL BOUNDARY
+                        KEY OUTCOMES
                       </span>
                     </div>
 
@@ -387,10 +387,10 @@ function LandingPage() {
               <div className="max-w-xl space-y-2">
                 <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary backdrop-blur-xl">
                   <SignFoundry className="size-3.5" />
-                  Venture Governance
+                  How DOT Works
                 </span>
                 <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
-                  From private draft to verified discovery.
+                  From early concept to investor-ready discovery.
                 </h2>
               </div>
             </RevealSection>
@@ -471,13 +471,13 @@ function LandingPage() {
                 <div className="relative z-10 mx-auto max-w-2xl">
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-xs font-semibold text-bento-volt">
                     <LiveDotSign tone="volt" pulse />
-                    One ecosystem identity
+                    DOT · Venture Building &amp; Capital Platform
                   </span>
                   <h2 className="mt-4 font-display text-3xl font-extrabold leading-[1.04] tracking-[-0.03em] text-white sm:text-5xl">
-                    Start building your verified venture record today.
+                    Build better. Build faster. Start today.
                   </h2>
                   <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/70 sm:text-base">
-                    Create a draft venture, assign co-founder permissions, and prepare for FINDR discovery — free to join, zero fabricated metrics.
+                    Join founders, investors, builders, institutions, and community leaders moving stronger ventures forward inside one integrated environment.
                   </p>
                   <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                     <TactileHeroButton to="/start" showCompanion={false}>

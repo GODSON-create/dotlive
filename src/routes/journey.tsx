@@ -8,16 +8,16 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/journey")({
   head: () => ({
     meta: [
-      { title: "Founder Progression — DOT" },
+      { title: "Progression — DOT | Build Better. Build Faster." },
       {
         name: "description",
         content:
-          "Assess, Build, Validate, Pitch, Fund, and Scale — the six measurable progression stages on DOT.",
+          "Assess, Build, Validate, Showcase, Connect, and Scale — six practical stages helping founders build stronger ventures faster on DOT.",
       },
-      { property: "og:title", content: "DOT Founder Progression" },
+      { property: "og:title", content: "Venture Progression — DOT" },
       {
         property: "og:description",
-        content: "Six measurable stages of venture progression on DOT.",
+        content: "Build better. Build faster across six clear stages of venture progression on DOT.",
       },
     ],
   }),
@@ -28,38 +28,38 @@ const stages = [
   {
     n: "01",
     label: "Assess",
-    tag: "AVA Benchmark",
-    desc: "Complete AVA to benchmark operational readiness across problem clarity, market, product, and team execution.",
+    tag: "Business Intelligence",
+    desc: "Benchmark operational readiness across problem clarity, market demand, product execution, and team depth so you know exactly where to focus.",
   },
   {
     n: "02",
     label: "Build",
-    tag: "Venture Registry",
-    desc: "Manage your structured venture record, co-founder roles, and Builders Challenge execution milestones. Educational media lives on Ping.",
+    tag: "Venture Workspace",
+    desc: "Organise your venture profile, align co-founders and builders, track execution milestones, and access operator sessions and learning resources.",
   },
   {
     n: "03",
     label: "Validate",
-    tag: "Tiered Evidence",
-    desc: "Record customers, revenue, and operating metrics backed by verifiable evidence and tiered visibility controls.",
+    tag: "Evidence & Metrics",
+    desc: "Document customers, revenue, and operating milestones backed by real evidence, with full control over what stays private or open to investors.",
   },
   {
     n: "04",
-    label: "Pitch",
-    tag: "FINDR Review",
-    desc: "Enter Pitchathons, publish approved venture profiles to FINDR, and present structured progress to reviewers.",
+    label: "Showcase",
+    tag: "FINDR Discovery",
+    desc: "Compete in pitchathons, complete structured profile review, and publish your approved venture on FINDR, DOT's discovery marketplace.",
   },
   {
     n: "05",
-    label: "Fund",
-    tag: "AURION Capital",
-    desc: "Connect with verified investors and Capital Partners through FINDR and AURION-backed investment infrastructure.",
+    label: "Connect",
+    tag: "Investor Access",
+    desc: "Engage interested angels, venture funds, and institutional capital partners directly through DOT's integrated messaging and investor workflows.",
   },
   {
     n: "06",
     label: "Scale",
-    tag: "Foundries & Growth",
-    desc: "Expand through founder communities, Foundries like ARISE, and continuous AVA reassessment.",
+    tag: "Communities & Cohorts",
+    desc: "Accelerate growth inside execution Foundries, peer communities, and recurring readiness reviews as your business matures.",
   },
 ];
 
@@ -68,9 +68,9 @@ function JourneyPage() {
 
   return (
     <PageShell
-      eyebrow="Founder Progression"
-      title="Six measurable stages of venture building"
-      intro="Every founder progresses through verifiable milestones — without unsubstantiated valuation promises."
+      eyebrow="Venture Progression"
+      title="Six clear stages to build stronger ventures faster"
+      intro="Move from early concept to structured growth through measurable milestones, real evidence, and honest benchmarks — never guaranteed funding promises."
     >
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {stages.map((s, idx) => {

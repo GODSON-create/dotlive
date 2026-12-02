@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -28,25 +28,61 @@ interface ProfileEditDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+function normalizeOptionalHttpsUrl(raw: string, label: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") {
+      throw new Error(`${label} must start with https://`);
+    }
+    return parsed.toString();
+  } catch (err) {
+    if (err instanceof Error && err.message.includes("must start with https://")) {
+      throw err;
+    }
+    throw new Error(`${label} is not a valid https:// URL`);
+  }
+}
+
 export function ProfileEditDialog({ open, onOpenChange }: ProfileEditDialogProps) {
   const { profile, refresh } = useAuth();
   const [submitting, setSubmitting] = useState(false);
 
   // Form states
-  const [name, setName] = useState(profile?.name || "");
-  const [username, setUsername] = useState(profile?.username || "");
-  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || "");
-  const [bannerUrl, setBannerUrl] = useState(profile?.banner_url || "");
-  const [bio, setBio] = useState(profile?.bio || "");
-  const [location, setLocation] = useState(profile?.location || "");
-  const [website, setWebsite] = useState(profile?.website || "");
-  const [linkedin, setLinkedin] = useState(profile?.linkedin || "");
-  const [twitter, setTwitter] = useState(profile?.twitter || "");
-  const [whatsapp, setWhatsapp] = useState(profile?.whatsapp || "");
-  const [skills, setSkills] = useState(profile?.skills?.join(", ") || "");
-  const [industry, setIndustry] = useState(profile?.industry || "");
-  const [community, setCommunity] = useState(profile?.community || "");
-  const [achievements, setAchievements] = useState(profile?.achievements?.join(", ") || "");
+  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [bannerUrl, setBannerUrl] = useState("");
+  const [bio, setBio] = useState("");
+  const [location, setLocation] = useState("");
+  const [website, setWebsite] = useState("");
+  const [linkedin, setLinkedin] = useState("");
+  const [twitter, setTwitter] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [skills, setSkills] = useState("");
+  const [industry, setIndustry] = useState("");
+  const [community, setCommunity] = useState("");
+  const [achievements, setAchievements] = useState("");
+
+  // Sync latest profile values whenever dialog opens or async profile resolves
+  useEffect(() => {
+    if (!profile) return;
+    setName(profile.name || "");
+    setUsername(profile.username || "");
+    setAvatarUrl(profile.avatar_url || "");
+    setBannerUrl(profile.banner_url || "");
+    setBio(profile.bio || "");
+    setLocation(profile.location || "");
+    setWebsite(profile.website || "");
+    setLinkedin(profile.linkedin || "");
+    setTwitter(profile.twitter || "");
+    setWhatsapp(profile.whatsapp || "");
+    setSkills(profile.skills?.join(", ") || "");
+    setIndustry(profile.industry || "");
+    setCommunity(profile.community || "");
+    setAchievements(profile.achievements?.join(", ") || "");
+  }, [profile, open]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,6 +90,12 @@ export function ProfileEditDialog({ open, onOpenChange }: ProfileEditDialogProps
 
     setSubmitting(true);
     try {
+      const safeAvatar = normalizeOptionalHttpsUrl(avatarUrl, "Profile Photo URL");
+      const safeBanner = normalizeOptionalHttpsUrl(bannerUrl, "Profile Banner URL");
+      const safeWebsite = normalizeOptionalHttpsUrl(website, "Website");
+      const safeLinkedin = normalizeOptionalHttpsUrl(linkedin, "LinkedIn");
+      const safeTwitter = normalizeOptionalHttpsUrl(twitter, "X / Twitter");
+
       const skillsArray = skills
         .split(",")
         .map((s) => s.trim())
@@ -67,19 +109,19 @@ export function ProfileEditDialog({ open, onOpenChange }: ProfileEditDialogProps
       const { error } = await supabase
         .from("profiles")
         .update({
-          name,
+          name: name.trim() || profile.name,
           username: username.trim().toLowerCase() || null,
-          avatar_url: avatarUrl || null,
-          banner_url: bannerUrl || null,
-          bio: bio || null,
-          location: location || null,
-          website: website || null,
-          linkedin: linkedin || null,
-          twitter: twitter || null,
-          whatsapp: whatsapp || null,
+          avatar_url: safeAvatar,
+          banner_url: safeBanner,
+          bio: bio.trim() || null,
+          location: location.trim() || null,
+          website: safeWebsite,
+          linkedin: safeLinkedin,
+          twitter: safeTwitter,
+          whatsapp: whatsapp.trim() || null,
           skills: skillsArray,
           industry: industry || null,
-          community: community || null,
+          community: community.trim() || null,
           achievements: achievementsArray,
         })
         .eq("id", profile.id);

@@ -129,6 +129,22 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
 
     if (targetRolesErr) throw targetRolesErr;
     const targetRoles = (targetRolesRow || []).map((r) => r.role);
+    const isTargetSuperAdmin = targetRoles.includes("super_admin");
+
+    // Prevent non-super-admins from modifying or suspending a Super Admin
+    if (isTargetSuperAdmin && !isCallerSuperAdmin) {
+      throw new Error("Only Super Admins can modify a Super Admin account");
+    }
+
+    // Prevent a Super Admin from suspending themselves or stripping their own super_admin role
+    if (data.targetUserId === callerId) {
+      if (data.suspended === true) {
+        throw new Error("You cannot suspend your own account");
+      }
+      if (data.roles !== undefined && isCallerSuperAdmin && !data.roles.includes("super_admin")) {
+        throw new Error("You cannot remove your own Super Admin role");
+      }
+    }
 
     // 3. Prepare updates
     const updates: Record<string, any> = {};
@@ -153,34 +169,59 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
     // Apply role updates if provided
     let finalRoles = targetRoles;
     if (data.roles !== undefined) {
-      // If adding/removing admin/super_admin roles, enforce super admin privileges
-      const isModifyingAdminRoles = 
-        data.roles.includes("admin") !== targetRoles.includes("admin") || 
-        data.roles.includes("super_admin") !== targetRoles.includes("super_admin");
+      const nextRoles = Array.from(new Set(data.roles));
+      // Guard admin, super_admin, and moderator mutations strictly to super_admin
+      const isModifyingPrivilegedRoles =
+        nextRoles.includes("admin") !== targetRoles.includes("admin") ||
+        nextRoles.includes("super_admin") !== targetRoles.includes("super_admin") ||
+        nextRoles.includes("moderator") !== targetRoles.includes("moderator");
 
-      if (isModifyingAdminRoles && !isCallerSuperAdmin) {
-        throw new Error("Only Super Admins can grant or revoke administrative roles");
+      if (isModifyingPrivilegedRoles && !isCallerSuperAdmin) {
+        throw new Error("Only Super Admins can grant or revoke administrative or moderator roles");
       }
 
-      // Delete target user roles
-      const { error: deleteRolesErr } = await supabaseAdmin
-        .from("user_roles")
-        .delete()
-        .eq("user_id", data.targetUserId);
-      if (deleteRolesErr) throw deleteRolesErr;
+      // Compute diff so we never leave the target temporarily empty-handed on partial error
+      const toAdd = nextRoles.filter((r) => !targetRoles.includes(r));
+      const toRemove = targetRoles.filter((r) => !nextRoles.includes(r));
 
-      // Insert new roles
-      if (data.roles.length > 0) {
-        const roleInserts = data.roles.map((r) => ({
-          user_id: data.targetUserId,
-          role: r,
-        }));
+      if (toAdd.length > 0) {
         const { error: insertRolesErr } = await supabaseAdmin
           .from("user_roles")
-          .insert(roleInserts);
+          .insert(toAdd.map((r) => ({ user_id: data.targetUserId, role: r })));
         if (insertRolesErr) throw insertRolesErr;
       }
-      finalRoles = data.roles;
+
+      if (toRemove.length > 0) {
+        const { error: deleteRolesErr } = await supabaseAdmin
+          .from("user_roles")
+          .delete()
+          .eq("user_id", data.targetUserId)
+          .in("role", toRemove);
+        if (deleteRolesErr) throw deleteRolesErr;
+      }
+
+      finalRoles = nextRoles;
+
+      // Mirror role diffs into role_audit_log
+      const roleAuditRows = [
+        ...toAdd.map((r) => ({
+          actor_id: callerId,
+          target_user_id: data.targetUserId,
+          role: r,
+          action: "granted",
+          reason: data.reason ?? "Admin user role update",
+        })),
+        ...toRemove.map((r) => ({
+          actor_id: callerId,
+          target_user_id: data.targetUserId,
+          role: r,
+          action: "revoked",
+          reason: data.reason ?? "Admin user role update",
+        })),
+      ];
+      if (roleAuditRows.length > 0) {
+        await supabaseAdmin.from("role_audit_log").insert(roleAuditRows as never);
+      }
     }
 
     const afterValue = {

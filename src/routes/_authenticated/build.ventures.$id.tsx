@@ -60,19 +60,35 @@ import {
   upsertVentureMetricFn,
 } from "@/lib/ventures.functions";
 import {
+  deleteVentureMilestoneFn,
+  listVentureMilestonesFn,
+  upsertVentureMilestoneFn,
+} from "@/lib/findr.functions";
+import { buildPingSharePayloadFn } from "@/lib/ping.functions";
+import { evaluateVentureDossierReadiness } from "@/lib/findr";
+import { useAssessments } from "@/hooks/use-dot-data";
+import {
   CardSkeleton,
   StatusIndicator,
-  SubNavTabs,
 } from "@/components/dot/DotPrimitives";
+import { cn } from "@/lib/utils";
+import { ChevronLeft, ChevronRight, Flag, Gauge, Share2, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/build/ventures/$id")({
   head: () => ({
-    meta: [{ title: "Manage Venture — DOT" }],
+    meta: [{ title: "Manage Venture Dossier — DOT" }],
   }),
   component: ManageVenturePage,
 });
 
-type ManagerTab = "overview" | "team" | "traction" | "documents" | "visibility" | "lifecycle";
+type ManagerTab =
+  | "overview"
+  | "team"
+  | "milestones"
+  | "traction"
+  | "documents"
+  | "visibility"
+  | "lifecycle";
 
 const PIPELINE_STEPS: VentureLifecycleStatus[] = [
   "draft",
@@ -95,13 +111,61 @@ function ManageVenturePage() {
   const addDocument = useServerFn(addVentureDocumentFn);
   const deleteDocument = useServerFn(deleteVentureDocumentFn);
   const transitionLifecycle = useServerFn(transitionVentureLifecycleFn);
+  const listMilestones = useServerFn(listVentureMilestonesFn);
+  const upsertMilestone = useServerFn(upsertVentureMilestoneFn);
+  const deleteMilestone = useServerFn(deleteVentureMilestoneFn);
+  const buildPingShare = useServerFn(buildPingSharePayloadFn);
 
   const [tab, setTab] = useState<ManagerTab>("overview");
+  const slideOrder: ManagerTab[] = [
+    "overview",
+    "traction",
+    "milestones",
+    "visibility",
+    "team",
+    "documents",
+    "lifecycle",
+  ];
+  const currentSlideIdx = Math.max(0, slideOrder.indexOf(tab));
+
+  // Keyboard arrow slide navigation (ignored while typing inside form controls)
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowRight" && currentSlideIdx < slideOrder.length - 1) {
+        setTab(slideOrder[currentSlideIdx + 1]);
+      } else if (e.key === "ArrowLeft" && currentSlideIdx > 0) {
+        setTab(slideOrder[currentSlideIdx - 1]);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [currentSlideIdx]);
+  const assessmentsQuery = useAssessments();
 
   const detailQuery = useQuery({
     queryKey: ["venture-detail", id],
     queryFn: () => getDetail({ data: { ventureId: id } }),
   });
+
+  const milestonesQuery = useQuery({
+    queryKey: ["venture-milestones", id],
+    queryFn: () => listMilestones({ data: { ventureId: id } }),
+  });
+
+  // Milestone form state
+  const [msTitle, setMsTitle] = useState("");
+  const [msCategory, setMsCategory] = useState<
+    "product" | "traction" | "revenue" | "legal" | "hiring" | "fundraising" | "other"
+  >("product");
+  const [msStatus, setMsStatus] = useState<"planned" | "in_progress" | "completed" | "blocked">(
+    "planned",
+  );
+  const [msTargetDate, setMsTargetDate] = useState("");
+  const [msEvidenceUrl, setMsEvidenceUrl] = useState("");
+  const [msEvidenceNote, setMsEvidenceNote] = useState("");
+  const [msVisibility, setMsVisibility] = useState<VentureVisibilityTier>("investor");
 
   // Editable overview form state
   const [name, setName] = useState("");
@@ -318,6 +382,43 @@ function ManageVenturePage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : "Could not delete document"),
   });
 
+  const addMilestoneMutation = useMutation({
+    mutationFn: () =>
+      upsertMilestone({
+        data: {
+          ventureId: id,
+          title: msTitle,
+          category: msCategory,
+          status: msStatus,
+          targetDate: msTargetDate || null,
+          evidenceUrl: msEvidenceUrl || null,
+          evidenceNote: msEvidenceNote || null,
+          visibility: msVisibility,
+        },
+      }),
+    onSuccess: () => {
+      toast.success("Milestone saved.");
+      setMsTitle("");
+      setMsTargetDate("");
+      setMsEvidenceUrl("");
+      setMsEvidenceNote("");
+      void qc.invalidateQueries({ queryKey: ["venture-milestones", id] });
+    },
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : "Could not save milestone"),
+  });
+
+  const deleteMilestoneMutation = useMutation({
+    mutationFn: (milestoneId: string) =>
+      deleteMilestone({ data: { ventureId: id, milestoneId } }),
+    onSuccess: () => {
+      toast.success("Milestone removed.");
+      void qc.invalidateQueries({ queryKey: ["venture-milestones", id] });
+    },
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : "Could not delete milestone"),
+  });
+
   if (detailQuery.isPending) {
     return (
       <AppShell>
@@ -348,12 +449,32 @@ function ManageVenturePage() {
   }
 
   const { venture, permissions, members, metrics, documents, auditLog } = detailQuery.data;
+  const milestones = (milestonesQuery.data?.milestones ?? []) as Array<{
+    id: string;
+    title: string;
+    category: string;
+    status: string;
+    target_date: string | null;
+    evidence_url: string | null;
+    evidence_note: string | null;
+    visibility: string;
+  }>;
+  const milestonesSchemaReady = milestonesQuery.data?.schemaReady ?? true;
   const status = venture.lifecycle_status as VentureLifecycleStatus;
   const statusMeta = VENTURE_STATUS_META[status] ?? VENTURE_STATUS_META.draft;
   const editable = permissions.canEdit && isVentureEditableStatus(status);
   const canSubmitNow =
     permissions.canSubmit && (status === "draft" || status === "changes_requested");
   const canPublishNow = (permissions.canSubmit || permissions.canReview) && status === "approved";
+
+  const dossierReadiness = evaluateVentureDossierReadiness({
+    venture,
+    membersCount: members.filter((m) => m.status === "active").length,
+    metricsCount: metrics.length,
+    documentsCount: documents.length,
+    milestonesCount: milestones.length,
+    hasAvaAssessment: (assessmentsQuery.data?.length ?? 0) > 0,
+  });
 
   return (
     <AppShell>
@@ -367,14 +488,41 @@ function ManageVenturePage() {
           Back to Ventures
         </Link>
         {status === "published" && (
-          <Link
-            to="/venture/$slug"
-            params={{ slug: venture.slug }}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-          >
-            View public page
-            <ExternalLink className="size-3.5" strokeWidth={1.75} />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-full px-3 text-xs"
+              onClick={async () => {
+                try {
+                  const res = await buildPingShare({
+                    data: {
+                      kind: "venture",
+                      slug: venture.slug,
+                      title: venture.name,
+                      summary: venture.tagline ?? undefined,
+                      origin: window.location.origin,
+                    },
+                  });
+                  await navigator.clipboard.writeText(`${res.shareText}\n${res.deepLink}`);
+                  toast.success("Public-safe Ping share preview & deep link copied.");
+                } catch {
+                  toast.error("Could not generate Ping share link.");
+                }
+              }}
+            >
+              <Share2 className="size-3.5 text-primary" />
+              Share to Ping
+            </Button>
+            <Link
+              to="/venture/$slug"
+              params={{ slug: venture.slug }}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              View public page
+              <ExternalLink className="size-3.5" strokeWidth={1.75} />
+            </Link>
+          </div>
         )}
       </div>
 
@@ -435,20 +583,353 @@ function ManageVenturePage() {
         </div>
       )}
 
-      <SubNavTabs<ManagerTab>
-        className="mt-6"
-        active={tab}
-        onChange={setTab}
-        ariaLabel="Venture management sections"
-        tabs={[
-          { value: "overview", label: "Overview" },
-          { value: "team", label: "Team", count: members.filter((m) => m.status === "active").length },
-          { value: "traction", label: "Traction", count: metrics.length },
-          { value: "documents", label: "Documents", count: documents.length },
-          { value: "visibility", label: "Visibility" },
-          { value: "lifecycle", label: "Lifecycle & Audit" },
-        ]}
-      />
+      {/* Guided Venture Dossier Readiness Panel (Part 4 First-Class Dossier Experience) */}
+      <section className="mt-5 rounded-[22px] border border-border bg-card p-5 space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+              <Sparkles className="size-3.5" strokeWidth={1.85} />
+              Guided Venture Dossier Readiness
+            </p>
+            <h2 className="font-display text-base font-bold text-foreground">
+              {dossierReadiness.completedCount} of {dossierReadiness.totalCount} dossier sections complete
+            </h2>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="font-display text-2xl font-bold text-foreground tabular-nums">
+              {dossierReadiness.percent}%
+            </span>
+            <Button variant="outline" size="sm" className="h-9 rounded-full px-3.5" asChild>
+              <Link to="/vantage">
+                <Gauge className="size-3.5" />
+                AVA Readiness
+              </Link>
+            </Button>
+          </div>
+        </div>
+
+        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary transition-all duration-500"
+            style={{ width: `${dossierReadiness.percent}%` }}
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {dossierReadiness.items.map((item) =>
+            item.section === "ava" ? (
+              <Link
+                key={item.id}
+                to="/vantage"
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  item.complete
+                    ? "border-primary/30 bg-primary/10 text-primary"
+                    : "border-border bg-surface-elevated/60 text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                )}
+              >
+                <CheckCircle2 className="size-3.5" />
+                {item.label}
+              </Link>
+            ) : (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.section as ManagerTab)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  item.complete
+                    ? "border-primary/30 bg-primary/10 text-primary"
+                    : "border-border bg-surface-elevated/60 text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                )}
+              >
+                <CheckCircle2 className="size-3.5" />
+                {item.label}
+              </button>
+            ),
+          )}
+        </div>
+
+        {dossierReadiness.nextAction && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-primary/20 bg-primary/[0.05] px-3.5 py-2.5 text-xs">
+            <span className="text-foreground">
+              <strong className="font-semibold">Next step:</strong> {dossierReadiness.nextAction.hint}
+            </span>
+            {dossierReadiness.nextAction.section !== "ava" && (
+              <button
+                type="button"
+                onClick={() => setTab(dossierReadiness.nextAction!.section as ManagerTab)}
+                className="font-semibold text-primary hover:underline"
+              >
+                Go to section →
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Swipeable / Keyboard-Accessible Venture Dossier Slide Switcher (Part D) */}
+      <div className="mt-6 flex items-center justify-between gap-2">
+        <div
+          role="tablist"
+          aria-label="Venture dossier slides"
+          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1"
+        >
+          {(
+            [
+              { value: "overview", label: "1. Overview" },
+              { value: "traction", label: "2. Traction", count: metrics.length },
+              { value: "milestones", label: "3. Milestones", count: milestones.length },
+              { value: "visibility", label: "4. Financials & Privacy" },
+              { value: "team", label: "5. Team", count: members.filter((m) => m.status === "active").length },
+              { value: "documents", label: "6. Documents", count: documents.length },
+              { value: "lifecycle", label: "7. Lifecycle" },
+            ] as { value: ManagerTab; label: string; count?: number }[]
+          ).map((item) => {
+            const active = tab === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(item.value)}
+                className={cn(
+                  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all",
+                  active
+                    ? "border-hero-ink bg-hero-ink text-hero-ink-foreground dark:border-primary dark:bg-primary dark:text-primary-foreground"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span>{item.label}</span>
+                {item.count !== undefined && (
+                  <span className="rounded-full bg-black/15 px-1.5 py-0.5 text-[10px] tabular-nums dark:bg-black/20">
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="hidden shrink-0 items-center gap-1 sm:flex">
+          <button
+            type="button"
+            aria-label="Previous dossier slide"
+            disabled={currentSlideIdx === 0}
+            onClick={() => setTab(slideOrder[currentSlideIdx - 1])}
+            className="flex size-9 items-center justify-center rounded-full border border-border bg-card hover:bg-muted disabled:opacity-35"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
+          <span className="min-w-10 text-center text-xs text-muted-foreground tabular-nums">
+            {currentSlideIdx + 1}/{slideOrder.length}
+          </span>
+          <button
+            type="button"
+            aria-label="Next dossier slide"
+            disabled={currentSlideIdx === slideOrder.length - 1}
+            onClick={() => setTab(slideOrder[currentSlideIdx + 1])}
+            className="flex size-9 items-center justify-center rounded-full border border-border bg-card hover:bg-muted disabled:opacity-35"
+          >
+            <ChevronRight className="size-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* TAB: Business Milestones (Part 4) */}
+      {tab === "milestones" && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-7">
+            {!milestonesSchemaReady && (
+              <div className="rounded-[16px] border border-gold/30 bg-gold/8 p-4 text-xs text-foreground">
+                Migration <span className="font-mono">0010_security_hardening_and_findr_assets.sql</span>{" "}
+                is ready in the repository and awaits deployment before milestone records persist.
+              </div>
+            )}
+            {milestones.length === 0 ? (
+              <div className="rounded-[20px] border border-border bg-card p-6 text-center space-y-2">
+                <Flag className="mx-auto size-6 text-muted-foreground" strokeWidth={1.6} />
+                <p className="text-sm font-medium text-foreground">No milestones recorded yet</p>
+                <p className="text-xs text-muted-foreground">
+                  Track incorporation, product launches, commercial contracts, and fundraising readiness milestones with verifiable evidence.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border overflow-hidden rounded-[20px] border border-border bg-card">
+                {milestones.map((m) => (
+                  <div key={m.id} className="flex items-start justify-between gap-3 p-4">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-foreground">{m.title}</p>
+                        <StatusIndicator
+                          label={m.status.replace("_", " ")}
+                          tone={
+                            m.status === "completed"
+                              ? "emerald"
+                              : m.status === "blocked"
+                                ? "destructive"
+                                : "gold"
+                          }
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground capitalize">
+                        {m.category} · {m.visibility} visibility
+                        {m.target_date ? ` · Target ${m.target_date}` : ""}
+                      </p>
+                      {m.evidence_note && (
+                        <p className="text-xs text-muted-foreground">{m.evidence_note}</p>
+                      )}
+                      {m.evidence_url && (
+                        <a
+                          href={m.evidence_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                        >
+                          Supporting evidence <ExternalLink className="size-3" />
+                        </a>
+                      )}
+                    </div>
+                    {editable && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Delete ${m.title}`}
+                        onClick={() => deleteMilestoneMutation.mutate(m.id)}
+                        className="shrink-0 text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="size-4" strokeWidth={1.75} />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {editable && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                addMilestoneMutation.mutate();
+              }}
+              className="space-y-4 rounded-[20px] border border-border bg-card p-5 lg:col-span-5"
+            >
+              <h3 className="font-display text-base font-semibold">Record business milestone</h3>
+              <div className="space-y-1.5">
+                <Label htmlFor="ms-title">Milestone title</Label>
+                <Input
+                  id="ms-title"
+                  required
+                  value={msTitle}
+                  onChange={(e) => setMsTitle(e.target.value)}
+                  placeholder="e.g. Completed CAC incorporation & pilot launch"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="ms-cat">Category</Label>
+                  <Select
+                    value={msCategory}
+                    onValueChange={(v) => setMsCategory(v as typeof msCategory)}
+                  >
+                    <SelectTrigger id="ms-cat">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {["product", "traction", "revenue", "legal", "hiring", "fundraising", "other"].map(
+                        (c) => (
+                          <SelectItem key={c} value={c} className="capitalize">
+                            {c}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ms-status">Status</Label>
+                  <Select
+                    value={msStatus}
+                    onValueChange={(v) => setMsStatus(v as typeof msStatus)}
+                  >
+                    <SelectTrigger id="ms-status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="planned">Planned</SelectItem>
+                      <SelectItem value="in_progress">In Progress</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="blocked">Blocked</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="ms-date">Target date</Label>
+                  <Input
+                    id="ms-date"
+                    type="date"
+                    value={msTargetDate}
+                    onChange={(e) => setMsTargetDate(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ms-vis">Visibility</Label>
+                  <Select
+                    value={msVisibility}
+                    onValueChange={(v) => setMsVisibility(v as VentureVisibilityTier)}
+                  >
+                    <SelectTrigger id="ms-vis">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {VENTURE_VISIBILITY_TIERS.map((tier) => (
+                        <SelectItem key={tier} value={tier} className="capitalize">
+                          {tier}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ms-url">Supporting evidence URL (HTTPS, optional)</Label>
+                <Input
+                  id="ms-url"
+                  type="url"
+                  value={msEvidenceUrl}
+                  onChange={(e) => setMsEvidenceUrl(e.target.value)}
+                  placeholder="https://"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ms-note">Notes / outcome</Label>
+                <Textarea
+                  id="ms-note"
+                  rows={2}
+                  value={msEvidenceNote}
+                  onChange={(e) => setMsEvidenceNote(e.target.value)}
+                  placeholder="Measurable outcome or verification note"
+                />
+              </div>
+              <Button
+                type="submit"
+                className="h-11 w-full rounded-full"
+                disabled={addMilestoneMutation.isPending}
+              >
+                {addMilestoneMutation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Plus className="size-4" strokeWidth={1.8} />
+                )}
+                Save milestone
+              </Button>
+            </form>
+          )}
+        </div>
+      )}
 
       {/* TAB 1: Overview */}
       {tab === "overview" && (

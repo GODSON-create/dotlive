@@ -6,25 +6,25 @@ const columns = [
   {
     title: "Platform",
     links: [
-      { label: "Venture Registry", to: "/platform" },
-      { label: "AVA Readiness", to: "/platform" },
+      { label: "Venture Workspace", to: "/platform" },
+      { label: "Business Intelligence", to: "/platform" },
       { label: "FINDR Discovery", to: "/investors" },
-      { label: "Pitchathons & Cohorts", to: "/platform" },
+      { label: "Foundries & Cohorts", to: "/platform" },
     ],
   },
   {
-    title: "Workspaces",
+    title: "Who It's For",
     links: [
-      { label: "Founders", to: "/journey" },
-      { label: "Communities", to: "/communities" },
+      { label: "Founders & Builders", to: "/journey" },
+      { label: "Communities & Leaders", to: "/communities" },
       { label: "Investors", to: "/investors" },
-      { label: "Capital Partners", to: "/investors" },
+      { label: "Institutions & Partners", to: "/investors" },
     ],
   },
   {
-    title: "Ecosystem",
+    title: "Get Started",
     links: [
-      { label: "Scholarship", to: "/scholarship" },
+      { label: "Founder Scholarship", to: "/scholarship" },
       { label: "Start on DOT", to: "/start" },
       { label: "Sign in", to: "/auth" },
     ],
@@ -39,11 +39,11 @@ export function SiteFooter() {
           <div className="max-w-xs space-y-4">
             <Logo />
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Venture building, AVA readiness, and structured investor discovery — unified with AURION financial infrastructure and Ping communications.
+              Build better. Build faster. Venture development, business intelligence, discovery, collaboration, and capital access in one integrated platform.
             </p>
             <div className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-medium text-muted-foreground">
               <LiveDotSign tone="emerald" />
-              <span>DOT · AURION · FINDR · Ping</span>
+              <span>Venture Building &amp; Capital Platform</span>
             </div>
           </div>
 
@@ -77,7 +77,7 @@ export function SiteFooter() {
             © {new Date().getFullYear()} DOT. All rights reserved.
           </p>
           <p className="text-xs text-muted-foreground">
-            Education and media distribution live on Ping.
+            Built for founders, investors, builders, institutions, and community leaders.
           </p>
         </div>
       </div>

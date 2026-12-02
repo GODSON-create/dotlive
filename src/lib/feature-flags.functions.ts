@@ -55,10 +55,11 @@ export const setPlatformFeatureFlagFn = createServerFn({ method: "POST" })
 export const getAurionIntegrationStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AurionConfigStatus> => {
-    const { supabase } = context;
-    const { data } = await supabase
-      .from("platform_feature_flags")
-      .select("key, enabled");
+    const { supabase, userId } = context;
+    const [{ data }, { data: roleRows }] = await Promise.all([
+      supabase.from("platform_feature_flags").select("key, enabled"),
+      supabase.from("user_roles").select("role").eq("user_id", userId),
+    ]);
 
     const flags = data
       ? resolveFeatureFlags(data, process.env)
@@ -69,5 +70,22 @@ export const getAurionIntegrationStatus = createServerFn({ method: "GET" })
       investorEnabled: flags.aurion_investor_enabled,
     });
 
-    return adapter.getConfigStatus();
+    const fullStatus = adapter.getConfigStatus();
+    const isAdmin = (roleRows ?? []).some(
+      (r) => r.role === "admin" || r.role === "super_admin",
+    );
+
+    if (isAdmin) return fullStatus;
+
+    // Redact internal env diagnostics for non-admin members
+    return {
+      projectRef: fullStatus.projectRef,
+      state: fullStatus.state,
+      present: {
+        AURION_API_BASE_URL: false,
+        AURION_SERVICE_TOKEN: false,
+        AURION_WEBHOOK_SECRET: false,
+      },
+      problems: [],
+    };
   });

@@ -5,14 +5,18 @@ import { TactileHeroButton } from "@/components/dot/DotButtons";
 export const Route = createFileRoute("/platform")({
   head: () => ({
     meta: [
-      { title: "Platform — DOT" },
+      { title: "Platform — DOT | Venture Building & Capital Platform" },
       {
         name: "description",
         content:
-          "The unified architecture of DOT: Venture Registry, AVA Readiness, FINDR Discovery, AURION Financial Infrastructure, Ping Comms & Media, and Community OS.",
+          "Build better. Build faster. Explore how DOT unites venture development, business intelligence, FINDR discovery, collaboration, capital access, and communities.",
       },
-      { property: "og:title", content: "The DOT Platform" },
-      { property: "og:description", content: "Six integrated capabilities. One minimalist venture platform." },
+      { property: "og:title", content: "Platform — DOT Venture Building & Capital Platform" },
+      {
+        property: "og:description",
+        content:
+          "Build better. Build faster. Six integrated capabilities helping founders and investors move forward in one environment.",
+      },
     ],
   }),
   component: PlatformPage,
@@ -20,48 +24,48 @@ export const Route = createFileRoute("/platform")({
 
 const pillars = [
   {
-    title: "Venture Registry",
-    tag: "DOT Core",
-    desc: "Structured venture records with co-founder roles, traction evidence, pitch documents, tiered visibility, and an immutable review audit trail.",
+    title: "Venture Development",
+    tag: "Core Workspace",
+    desc: "Build structured venture profiles, collaborate with co-founders and builders, attach supporting evidence, and track every milestone from early draft to public launch.",
   },
   {
-    title: "AVA Readiness",
-    tag: "Intelligence",
-    desc: "Benchmark operational readiness across problem clarity, market traction, product execution, and team depth with structured reassessment.",
+    title: "Business Intelligence",
+    tag: "Readiness",
+    desc: "Measure operational maturity across market, product, strategy, and execution so founders spot gaps early and investors evaluate real progress with clarity.",
   },
   {
-    title: "FINDR Discovery",
-    tag: "Marketplace",
-    desc: "Approved DOT venture profiles surface alongside published AURION offerings with explicit separation between public profiles and formal offerings.",
+    title: "FINDR Discovery Marketplace",
+    tag: "FINDR",
+    desc: "Surface reviewed venture profiles and eligible opportunities inside DOT's integrated marketplace, keeping public profiles clearly distinct from formal offerings.",
   },
   {
-    title: "AURION Financial Stack",
-    tag: "System of Record",
-    desc: "Canonical wallet ledgers, verified asset records, investor eligibility, and capital partner infrastructure — strictly separated from non-cash DOT credits.",
+    title: "Capital & Investor Access",
+    tag: "Capital",
+    desc: "Bring investor readiness, eligibility verification, wallet tracking, and capital workflows into one disciplined environment — keeping non-cash DOT credits separate from financial assets.",
   },
   {
-    title: "Ping Comms & Media",
+    title: "Collaboration & Live Sessions",
     tag: "Communication",
-    desc: "Direct founder-to-investor messaging, group channels, and educational media distribution powered natively by Ping without duplicating message storage.",
+    desc: "Connect founders, investors, mentors, and operators through direct messaging, live workshops, and ongoing learning media without scattering conversations across disconnected tools.",
   },
   {
-    title: "Foundries & Community OS",
-    tag: "Distribution",
-    desc: "Execution cohorts like ARISE Foundry, Builders Challenge milestones, Pitchathons, and vetted university, city, and sector communities.",
+    title: "Communities & Institutions",
+    tag: "Ecosystem",
+    desc: "Accelerate momentum through execution Foundries, university hubs, industry circles, competitive pitchathons, and tools built for community leaders.",
   },
 ];
 
 function PlatformPage() {
   return (
     <PageShell
-      eyebrow="The Platform"
-      title="Six integrated pillars built for venture progression"
-      intro="DOT unites venture operations, AVA readiness, FINDR discovery, AURION financial infrastructure, Ping communications, and founder communities into one coherent system."
+      eyebrow="The DOT Platform"
+      title="One integrated platform to build better and build faster"
+      intro="DOT brings venture development, business intelligence, FINDR discovery, collaboration, capital access, and communities together so founders and investors can move forward without friction."
     >
       <FeatureGrid items={pillars} />
       <div className="mt-12 flex justify-center">
         <TactileHeroButton to="/start" showCompanion={false}>
-          Launch your venture
+          Start building on DOT
         </TactileHeroButton>
       </div>
     </PageShell>

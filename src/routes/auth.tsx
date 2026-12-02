@@ -17,6 +17,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { consumePendingDeepLink, sanitizeInternalDestination } from "@/lib/ping/deep-links";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
@@ -41,17 +42,29 @@ function AuthPage() {
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
 
+  function resolvePostAuthDestination(): string {
+    return consumePendingDeepLink() ?? "/dashboard";
+  }
+
   useEffect(() => {
     if (!loading && user) {
-      navigate({ to: "/dashboard" });
+      const target = resolvePostAuthDestination();
+      navigate({ to: target as never, replace: true });
     }
   }, [user, loading, navigate]);
 
   async function handleGoogle() {
     setBusy(true);
     try {
+      const next =
+        typeof window !== "undefined"
+          ? sanitizeInternalDestination(new URLSearchParams(window.location.search).get("next"))
+          : null;
+      const redirectUri = next
+        ? `${window.location.origin}/auth?next=${encodeURIComponent(next)}`
+        : `${window.location.origin}/auth`;
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin + "/auth",
+        redirect_uri: redirectUri,
       });
       if (result && "error" in result && result.error) throw result.error;
     } catch (err) {
@@ -64,24 +77,32 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
+        const nextDest = resolvePostAuthDestination();
+        const { data, error } = await supabase.auth.signUp({
+          email: normalizedEmail,
           password,
           options: {
-            emailRedirectTo: window.location.origin + "/dashboard",
+            emailRedirectTo: `${window.location.origin}${nextDest}`,
             data: { name },
           },
         });
         if (error) throw error;
+        if (!data.session) {
+          toast.success("Account created! Check your email to confirm your address before signing in.");
+          setMode("signin");
+          return;
+        }
         toast.success("Account created! Welcome to DOT.");
-        navigate({ to: "/dashboard" });
+        navigate({ to: nextDest as never, replace: true });
       } else {
-        const finalEmail = email.trim().toLowerCase() === "admin" ? "admin@dotlive.cv" : email.trim();
-        const { data, error } = await supabase.auth.signInWithPassword({ email: finalEmail, password });
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
+        });
         if (error) throw error;
 
-        // Log session details into login_audit_log
         if (data.user) {
           await supabase.from("login_audit_log").insert({
             user_id: data.user.id,
@@ -91,7 +112,7 @@ function AuthPage() {
         }
 
         toast.success("Welcome back!");
-        navigate({ to: "/dashboard" });
+        navigate({ to: resolvePostAuthDestination() as never, replace: true });
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Authentication failed");
@@ -104,9 +125,9 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const finalEmail = email.trim().toLowerCase() === "admin" ? "admin@dotlive.cv" : email.trim();
+      const normalizedEmail = email.trim().toLowerCase();
       const { error } = await supabase.auth.signInWithOtp({
-        email: finalEmail,
+        email: normalizedEmail,
         options: { shouldCreateUser: true },
       });
       if (error) throw error;
@@ -122,11 +143,14 @@ function AuthPage() {
   async function handleVerifyOtp(value: string) {
     setBusy(true);
     try {
-      const finalEmail = email.trim().toLowerCase() === "admin" ? "admin@dotlive.cv" : email.trim();
-      const { data, error } = await supabase.auth.verifyOtp({ email: finalEmail, token: value, type: "email" });
+      const normalizedEmail = email.trim().toLowerCase();
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: normalizedEmail,
+        token: value,
+        type: "email",
+      });
       if (error) throw error;
 
-      // Log session details into login_audit_log
       if (data.user) {
         await supabase.from("login_audit_log").insert({
           user_id: data.user.id,
@@ -136,7 +160,7 @@ function AuthPage() {
       }
 
       toast.success("Signed in!");
-      navigate({ to: "/dashboard" });
+      navigate({ to: resolvePostAuthDestination() as never, replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Invalid code");
       setBusy(false);
@@ -147,8 +171,8 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const finalEmail = email.trim().toLowerCase() === "admin" ? "admin@dotlive.cv" : email.trim();
-      const { error } = await supabase.auth.resetPasswordForEmail(finalEmail, {
+      const normalizedEmail = email.trim().toLowerCase();
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
         redirectTo: window.location.origin + "/reset-password",
       });
       if (error) throw error;

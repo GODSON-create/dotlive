@@ -89,27 +89,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "DOT — Venture Building & Investment Platform" },
+      { title: "DOT — Venture Building & Capital Platform | Build Better. Build Faster." },
       {
         name: "description",
         content:
-          "Build verifiable ventures, track AVA readiness, connect with investors through FINDR, and manage your workspace on DOT.",
+          "Build better. Build faster. DOT brings venture development, business intelligence, FINDR discovery, collaboration, and capital access into one integrated platform for founders and investors.",
       },
       { name: "author", content: "DOT" },
-      { property: "og:title", content: "DOT — Venture Building & Investment Platform" },
+      { property: "og:title", content: "DOT — Venture Building & Capital Platform" },
       {
         property: "og:description",
         content:
-          "Build verifiable ventures, track AVA readiness, connect with investors through FINDR, and manage your workspace on DOT.",
+          "Build better. Build faster. One integrated platform for venture development, business intelligence, discovery, collaboration, and capital access.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@DOTafrica" },
-      { name: "twitter:title", content: "DOT — Venture Building & Investment Platform" },
+      { name: "twitter:title", content: "DOT — Venture Building & Capital Platform" },
       {
         name: "twitter:description",
         content:
-          "Build verifiable ventures, track AVA readiness, connect with investors through FINDR, and manage your workspace on DOT.",
+          "Build better. Build faster. One integrated platform for venture development, business intelligence, discovery, collaboration, and capital access.",
       },
     ],
     links: [

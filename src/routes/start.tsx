@@ -18,17 +18,17 @@ import {
 export const Route = createFileRoute("/start")({
   head: () => ({
     meta: [
-      { title: "Start on DOT — Venture Building & Investment Platform" },
+      { title: "Start on DOT — Build Better. Build Faster." },
       {
         name: "description",
         content:
-          "Create one DOT account to build your venture record, measure AVA readiness, and join founder communities.",
+          "Create one free DOT account to build stronger ventures, track business intelligence, collaborate with peers, and prepare for investor discovery on FINDR.",
       },
-      { property: "og:title", content: "Start on DOT" },
+      { property: "og:title", content: "Start on DOT — Venture Building & Capital Platform" },
       {
         property: "og:description",
         content:
-          "Create one DOT account to build your venture record, measure AVA readiness, and join founder communities.",
+          "Build better. Build faster. Create your free DOT account to structure your venture and connect with investors and communities.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -41,22 +41,22 @@ const STEPS = [
   {
     num: "№01",
     icon: SignFoundry,
-    title: "Create one DOT account",
-    body: "Your single ecosystem identity across ventures, Foundries, communities, and events.",
+    title: "Create your free DOT account",
+    body: "Access venture tools, Foundries, communities, and investor discovery from one integrated workspace.",
     style: "dark" as const,
   },
   {
     num: "№02",
     icon: SignRegistry,
-    title: "Register your venture draft",
-    body: "Capture venture details, team permissions, traction evidence, and pitch documents.",
+    title: "Structure your venture workspace",
+    body: "Bring co-founders and builders together to organise your profile, traction evidence, and pitch documents.",
     style: "glass" as const,
   },
   {
     num: "№03",
     icon: SignFindr,
-    title: "Track AVA & prepare for FINDR",
-    body: "Measure readiness over time and submit your venture for discovery review when ready.",
+    title: "Sharpen readiness & unlock FINDR",
+    body: "Use business intelligence to strengthen execution and submit your venture for discovery on FINDR when ready.",
     style: "volt" as const,
   },
 ];
@@ -89,11 +89,11 @@ function StartPage() {
             </span>
 
             <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[3.6rem]">
-              Build your venture on a structured progression platform.
+              Build better. Build faster. All in one place.
             </h1>
 
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Assess readiness, document verifiable traction, collaborate with your team, and prepare for structured investor discovery — all from one account.
+              Create your DOT account to structure your venture, sharpen execution with business intelligence, collaborate with your team, and prepare for investor discovery on FINDR.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">

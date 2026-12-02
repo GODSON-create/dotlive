@@ -6,7 +6,7 @@ const LIFECYCLE_FAN = [
   {
     code: "01",
     label: "Draft",
-    note: "Private founder workspace",
+    note: "Structure your venture privately",
     bg: "from-[#1e2629] to-[#141a1d]",
     accent: "text-white/80",
     angle: "-rotate-[22deg] translate-y-6 -translate-x-2",
@@ -14,7 +14,7 @@ const LIFECYCLE_FAN = [
   {
     code: "02",
     label: "Submit",
-    note: "Locked for editorial review",
+    note: "Prepare traction and pitch materials",
     bg: "from-[#1d3448] to-[#132230]",
     accent: "text-[#8ec5ff]",
     angle: "-rotate-[11deg] translate-y-2",
@@ -22,7 +22,7 @@ const LIFECYCLE_FAN = [
   {
     code: "03",
     label: "Review",
-    note: "DOT reviewer audit check",
+    note: "Structured readiness and quality check",
     bg: "from-[#1b3d2f] to-[#11261e]",
     accent: "text-bento-volt",
     angle: "rotate-0 -translate-y-1",
@@ -30,7 +30,7 @@ const LIFECYCLE_FAN = [
   {
     code: "04",
     label: "Approved",
-    note: "Cleared for publication",
+    note: "Ready for curated market visibility",
     bg: "from-[#3a3019] to-[#231d0f]",
     accent: "text-[#f2cc6c]",
     angle: "rotate-[11deg] translate-y-2",
@@ -38,7 +38,7 @@ const LIFECYCLE_FAN = [
   {
     code: "05",
     label: "Published",
-    note: "Live on FINDR discovery",
+    note: "Discoverable on FINDR",
     bg: "from-[#214524] to-[#122615]",
     accent: "text-bento-volt",
     angle: "rotate-[22deg] translate-y-6 translate-x-2",
@@ -49,31 +49,31 @@ const VISIBILITY_TIERS = {
   public: {
     label: "Public",
     badge: "Open Profile",
-    summary: "Venture name, sector, stage & non-endorsement notice visible.",
+    summary: "Share your venture story, sector, and stage openly while keeping sensitive records protected.",
     rows: [
-      { field: "Identity & Sector", state: "Visible", open: true },
-      { field: "Traction Metrics", state: "Tier-gated", open: false },
-      { field: "Pitch Deck", state: "Investor only", open: false },
+      { field: "Company Overview", state: "Visible", open: true },
+      { field: "Traction & Metrics", state: "Investor tier", open: false },
+      { field: "Pitch Deck & Docs", state: "Investor tier", open: false },
     ],
   },
   investor: {
     label: "Investor",
     badge: "Verified Access",
-    summary: "Verified investors unlock approved traction evidence & decks.",
+    summary: "Give eligible investors structured access to traction snapshots, evidence, and pitch materials.",
     rows: [
-      { field: "Identity & Sector", state: "Visible", open: true },
-      { field: "Traction Metrics", state: "Unlocked", open: true },
-      { field: "Pitch Deck", state: "Unlocked", open: true },
+      { field: "Company Overview", state: "Visible", open: true },
+      { field: "Traction & Metrics", state: "Accessible", open: true },
+      { field: "Pitch Deck & Docs", state: "Accessible", open: true },
     ],
   },
   private: {
     label: "Private",
-    badge: "Founders Only",
-    summary: "Strictly restricted to authorised venture owners & editors.",
+    badge: "Team Only",
+    summary: "Keep work-in-progress metrics, milestones, and drafts visible only to your authorised team.",
     rows: [
-      { field: "Identity & Sector", state: "Team only", open: false },
-      { field: "Traction Metrics", state: "Redacted", open: false },
-      { field: "Pitch Deck", state: "Redacted", open: false },
+      { field: "Company Overview", state: "Team only", open: false },
+      { field: "Traction & Metrics", state: "Private", open: false },
+      { field: "Pitch Deck & Docs", state: "Private", open: false },
     ],
   },
 } as const;
@@ -82,24 +82,24 @@ type TierKey = keyof typeof VISIBILITY_TIERS;
 
 const ECOSYSTEM_NODES = [
   {
-    id: "DOT",
+    id: "BUILD",
     code: "№1",
-    role: "Venture Registry, AVA & Governance",
+    role: "Structured venture development, co-founder collaboration, and milestones",
   },
   {
-    id: "AURION",
+    id: "INTEL",
     code: "№2",
-    role: "Canonical Financial Ledger & Investor Eligibility",
+    role: "Business intelligence and operational readiness benchmarks",
   },
   {
     id: "FINDR",
     code: "№3",
-    role: "Approved Venture & Offering Discovery",
+    role: "DOT's integrated venture and investment discovery marketplace",
   },
   {
-    id: "PING",
+    id: "CAPITAL",
     code: "№4",
-    role: "Messaging, Live Comms & Media Delivery",
+    role: "Investor access, direct founder conversations, and capital workflows",
   },
 ] as const;
 
@@ -124,10 +124,10 @@ export function HeroBentoShowcase() {
         <div className="relative z-10">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/18 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold tracking-tight text-white/90">
             <LiveDotSign tone="volt" />
-            Venture Registry
+            Venture Building
           </span>
           <h2 className="mt-4 font-display text-[26px] font-bold leading-[1.08] tracking-[-0.025em] text-white">
-            Controlled Lifecycle
+            Structured Progression
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-white/68">
             {selectedFan.code} · <span className="font-semibold text-white">{selectedFan.label}</span> — {selectedFan.note}
@@ -186,7 +186,7 @@ export function HeroBentoShowcase() {
         <div className="relative flex items-start justify-between">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-bento-sculpted-fg/20 bg-card/75 px-3 py-1 text-[11px] font-semibold tracking-tight backdrop-blur-md">
             <LiveDotSign tone="emerald" />
-            Tiered Visibility
+            Controlled Sharing
           </span>
 
           {/* Stacked 3D governance discs (reimagining template chips as sculpted optical seals) */}
@@ -254,7 +254,7 @@ export function HeroBentoShowcase() {
 
         <div>
           <h2 className="font-display text-[24px] font-bold leading-[1.1] tracking-[-0.025em]">
-            Zero blind exposure.
+            Share with clarity.
           </h2>
           <p className="mt-1.5 text-sm leading-relaxed opacity-75">
             {selectedTier.summary}
@@ -267,10 +267,10 @@ export function HeroBentoShowcase() {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-bento-volt-fg/30 bg-bento-volt-fg/[0.08] px-3 py-1 text-[11px] font-bold tracking-tight text-bento-volt-fg">
             <LiveDotSign tone="ink" />
-            Unified Stack
+            Integrated Platform
           </span>
           <h2 className="mt-4 font-display text-[26px] font-bold leading-[1.08] tracking-[-0.025em]">
-            DOT × AURION × Ping
+            Build better. Build faster.
           </h2>
           <p className="mt-2 text-sm font-medium leading-relaxed text-bento-volt-fg/80">
             {selectedEco.role}
