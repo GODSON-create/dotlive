@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   AlertCircle,
   Download,
+  History,
   Loader2,
   Package,
   Search,
@@ -24,6 +25,12 @@ import {
   escapeCsvCell,
   type DotBuildResourceType,
   type EntitlementStatus,
+  type EvaluationRecommendation,
+  type EvaluationStage,
+  type InvestmentAgreementStatus,
+  type InvestmentDecisionStatus,
+  type InvestmentDisbursementStatus,
+  type InvestmentReadinessStatus,
 } from "@/lib/dot-build-programme";
 import {
   BENEFIT_TYPE_META,
@@ -44,7 +51,7 @@ import {
 } from "@/lib/dot-build-programme.functions";
 
 type AdminSubView =
-  "overview" | "waitlist" | "applications" | "resources" | "package" | "evaluations";
+  "overview" | "waitlist" | "applications" | "resources" | "package" | "evaluations" | "audit";
 
 function downloadCsv(filename: string, headers: string[], rows: unknown[][]) {
   const lines = [
@@ -82,41 +89,26 @@ export function AdminDotBuildPanel() {
   const [entRef, setEntRef] = useState("");
   const [entNotes, setEntNotes] = useState("");
 
-  // Evaluation form
+  // 6-criteria human evaluation rubric state
   const [evalAppId, setEvalAppId] = useState("");
-  const [evalStage, setEvalStage] = useState<
-    | "preliminary_waitlist"
-    | "official_application"
-    | "sprint_30_review"
-    | "sprint_60_review"
-    | "final_evaluation"
-  >("official_application");
-  const [evalScore, setEvalScore] = useState(4);
-  const [evalRec, setEvalRec] = useState<
-    "advance" | "admit" | "hold" | "revise" | "decline" | "consider_investment"
-  >("advance");
+  const [evalStage, setEvalStage] = useState<EvaluationStage>("official_application");
+  const [scoreProblem, setScoreProblem] = useState(4);
+  const [scoreImpact, setScoreImpact] = useState(4);
+  const [scoreAiDepth, setScoreAiDepth] = useState(4);
+  const [scoreExecution, setScoreExecution] = useState(4);
+  const [scoreEvidence, setScoreEvidence] = useState(3);
+  const [scoreCommercial, setScoreCommercial] = useState(4);
+  const [evalRec, setEvalRec] = useState<EvaluationRecommendation>("advance");
   const [evalFeedback, setEvalFeedback] = useState("");
 
   // Investment record form
   const [invAppId, setInvAppId] = useState("");
-  const [invReadiness, setInvReadiness] = useState<
-    | "not_evaluated"
-    | "reviewing"
-    | "investment_ready"
-    | "committee_review"
-    | "approved"
-    | "declined"
-  >("reviewing");
-  const [invDecision, setInvDecision] = useState<"pending" | "approved" | "declined" | "deferred">(
-    "pending",
-  );
-  const [invAgreement, setInvAgreement] = useState<
-    "none" | "term_sheet" | "drafting" | "signed" | "cancelled"
-  >("none");
+  const [invReadiness, setInvReadiness] = useState<InvestmentReadinessStatus>("reviewing");
+  const [invDecision, setInvDecision] = useState<InvestmentDecisionStatus>("pending");
+  const [invAgreement, setInvAgreement] = useState<InvestmentAgreementStatus>("none");
   const [invAmount, setInvAmount] = useState("");
-  const [invDisbursement, setInvDisbursement] = useState<
-    "not_started" | "scheduled" | "partial" | "disbursed" | "held"
-  >("not_started");
+  const [invDisbursement, setInvDisbursement] =
+    useState<InvestmentDisbursementStatus>("not_started");
   const [invNotes, setInvNotes] = useState("");
 
   const loadOverview = useServerFn(getAdminDotBuildOverviewFn);
@@ -245,12 +237,12 @@ export function AdminDotBuildPanel() {
         data: {
           applicationId: evalAppId,
           evaluationStage: evalStage,
-          problemSignificanceScore: evalScore,
-          operationalImpactScore: evalScore,
-          aiDepthScore: evalScore,
-          executionCapabilityScore: evalScore,
-          evidenceQualityScore: evalScore,
-          commercialViabilityScore: evalScore,
+          problemSignificanceScore: scoreProblem,
+          operationalImpactScore: scoreImpact,
+          aiDepthScore: scoreAiDepth,
+          executionCapabilityScore: scoreExecution,
+          evidenceQualityScore: scoreEvidence,
+          commercialViabilityScore: scoreCommercial,
           recommendation: evalRec,
           feedbackSummary: evalFeedback,
         },
@@ -289,7 +281,7 @@ export function AdminDotBuildPanel() {
   const q = search.trim().toLowerCase();
 
   const filteredWaitlist = useMemo(() => {
-    const list = (data?.waitlist ?? []) as any[];
+    const list = data?.waitlist ?? [];
     return list.filter((w) => {
       if (statusFilter !== "all" && w.status !== statusFilter) return false;
       if (!q) return true;
@@ -304,7 +296,7 @@ export function AdminDotBuildPanel() {
   }, [data?.waitlist, q, statusFilter]);
 
   const filteredApps = useMemo(() => {
-    const list = (data?.applications ?? []) as any[];
+    const list = data?.applications ?? [];
     return list.filter((a) => {
       if (statusFilter !== "all" && a.status !== statusFilter) return false;
       if (!q) return true;
@@ -325,7 +317,7 @@ export function AdminDotBuildPanel() {
     );
   }
 
-  if (overview.error) {
+  if (overview.error || !data) {
     return (
       <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
         {overview.error instanceof Error
@@ -335,11 +327,12 @@ export function AdminDotBuildPanel() {
     );
   }
 
-  const m = data!.metrics;
+  const m = data.metrics;
+  const clampScore = (v: string) => Math.max(1, Math.min(5, Number(v) || 3));
 
   return (
     <div className="mt-4 space-y-6">
-      {!data!.schemaReady && (
+      {!data.schemaReady && (
         <div className="flex items-start gap-3 rounded-xl border border-gold/40 bg-gold/10 p-4 text-xs text-foreground">
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-gold" />
           <div>
@@ -365,6 +358,7 @@ export function AdminDotBuildPanel() {
               { id: "resources", label: `Resources & Entitlements (${m.entitlementsTotal})` },
               { id: "package", label: "$100K Package Ledger" },
               { id: "evaluations", label: `Evaluations & Investment (${m.evaluationsCount})` },
+              { id: "audit", label: `Audit Log (${data.auditLog.length})` },
             ] as const
           ).map((tab) => (
             <Button
@@ -398,7 +392,7 @@ export function AdminDotBuildPanel() {
                 "Status",
                 "Created",
               ],
-              (data!.waitlist as any[]).map((w) => [
+              data.waitlist.map((w) => [
                 w.reference_code,
                 w.entry_route ?? "existing_venture",
                 w.full_name,
@@ -478,13 +472,13 @@ export function AdminDotBuildPanel() {
             <h3 className="font-display text-base font-bold text-foreground">
               Real Industry Distribution (Waitlist)
             </h3>
-            {data!.industryDistribution.length === 0 ? (
+            {data.industryDistribution.length === 0 ? (
               <p className="mt-2 text-xs text-muted-foreground">
                 No waitlist submissions recorded in this database yet.
               </p>
             ) : (
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {data!.industryDistribution.map((row) => (
+                {data.industryDistribution.map((row) => (
                   <div
                     key={row.industry}
                     className="flex items-center justify-between rounded-xl border border-border bg-surface-elevated/40 px-3.5 py-2.5 text-xs"
@@ -534,7 +528,7 @@ export function AdminDotBuildPanel() {
             </p>
           ) : (
             <div className="space-y-2.5">
-              {filteredWaitlist.map((w: any) => (
+              {filteredWaitlist.map((w) => (
                 <div
                   key={w.id}
                   className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center"
@@ -615,8 +609,8 @@ export function AdminDotBuildPanel() {
             </p>
           ) : (
             <div className="space-y-3">
-              {filteredApps.map((a: any) => {
-                const pay = (data!.payments as any[]).find((p) => p.application_id === a.id);
+              {filteredApps.map((a) => {
+                const pay = data.payments.find((p) => p.application_id === a.id);
                 return (
                   <div key={a.id} className="rounded-xl border border-border bg-card p-4 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -787,23 +781,22 @@ export function AdminDotBuildPanel() {
           </div>
 
           <div className="space-y-2">
-            {(data!.entitlements as any[]).length === 0 ? (
+            {data.entitlements.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                 No resource entitlements recorded yet.
               </p>
             ) : (
-              (data!.entitlements as any[]).map((e) => (
+              data.entitlements.map((e) => (
                 <div
                   key={e.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 text-xs"
                 >
                   <div>
                     <span className="font-semibold">
-                      {RESOURCE_CATALOG_META[e.resource_type as DotBuildResourceType]?.label ??
-                        e.resource_type}
+                      {RESOURCE_CATALOG_META[e.resource_type]?.label ?? e.resource_type}
                     </span>
                     <span className="ml-2 font-mono text-[11px] text-muted-foreground">
-                      Builder: {String(e.builder_user_id).slice(0, 8)}…
+                      Builder: {e.builder_user_id.slice(0, 8)}…
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -829,15 +822,14 @@ export function AdminDotBuildPanel() {
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
               Approved total:{" "}
-              <strong>{formatPackageUsd(data!.packageSummary.approvedTotalUsd)}</strong> · Pending
-              internal valuation:{" "}
-              <strong>{data!.packageSummary.pendingComponentCount} items</strong>. Updates sync
-              immediately to the public website and participant workspace without frontend code
-              changes.
+              <strong>{formatPackageUsd(data.packageSummary.approvedTotalUsd)}</strong> · Pending
+              internal valuation: <strong>{data.packageSummary.pendingComponentCount} items</strong>
+              . Updates sync immediately to the public website and participant workspace without
+              frontend code changes.
             </p>
 
             <div className="mt-4 space-y-2.5">
-              {data!.packageComponents.map((comp) => (
+              {data.packageComponents.map((comp) => (
                 <div
                   key={comp.key}
                   className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-surface-elevated/35 p-4 sm:flex-row sm:items-center"
@@ -949,158 +941,264 @@ export function AdminDotBuildPanel() {
 
       {/* ================= EVALUATIONS & INVESTMENT PIPELINE ================= */}
       {subView === "evaluations" && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-primary" />
-              <h3 className="font-display text-base font-bold">Record Human Evaluation</h3>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <select
-                value={evalAppId}
-                onChange={(e) => setEvalAppId(e.target.value)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-xs"
-              >
-                <option value="">Select Application…</option>
-                {(data!.applications as any[]).map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.application_code} · {a.venture_name || a.industry}
-                  </option>
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="size-4 text-primary" />
+                <h3 className="font-display text-base font-bold">
+                  Record 6-Criterion Human Evaluation
+                </h3>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  value={evalAppId}
+                  onChange={(e) => setEvalAppId(e.target.value)}
+                  className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  <option value="">Select Application…</option>
+                  {data.applications.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.application_code} · {a.venture_name || a.industry}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={evalStage}
+                  onChange={(e) => setEvalStage(e.target.value as EvaluationStage)}
+                  className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  <option value="preliminary_waitlist">Preliminary Waitlist</option>
+                  <option value="official_application">Official Application</option>
+                  <option value="sprint_30_review">Day 30 Review</option>
+                  <option value="sprint_60_review">Day 60 Review</option>
+                  <option value="final_evaluation">Final Evaluation</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {[
+                  { label: "Problem (1-5)", value: scoreProblem, set: setScoreProblem },
+                  { label: "Ops Impact (1-5)", value: scoreImpact, set: setScoreImpact },
+                  { label: "AI Depth (1-5)", value: scoreAiDepth, set: setScoreAiDepth },
+                  { label: "Execution (1-5)", value: scoreExecution, set: setScoreExecution },
+                  { label: "Evidence (1-5)", value: scoreEvidence, set: setScoreEvidence },
+                  { label: "Commercial (1-5)", value: scoreCommercial, set: setScoreCommercial },
+                ].map((c) => (
+                  <div key={c.label} className="space-y-1">
+                    <Label className="text-[11px]">{c.label}</Label>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={c.value}
+                      onChange={(e) => c.set(clampScore(e.target.value))}
+                      className="h-8 text-xs"
+                    />
+                  </div>
                 ))}
-              </select>
-              <select
-                value={evalStage}
-                onChange={(e) => setEvalStage(e.target.value as any)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-xs"
-              >
-                <option value="preliminary_waitlist">Preliminary Waitlist</option>
-                <option value="official_application">Official Application</option>
-                <option value="sprint_30_review">Day 30 Review</option>
-                <option value="sprint_60_review">Day 60 Review</option>
-                <option value="final_evaluation">Final Evaluation</option>
-              </select>
-              <Input
-                type="number"
-                min={1}
-                max={5}
-                value={evalScore}
-                onChange={(e) =>
-                  setEvalScore(Math.max(1, Math.min(5, Number(e.target.value) || 3)))
-                }
-                placeholder="Rubric score (1-5)"
-              />
+              </div>
               <select
                 value={evalRec}
-                onChange={(e) => setEvalRec(e.target.value as any)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+                onChange={(e) => setEvalRec(e.target.value as EvaluationRecommendation)}
+                className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
               >
-                <option value="advance">Advance</option>
-                <option value="admit">Admit</option>
-                <option value="hold">Hold</option>
-                <option value="revise">Revise</option>
-                <option value="decline">Decline</option>
-                <option value="consider_investment">Consider for Investment</option>
+                <option value="advance">Recommendation: Advance</option>
+                <option value="admit">Recommendation: Admit</option>
+                <option value="hold">Recommendation: Hold</option>
+                <option value="revise">Recommendation: Revise</option>
+                <option value="decline">Recommendation: Decline</option>
+                <option value="consider_investment">Recommendation: Consider for Investment</option>
               </select>
+              <Textarea
+                rows={3}
+                placeholder="Structured human reviewer feedback (min 10 chars)…"
+                value={evalFeedback}
+                onChange={(e) => setEvalFeedback(e.target.value)}
+              />
+              <Button
+                size="sm"
+                disabled={!evalAppId || evalFeedback.trim().length < 10 || evalMutation.isPending}
+                onClick={() => evalMutation.mutate()}
+              >
+                Submit Human Evaluation
+              </Button>
             </div>
-            <Textarea
-              rows={3}
-              placeholder="Structured human reviewer feedback (min 10 chars)…"
-              value={evalFeedback}
-              onChange={(e) => setEvalFeedback(e.target.value)}
-            />
-            <Button
-              size="sm"
-              disabled={!evalAppId || evalFeedback.trim().length < 10 || evalMutation.isPending}
-              onClick={() => evalMutation.mutate()}
-            >
-              Submit Human Evaluation
-            </Button>
+
+            <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="size-4 text-gold" />
+                <h3 className="font-display text-base font-bold">
+                  Seed Investment Decision &amp; Disbursement Tracker
+                </h3>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  value={invAppId}
+                  onChange={(e) => setInvAppId(e.target.value)}
+                  className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  <option value="">Select Venture Application…</option>
+                  {data.applications.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.application_code} · {a.venture_name || a.industry}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={invReadiness}
+                  onChange={(e) => setInvReadiness(e.target.value as InvestmentReadinessStatus)}
+                  className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  <option value="not_evaluated">Not Evaluated</option>
+                  <option value="reviewing">Reviewing</option>
+                  <option value="investment_ready">Investment Ready</option>
+                  <option value="committee_review">Committee Review</option>
+                  <option value="approved">Approved</option>
+                  <option value="declined">Declined</option>
+                </select>
+                <select
+                  value={invDecision}
+                  onChange={(e) => setInvDecision(e.target.value as InvestmentDecisionStatus)}
+                  className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  <option value="pending">Decision: Pending</option>
+                  <option value="approved">Decision: Approved</option>
+                  <option value="declined">Decision: Declined</option>
+                  <option value="deferred">Decision: Deferred</option>
+                </select>
+                <select
+                  value={invAgreement}
+                  onChange={(e) => setInvAgreement(e.target.value as InvestmentAgreementStatus)}
+                  className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  <option value="none">Agreement: None</option>
+                  <option value="term_sheet">Term Sheet</option>
+                  <option value="drafting">Drafting</option>
+                  <option value="signed">Signed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+                <Input
+                  type="number"
+                  placeholder="Approved USD amount (optional)"
+                  value={invAmount}
+                  onChange={(e) => setInvAmount(e.target.value)}
+                />
+                <select
+                  value={invDisbursement}
+                  onChange={(e) =>
+                    setInvDisbursement(e.target.value as InvestmentDisbursementStatus)
+                  }
+                  className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  <option value="not_started">Disbursement: Not Started</option>
+                  <option value="scheduled">Scheduled</option>
+                  <option value="partial">Partial</option>
+                  <option value="disbursed">Disbursed</option>
+                  <option value="held">Held</option>
+                </select>
+              </div>
+              <Input
+                placeholder="Disbursement / committee notes"
+                value={invNotes}
+                onChange={(e) => setInvNotes(e.target.value)}
+              />
+              <Button
+                size="sm"
+                disabled={!invAppId || invMutation.isPending}
+                onClick={() => invMutation.mutate()}
+              >
+                Save Investment Record
+              </Button>
+            </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-gold" />
-              <h3 className="font-display text-base font-bold">
-                Seed Investment Decision &amp; Disbursement Tracker
-              </h3>
+          {/* Recorded Evaluations & Investment Pipeline Lists */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border border-border bg-card p-5 space-y-2.5">
+              <h4 className="font-display text-sm font-bold">
+                Recorded Evaluations ({data.evaluations.length})
+              </h4>
+              {data.evaluations.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No evaluations submitted yet.</p>
+              ) : (
+                data.evaluations.slice(0, 20).map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="rounded-xl border border-border bg-surface-elevated/35 p-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-semibold uppercase text-primary">
+                        {ev.evaluation_stage.replace(/_/g, " ")}
+                      </span>
+                      <Badge variant="outline">{ev.overall_score} / 100</Badge>
+                    </div>
+                    <p className="mt-1 text-muted-foreground">{ev.feedback_summary}</p>
+                  </div>
+                ))
+              )}
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <select
-                value={invAppId}
-                onChange={(e) => setInvAppId(e.target.value)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-xs"
-              >
-                <option value="">Select Venture Application…</option>
-                {(data!.applications as any[]).map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.application_code} · {a.venture_name || a.industry}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={invReadiness}
-                onChange={(e) => setInvReadiness(e.target.value as any)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-xs"
-              >
-                <option value="not_evaluated">Not Evaluated</option>
-                <option value="reviewing">Reviewing</option>
-                <option value="investment_ready">Investment Ready</option>
-                <option value="committee_review">Committee Review</option>
-                <option value="approved">Approved</option>
-                <option value="declined">Declined</option>
-              </select>
-              <select
-                value={invDecision}
-                onChange={(e) => setInvDecision(e.target.value as any)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-xs"
-              >
-                <option value="pending">Decision: Pending</option>
-                <option value="approved">Decision: Approved</option>
-                <option value="declined">Decision: Declined</option>
-                <option value="deferred">Decision: Deferred</option>
-              </select>
-              <select
-                value={invAgreement}
-                onChange={(e) => setInvAgreement(e.target.value as any)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-xs"
-              >
-                <option value="none">Agreement: None</option>
-                <option value="term_sheet">Term Sheet</option>
-                <option value="drafting">Drafting</option>
-                <option value="signed">Signed</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-              <Input
-                type="number"
-                placeholder="Approved USD amount (optional)"
-                value={invAmount}
-                onChange={(e) => setInvAmount(e.target.value)}
-              />
-              <select
-                value={invDisbursement}
-                onChange={(e) => setInvDisbursement(e.target.value as any)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-xs"
-              >
-                <option value="not_started">Disbursement: Not Started</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="partial">Partial</option>
-                <option value="disbursed">Disbursed</option>
-                <option value="held">Held</option>
-              </select>
+
+            <div className="rounded-2xl border border-border bg-card p-5 space-y-2.5">
+              <h4 className="font-display text-sm font-bold">
+                Investment Pipeline Records ({data.investments.length})
+              </h4>
+              {data.investments.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No investment records yet.</p>
+              ) : (
+                data.investments.slice(0, 20).map((inv) => (
+                  <div
+                    key={inv.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-elevated/35 p-3 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-foreground">
+                        Readiness: {inv.readiness_status.replace(/_/g, " ")}
+                      </p>
+                      <p className="text-muted-foreground">
+                        Agreement: {inv.agreement_status} · Disbursement: {inv.disbursement_status}
+                      </p>
+                    </div>
+                    <Badge>{inv.decision_status}</Badge>
+                  </div>
+                ))
+              )}
             </div>
-            <Input
-              placeholder="Disbursement / committee notes"
-              value={invNotes}
-              onChange={(e) => setInvNotes(e.target.value)}
-            />
-            <Button
-              size="sm"
-              disabled={!invAppId || invMutation.isPending}
-              onClick={() => invMutation.mutate()}
-            >
-              Save Investment Record
-            </Button>
           </div>
+        </div>
+      )}
+
+      {/* ================= APPEND-ONLY AUDIT LOG ================= */}
+      {subView === "audit" && (
+        <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <History className="size-4 text-primary" />
+            <h3 className="font-display text-base font-bold">
+              DOT BUILD 2027 Administrative Audit Log
+            </h3>
+          </div>
+          {data.auditLog.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No administrative decisions recorded yet.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {data.auditLog.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-elevated/35 px-3.5 py-2.5 text-xs"
+                >
+                  <div>
+                    <span className="font-mono font-semibold text-primary">{entry.action}</span>
+                    <span className="ml-2 text-muted-foreground">({entry.entity_type})</span>
+                    {entry.reason && <p className="mt-0.5 text-foreground/85">{entry.reason}</p>}
+                  </div>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {new Date(entry.created_at).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

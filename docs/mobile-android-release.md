@@ -7,7 +7,7 @@ DOT uses **Capacitor** on top of the existing TanStack Start + React 19 + Vite +
 - **Application Name:** `DOT`
 - **Android Application ID / iOS Bundle ID:** `cv.dotlive.app`
 - **Native Shell Entry (`webDir`):** `mobile-shell/` (bundled branded offline/connectivity recovery page configured as `server.errorPath`)
-- **Remote Server Origin (`server.url`):** Configurable via `CAPACITOR_SERVER_URL` (defaults to `https://dotlive.cv`)
+- **Remote Server Origin (`server.url`):** Configurable via `CAPACITOR_SERVER_URL` (defaults to `https://www.dotlive.cv`, avoiding apex `308` redirect hops)
 
 ### Documented Limitations of the Remote-Server Capacitor Approach
 Because DOT's TanStack Start runtime executes server-side functions (`createServerFn` via `/_serverFn/*`) and API routes (`/api/v1/ping/*`, `/api/public/webhooks/*`) on Nitro/Vercel rather than as a pure static SPA:

@@ -125,7 +125,7 @@
         var pill = document.getElementById("net-pill");
         var meta = document.getElementById("status-meta");
         var retry = document.getElementById("retry-btn");
-        var targetOrigin = "https://dotlive.cv";
+        var targetOrigin = "https://www.dotlive.cv";
 
         function updateStatus() {
           var online = navigator.onLine;
@@ -137,10 +137,17 @@
 
         function reconnect() {
           meta.textContent = "Connecting to DOT…";
-          if (window.location.protocol === "https:" || window.location.protocol === "http:") {
+          if (window.DotNativeShell && typeof window.DotNativeShell.reconnect === "function") {
+            window.DotNativeShell.reconnect();
+            return;
+          }
+          if (
+            (window.location.protocol === "https:" || window.location.protocol === "http:") &&
+            window.location.hostname !== "localhost"
+          ) {
             window.location.reload();
           } else {
-            window.location.href = targetOrigin + "/dashboard";
+            window.location.replace(targetOrigin + "/");
           }
         }
 

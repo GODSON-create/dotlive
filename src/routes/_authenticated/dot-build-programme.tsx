@@ -47,8 +47,9 @@ import {
   RESOURCE_CATALOG_META,
   SPRINT_PHASES,
   computeApplicationFeeRequirement,
-  type DotBuildResourceType,
+  type DeliverableType,
   type SprintPhaseKey,
+  type TechnicalStatus,
 } from "@/lib/dot-build-programme";
 import {
   getMyDotBuildWorkspaceFn,
@@ -710,15 +711,13 @@ function DotBuildProgrammeWorkspace() {
                       value={linkedVentureId}
                       onChange={(e) => {
                         setLinkedVentureId(e.target.value);
-                        const v = (data?.myVentures ?? []).find(
-                          (x: any) => x.id === e.target.value,
-                        );
+                        const v = (data?.myVentures ?? []).find((x) => x.id === e.target.value);
                         if (v && !ventureName) setVentureName(v.name);
                       }}
                       className="h-10 w-full rounded-xl border border-input bg-background px-3 text-xs"
                     >
                       <option value="">No linked venture yet</option>
-                      {(data?.myVentures ?? []).map((v: any) => (
+                      {(data?.myVentures ?? []).map((v) => (
                         <option key={v.id} value={v.id}>
                           {v.name} ({v.sector})
                         </option>
@@ -798,7 +797,7 @@ function DotBuildProgrammeWorkspace() {
                     <Label>Technical Development Status</Label>
                     <select
                       value={technicalStatus}
-                      onChange={(e) => setTechnicalStatus(e.target.value as any)}
+                      onChange={(e) => setTechnicalStatus(e.target.value as TechnicalStatus)}
                       className="h-10 w-full rounded-xl border border-input bg-background px-3 text-xs"
                     >
                       <option value="concept">Concept / Problem Validation</option>
@@ -873,7 +872,9 @@ function DotBuildProgrammeWorkspace() {
                       </select>
                       <select
                         value={payChannel}
-                        onChange={(e) => setPayChannel(e.target.value as any)}
+                        onChange={(e) =>
+                          setPayChannel(e.target.value as "paystack" | "bank_transfer" | "invoice")
+                        }
                         className="h-10 rounded-xl border border-white/15 bg-white/5 px-3 text-xs text-white"
                       >
                         <option value="invoice" className="text-black">
@@ -941,7 +942,7 @@ function DotBuildProgrammeWorkspace() {
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {(data?.teamMatches ?? []).map((m: any) => {
+                    {(data?.teamMatches ?? []).map((m) => {
                       const isBuilder = m.builder_user_id === user?.id;
                       const myConsent = isBuilder ? m.builder_consent : m.team_lead_consent;
                       const canRespond =
@@ -1053,7 +1054,7 @@ function DotBuildProgrammeWorkspace() {
                     </p>
                   ) : (
                     <div className="space-y-3">
-                      {(matchingFeed.data?.openVentures ?? []).map((v: any) => (
+                      {(matchingFeed.data?.openVentures ?? []).map((v) => (
                         <div
                           key={v.id}
                           className="rounded-2xl border border-border bg-surface-elevated/35 p-4 space-y-2"
@@ -1110,7 +1111,7 @@ function DotBuildProgrammeWorkspace() {
                     </p>
                   ) : (
                     <div className="space-y-3">
-                      {(matchingFeed.data?.availableBuilders ?? []).map((b: any) => (
+                      {(matchingFeed.data?.availableBuilders ?? []).map((b) => (
                         <div
                           key={b.id}
                           className="rounded-2xl border border-border bg-surface-elevated/35 p-4 space-y-2"
@@ -1143,12 +1144,13 @@ function DotBuildProgrammeWorkspace() {
                             size="sm"
                             variant="outline"
                             disabled={!equityAck || !primaryApp || proposeMatchMutation.isPending}
-                            onClick={() =>
+                            onClick={() => {
+                              if (!primaryApp) return;
                               proposeMatchMutation.mutate({
                                 applicationId: primaryApp.id,
                                 builderUserId: b.user_id,
-                              })
-                            }
+                              });
+                            }}
                           >
                             {primaryApp
                               ? "Invite Builder to Venture Team"
@@ -1167,7 +1169,7 @@ function DotBuildProgrammeWorkspace() {
               <div className="grid gap-4 md:grid-cols-3">
                 {SPRINT_PHASES.map((phase) => {
                   const count = (data?.deliverables ?? []).filter(
-                    (d: any) => d.sprint_phase === phase.key,
+                    (d) => d.sprint_phase === phase.key,
                   ).length;
                   const active = sprintPhase === phase.key;
                   return (
@@ -1227,7 +1229,7 @@ function DotBuildProgrammeWorkspace() {
                     <Label>Record Type</Label>
                     <select
                       value={deliverableType}
-                      onChange={(e) => setDeliverableType(e.target.value as any)}
+                      onChange={(e) => setDeliverableType(e.target.value as DeliverableType)}
                       className="h-10 w-full rounded-xl border border-input bg-background px-3 text-xs"
                     >
                       <option value="milestone">Milestone</option>
@@ -1332,7 +1334,7 @@ function DotBuildProgrammeWorkspace() {
                   </p>
                 ) : (
                   <div className="space-y-2.5">
-                    {(data?.deliverables ?? []).map((d: any) => (
+                    {(data?.deliverables ?? []).map((d) => (
                       <div
                         key={d.id}
                         className="rounded-xl border border-border bg-surface-elevated/30 p-3.5"
@@ -1395,8 +1397,8 @@ function DotBuildProgrammeWorkspace() {
                   </p>
                 ) : (
                   <div className="grid gap-3 md:grid-cols-2">
-                    {(data?.entitlements ?? []).map((e: any) => {
-                      const meta = RESOURCE_CATALOG_META[e.resource_type as DotBuildResourceType];
+                    {(data?.entitlements ?? []).map((e) => {
+                      const meta = RESOURCE_CATALOG_META[e.resource_type];
                       return (
                         <div
                           key={e.id}
@@ -1440,7 +1442,7 @@ function DotBuildProgrammeWorkspace() {
                     </p>
                   ) : (
                     <div className="space-y-3">
-                      {(data?.evaluations ?? []).map((ev: any) => (
+                      {(data?.evaluations ?? []).map((ev) => (
                         <div
                           key={ev.id}
                           className="rounded-2xl border border-border bg-surface-elevated/35 p-4 space-y-2"

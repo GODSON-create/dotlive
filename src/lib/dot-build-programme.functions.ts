@@ -14,7 +14,9 @@ import {
   RESOURCE_CATALOG_META,
   RESOURCE_TYPES,
   adminEntitlementSchema,
+  canEditApplicationStatus,
   canManageDotBuildProgramme,
+  canMutatePaymentIntent,
   canReviewDotBuildSubmissions,
   computeApplicationFeeRequirement,
   computeBuilderVentureMatchScore,
@@ -30,10 +32,61 @@ import {
   upsertDeliverableSchema,
   upsertInvestmentRecordSchema,
   validateEntitlementTransition,
+  type AvailableBuilderMatchItem,
   type ConsentValue,
+  type DotBuildApplicationRow,
+  type DotBuildAuditLogRow,
+  type DotBuildBuilderProfileRow,
+  type DotBuildDeliverableRow,
+  type DotBuildEntitlementRow,
+  type DotBuildEvaluationSummaryRow,
+  type DotBuildInvestmentRecordRow,
+  type DotBuildPaymentRow,
   type DotBuildResourceType,
+  type DotBuildTeamMatchRow,
+  type DotBuildVentureSummaryRow,
+  type DotBuildWaitlistRow,
   type EntitlementStatus,
+  type OpenVentureMatchItem,
 } from "./dot-build-programme";
+
+interface PostgrestErrorLike {
+  code?: string;
+  message?: string;
+}
+
+interface QueryResult<T> {
+  data: T | null;
+  error: PostgrestErrorLike | null;
+}
+
+/**
+ * Strongly-typed minimal PostgREST builder interface for tables staged in migrations 0012–0013
+ * that are not yet reflected in auto-generated `src/integrations/supabase/types.ts`.
+ */
+interface DynamicQueryBuilder<T = unknown> extends PromiseLike<QueryResult<T>> {
+  select: (columns?: string) => DynamicQueryBuilder<T>;
+  insert: (values: unknown) => DynamicQueryBuilder<T>;
+  update: (values: Record<string, unknown>) => DynamicQueryBuilder<T>;
+  upsert: (values: unknown, opts?: { onConflict?: string }) => DynamicQueryBuilder<T>;
+  eq: (column: string, value: unknown) => DynamicQueryBuilder<T>;
+  neq: (column: string, value: unknown) => DynamicQueryBuilder<T>;
+  in: (column: string, values: readonly unknown[]) => DynamicQueryBuilder<T>;
+  is: (column: string, value: null | boolean) => DynamicQueryBuilder<T>;
+  or: (filter: string) => DynamicQueryBuilder<T>;
+  order: (column: string, opts?: { ascending?: boolean }) => DynamicQueryBuilder<T>;
+  limit: (count: number) => DynamicQueryBuilder<T>;
+  single: () => Promise<QueryResult<T>>;
+  maybeSingle: () => Promise<QueryResult<T>>;
+}
+
+interface DynamicSupabaseClient {
+  from: <T = unknown>(table: string) => DynamicQueryBuilder<T>;
+}
+
+function asDynamicDb(client: unknown): DynamicSupabaseClient {
+  return client as DynamicSupabaseClient;
+}
 
 function unwrapPayload(data: unknown): unknown {
   return data && typeof data === "object" && "data" in data
@@ -41,9 +94,7 @@ function unwrapPayload(data: unknown): unknown {
     : data;
 }
 
-function isMissingSchemaError(
-  err: { code?: string; message?: string } | null | undefined,
-): boolean {
+function isMissingSchemaError(err: PostgrestErrorLike | null | undefined): boolean {
   if (!err) return false;
   return (
     err.code === "42P01" ||
@@ -55,21 +106,24 @@ function isMissingSchemaError(
   );
 }
 
-async function getCallerRoles(supabaseAdmin: any, userId: string): Promise<string[]> {
-  const { data } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId);
-  return ((data ?? []) as { role: string }[]).map((r) => r.role);
+async function getCallerRoles(db: DynamicSupabaseClient, userId: string): Promise<string[]> {
+  const { data } = await db
+    .from<Array<{ role: string }>>("user_roles")
+    .select("role")
+    .eq("user_id", userId);
+  return (data ?? []).map((r) => r.role);
 }
 
-async function assertAdmin(supabaseAdmin: any, userId: string): Promise<string[]> {
-  const roles = await getCallerRoles(supabaseAdmin, userId);
+async function assertAdmin(db: DynamicSupabaseClient, userId: string): Promise<string[]> {
+  const roles = await getCallerRoles(db, userId);
   if (!canManageDotBuildProgramme(roles)) {
     throw new Error("Forbidden: DOT BUILD administrative role required.");
   }
   return roles;
 }
 
-async function assertReviewer(supabaseAdmin: any, userId: string): Promise<string[]> {
-  const roles = await getCallerRoles(supabaseAdmin, userId);
+async function assertReviewer(db: DynamicSupabaseClient, userId: string): Promise<string[]> {
+  const roles = await getCallerRoles(db, userId);
   if (!canReviewDotBuildSubmissions(roles)) {
     throw new Error("Forbidden: DOT BUILD reviewer or admin role required.");
   }
@@ -77,7 +131,7 @@ async function assertReviewer(supabaseAdmin: any, userId: string): Promise<strin
 }
 
 async function writeAuditLog(
-  supabaseAdmin: any,
+  db: DynamicSupabaseClient,
   entry: {
     actorUserId: string;
     action: string;
@@ -89,7 +143,7 @@ async function writeAuditLog(
   },
 ) {
   try {
-    await supabaseAdmin.from("dot_build_audit_log").insert({
+    await db.from("dot_build_audit_log").insert({
       cohort: DOT_BUILD_COHORT,
       actor_user_id: entry.actorUserId,
       action: entry.action,
@@ -112,20 +166,19 @@ export const getMyDotBuildWorkspaceFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     const { userId } = context;
     const callerEmail = ((context.claims as { email?: string })?.email ?? "").trim().toLowerCase();
 
-    // Load canonical DOT ventures owned or joined by caller (zero duplication!)
     const [ownedVenturesRes, waitlistByUserRes, packageRowsRes, flagRes] = await Promise.all([
       db
-        .from("ventures")
+        .from<DotBuildVentureSummaryRow[]>("ventures")
         .select("id, slug, name, sector, country, stage, lifecycle_status")
         .eq("owner_id", userId)
         .order("updated_at", { ascending: false })
         .limit(20),
       db
-        .from("dot_build_waitlist")
+        .from<DotBuildWaitlistRow>("dot_build_waitlist")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .or(
@@ -137,12 +190,12 @@ export const getMyDotBuildWorkspaceFn = createServerFn({ method: "GET" })
         .limit(1)
         .maybeSingle(),
       db
-        .from("dot_build_package_config")
+        .from<Parameters<typeof mergePackageConfigRows>[0]>("dot_build_package_config")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .order("sort_order", { ascending: true }),
       db
-        .from("platform_feature_flags")
+        .from<{ key: string; enabled: boolean }>("platform_feature_flags")
         .select("key, enabled")
         .eq("key", "griot_enabled")
         .maybeSingle(),
@@ -159,31 +212,31 @@ export const getMyDotBuildWorkspaceFn = createServerFn({ method: "GET" })
     const [builderProfileRes, applicationsRes, matchesRes, deliverablesRes, entitlementsRes] =
       await Promise.all([
         db
-          .from("dot_build_builder_profiles")
+          .from<DotBuildBuilderProfileRow>("dot_build_builder_profiles")
           .select("*")
           .eq("cohort", DOT_BUILD_COHORT)
           .eq("user_id", userId)
           .maybeSingle(),
         db
-          .from("dot_build_applications")
+          .from<DotBuildApplicationRow[]>("dot_build_applications")
           .select("*")
           .eq("cohort", DOT_BUILD_COHORT)
           .eq("applicant_user_id", userId)
           .order("created_at", { ascending: false }),
         db
-          .from("dot_build_team_match_requests")
+          .from<DotBuildTeamMatchRow[]>("dot_build_team_match_requests")
           .select("*")
           .eq("cohort", DOT_BUILD_COHORT)
           .or(`builder_user_id.eq.${userId},team_lead_user_id.eq.${userId}`)
           .order("updated_at", { ascending: false }),
         db
-          .from("dot_build_cohort_deliverables")
+          .from<DotBuildDeliverableRow[]>("dot_build_cohort_deliverables")
           .select("*")
           .eq("cohort", DOT_BUILD_COHORT)
           .eq("builder_user_id", userId)
           .order("created_at", { ascending: false }),
         db
-          .from("dot_build_resource_entitlements")
+          .from<DotBuildEntitlementRow[]>("dot_build_resource_entitlements")
           .select("*")
           .eq("cohort", DOT_BUILD_COHORT)
           .eq("builder_user_id", userId)
@@ -191,29 +244,32 @@ export const getMyDotBuildWorkspaceFn = createServerFn({ method: "GET" })
       ]);
 
     const schemaReady = !isMissingSchemaError(builderProfileRes.error);
-    const applications = !applicationsRes.error ? (applicationsRes.data ?? []) : [];
+    const applications: DotBuildApplicationRow[] = !applicationsRes.error
+      ? (applicationsRes.data ?? [])
+      : [];
     const primaryAppId = applications[0]?.id ?? null;
 
-    let payment: any = null;
-    let evaluations: any[] = [];
-    let investmentRecord: any = null;
+    let payment: DotBuildPaymentRow | null = null;
+    let evaluations: DotBuildEvaluationSummaryRow[] = [];
+    let investmentRecord: DotBuildInvestmentRecordRow | null = null;
 
     if (schemaReady && primaryAppId) {
       const [payRes, evalRes, invRes] = await Promise.all([
         db
-          .from("dot_build_application_payments")
+          .from<DotBuildPaymentRow>("dot_build_application_payments")
           .select("*")
           .eq("application_id", primaryAppId)
           .maybeSingle(),
+        // Strictly projects sanitized summary fields only — `private_notes` is never returned here.
         db
-          .from("dot_build_evaluations")
+          .from<DotBuildEvaluationSummaryRow[]>("dot_build_evaluations")
           .select(
             "id, evaluation_stage, problem_significance_score, operational_impact_score, ai_depth_score, execution_capability_score, evidence_quality_score, commercial_viability_score, overall_score, recommendation, feedback_summary, created_at",
           )
           .eq("application_id", primaryAppId)
           .order("created_at", { ascending: false }),
         db
-          .from("dot_build_investment_records")
+          .from<DotBuildInvestmentRecordRow>("dot_build_investment_records")
           .select("*")
           .eq("application_id", primaryAppId)
           .maybeSingle(),
@@ -251,7 +307,7 @@ export const upsertMyDotBuildProfileFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => upsertBuilderProfileSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     const { userId } = context;
 
     const payload = {
@@ -273,18 +329,18 @@ export const upsertMyDotBuildProfileFn = createServerFn({ method: "POST" })
     };
 
     const { data: saved, error } = await db
-      .from("dot_build_builder_profiles")
+      .from<DotBuildBuilderProfileRow>("dot_build_builder_profiles")
       .upsert(payload, { onConflict: "cohort,user_id" })
       .select("*")
       .single();
 
-    if (error) {
+    if (error || !saved) {
       if (isMissingSchemaError(error)) {
         throw new Error(
           "DOT BUILD 2027 operating database tables (migration 0013) are not yet applied to this environment.",
         );
       }
-      throw new Error(error.message);
+      throw new Error(error?.message ?? "Could not save builder profile.");
     }
 
     return { ok: true as const, profile: saved };
@@ -295,13 +351,12 @@ export const upsertMyDotBuildApplicationFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => upsertApplicationSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     const { userId } = context;
 
-    // If linking an existing DOT venture, verify ownership/membership
     if (data.ventureId) {
       const { data: venture } = await db
-        .from("ventures")
+        .from<{ id: string; owner_id: string }>("ventures")
         .select("id, owner_id")
         .eq("id", data.ventureId)
         .maybeSingle();
@@ -310,7 +365,7 @@ export const upsertMyDotBuildApplicationFn = createServerFn({ method: "POST" })
       }
       if (venture.owner_id !== userId) {
         const { data: member } = await db
-          .from("venture_members")
+          .from<{ id: string }>("venture_members")
           .select("id")
           .eq("venture_id", data.ventureId)
           .eq("user_id", userId)
@@ -322,6 +377,24 @@ export const upsertMyDotBuildApplicationFn = createServerFn({ method: "POST" })
       }
     }
 
+    // Check for existing active application to prevent duplicates and enforce review-lock immutability
+    const { data: activeExisting, error: existingErr } = await db
+      .from<DotBuildApplicationRow>("dot_build_applications")
+      .select("*")
+      .eq("cohort", DOT_BUILD_COHORT)
+      .eq("applicant_user_id", userId)
+      .neq("status", "withdrawn")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (existingErr && isMissingSchemaError(existingErr)) {
+      throw new Error(
+        "DOT BUILD 2027 operating database tables (migration 0013) are not yet applied to this environment.",
+      );
+    }
+
+    const targetApplicationId = data.applicationId ?? activeExisting?.id;
     const feeRule = computeApplicationFeeRequirement(data.entryRoute, data.country);
     const nextStatus = data.submitNow
       ? feeRule.feeRequired
@@ -351,31 +424,48 @@ export const upsertMyDotBuildApplicationFn = createServerFn({ method: "POST" })
       updated_at: new Date().toISOString(),
     };
 
-    let saved: any;
-    if (data.applicationId) {
+    let saved: DotBuildApplicationRow;
+    if (targetApplicationId) {
       const { data: existing, error: fetchErr } = await db
-        .from("dot_build_applications")
-        .select("id, applicant_user_id, status")
-        .eq("id", data.applicationId)
+        .from<DotBuildApplicationRow>("dot_build_applications")
+        .select("*")
+        .eq("id", targetApplicationId)
         .maybeSingle();
-      if (fetchErr) throw new Error(fetchErr.message);
+      if (fetchErr) throw new Error(fetchErr.message ?? "Could not load application.");
       if (!existing || existing.applicant_user_id !== userId) {
         throw new Error("Application not found or not owned by caller.");
       }
-      if (["admitted", "rejected", "withdrawn"].includes(existing.status)) {
-        throw new Error("Finalised applications cannot be edited.");
+      if (!canEditApplicationStatus(existing.status)) {
+        throw new Error(
+          `Application is locked while in '${existing.status}' status and cannot be modified.`,
+        );
       }
+
+      // If a verified payment already exists, block downgrading entry route / status
+      const { data: existingPay } = await db
+        .from<DotBuildPaymentRow>("dot_build_application_payments")
+        .select("status")
+        .eq("application_id", existing.id)
+        .maybeSingle();
+      if (
+        existingPay &&
+        !canMutatePaymentIntent(existingPay.status) &&
+        data.entryRoute !== existing.entry_route
+      ) {
+        throw new Error("Cannot change entry route after application fee has been verified.");
+      }
+
       const { data: updated, error: updErr } = await db
-        .from("dot_build_applications")
+        .from<DotBuildApplicationRow>("dot_build_applications")
         .update(recordFields)
-        .eq("id", data.applicationId)
+        .eq("id", targetApplicationId)
         .select("*")
         .single();
-      if (updErr) throw new Error(updErr.message);
+      if (updErr || !updated) throw new Error(updErr?.message ?? "Failed to update application.");
       saved = updated;
     } else {
       const { data: inserted, error: insErr } = await db
-        .from("dot_build_applications")
+        .from<DotBuildApplicationRow>("dot_build_applications")
         .insert({
           cohort: DOT_BUILD_COHORT,
           application_code: generateApplicationCode(),
@@ -384,18 +474,12 @@ export const upsertMyDotBuildApplicationFn = createServerFn({ method: "POST" })
         })
         .select("*")
         .single();
-      if (insErr) {
-        if (isMissingSchemaError(insErr)) {
-          throw new Error(
-            "DOT BUILD 2027 operating database tables (migration 0013) are not yet applied to this environment.",
-          );
-        }
-        throw new Error(insErr.message);
+      if (insErr || !inserted) {
+        throw new Error(insErr?.message ?? "Failed to create application.");
       }
       saved = inserted;
     }
 
-    // Keep builder profile status aligned
     await db.from("dot_build_builder_profiles").upsert(
       {
         cohort: DOT_BUILD_COHORT,
@@ -421,22 +505,34 @@ export const recordApplicationPaymentIntentFn = createServerFn({ method: "POST" 
   .inputValidator((data: unknown) => recordApplicationPaymentSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     const { userId } = context;
 
     const { data: app, error: appErr } = await db
-      .from("dot_build_applications")
+      .from<DotBuildApplicationRow>("dot_build_applications")
       .select("id, applicant_user_id, entry_route, venture_id, fee_required")
       .eq("id", data.applicationId)
       .maybeSingle();
 
-    if (appErr) throw new Error(appErr.message);
+    if (appErr) throw new Error(appErr.message ?? "Could not load application.");
     if (!app || app.applicant_user_id !== userId) {
       throw new Error("Application not found.");
     }
     if (!app.fee_required || app.entry_route === "individual_builder") {
       throw new Error(
         "Individual builders joining the contributor-matching pool are not charged the per-venture application fee.",
+      );
+    }
+
+    // Security guard: never allow overwriting a verified paid, waived, or refunded payment record
+    const { data: existingPayment } = await db
+      .from<DotBuildPaymentRow>("dot_build_application_payments")
+      .select("id, status")
+      .eq("application_id", app.id)
+      .maybeSingle();
+    if (existingPayment && !canMutatePaymentIntent(existingPayment.status)) {
+      throw new Error(
+        `Application payment is already finalized as '${existingPayment.status}' and cannot be overwritten.`,
       );
     }
 
@@ -450,7 +546,7 @@ export const recordApplicationPaymentIntentFn = createServerFn({ method: "POST" 
         : `$${DOT_BUILD_VENTURE_APPLICATION_FEE_USD} USD`;
 
     const { data: saved, error: payErr } = await db
-      .from("dot_build_application_payments")
+      .from<DotBuildPaymentRow>("dot_build_application_payments")
       .upsert(
         {
           cohort: DOT_BUILD_COHORT,
@@ -471,7 +567,7 @@ export const recordApplicationPaymentIntentFn = createServerFn({ method: "POST" 
       .select("*")
       .single();
 
-    if (payErr) throw new Error(payErr.message);
+    if (payErr || !saved) throw new Error(payErr?.message ?? "Could not save payment reference.");
 
     return { ok: true as const, payment: saved };
   });
@@ -484,23 +580,27 @@ export const listDotBuildMatchingFeedFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     const { userId } = context;
 
     const { data: myProfile, error: profErr } = await db
-      .from("dot_build_builder_profiles")
+      .from<DotBuildBuilderProfileRow>("dot_build_builder_profiles")
       .select("*")
       .eq("cohort", DOT_BUILD_COHORT)
       .eq("user_id", userId)
       .maybeSingle();
 
     if (profErr && isMissingSchemaError(profErr)) {
-      return { schemaReady: false, openVentures: [], availableBuilders: [] };
+      return {
+        schemaReady: false,
+        openVentures: [] as OpenVentureMatchItem[],
+        availableBuilders: [] as AvailableBuilderMatchItem[],
+      };
     }
 
     const [venturesRes, buildersRes] = await Promise.all([
       db
-        .from("dot_build_applications")
+        .from<DotBuildApplicationRow[]>("dot_build_applications")
         .select(
           "id, application_code, applicant_user_id, venture_id, venture_name, industry, country, technical_status, open_roles_needed, problem_statement, status",
         )
@@ -512,7 +612,7 @@ export const listDotBuildMatchingFeedFn = createServerFn({ method: "GET" })
         .order("updated_at", { ascending: false })
         .limit(40),
       db
-        .from("dot_build_builder_profiles")
+        .from<DotBuildBuilderProfileRow[]>("dot_build_builder_profiles")
         .select(
           "id, user_id, primary_role, skills, target_industries, experience_level, availability_hours_per_week, bio_summary, admission_status",
         )
@@ -525,15 +625,17 @@ export const listDotBuildMatchingFeedFn = createServerFn({ method: "GET" })
         .limit(40),
     ]);
 
-    const builderSkills: string[] = myProfile?.skills ?? [];
-    const builderIndustries: string[] = myProfile?.target_industries ?? [];
-    const builderHours: number = myProfile?.availability_hours_per_week ?? 20;
+    const builderSkills = myProfile?.skills ?? [];
+    const builderIndustries = myProfile?.target_industries ?? [];
+    const builderHours = myProfile?.availability_hours_per_week ?? 20;
 
-    // Fetch display names only (never private contact email/phone)
+    const ventureRows = venturesRes.data ?? [];
+    const builderRows = buildersRes.data ?? [];
+
     const userIds = Array.from(
       new Set([
-        ...((venturesRes.data ?? []) as any[]).map((v) => v.applicant_user_id),
-        ...((buildersRes.data ?? []) as any[]).map((b) => b.user_id),
+        ...ventureRows.map((v) => v.applicant_user_id),
+        ...builderRows.map((b) => b.user_id),
       ]),
     );
     const nameMap = new Map<
@@ -542,15 +644,17 @@ export const listDotBuildMatchingFeedFn = createServerFn({ method: "GET" })
     >();
     if (userIds.length > 0) {
       const { data: profiles } = await db
-        .from("profiles")
+        .from<
+          Array<{ id: string; name: string | null; dot_id: string | null; location: string | null }>
+        >("profiles")
         .select("id, name, dot_id, location")
         .in("id", userIds);
-      for (const p of (profiles ?? []) as any[]) {
+      for (const p of profiles ?? []) {
         nameMap.set(p.id, { name: p.name, dot_id: p.dot_id, location: p.location });
       }
     }
 
-    const openVentures = ((venturesRes.data ?? []) as any[])
+    const openVentures: OpenVentureMatchItem[] = ventureRows
       .map((v) => {
         const match = computeBuilderVentureMatchScore({
           builderSkills,
@@ -561,7 +665,17 @@ export const listDotBuildMatchingFeedFn = createServerFn({ method: "GET" })
         });
         const lead = nameMap.get(v.applicant_user_id);
         return {
-          ...v,
+          id: v.id,
+          application_code: v.application_code,
+          applicant_user_id: v.applicant_user_id,
+          venture_id: v.venture_id,
+          venture_name: v.venture_name,
+          industry: v.industry,
+          country: v.country,
+          technical_status: v.technical_status,
+          open_roles_needed: v.open_roles_needed ?? [],
+          problem_statement: v.problem_statement,
+          status: v.status,
           lead_name: lead?.name ?? "DOT Founder",
           lead_dot_id: lead?.dot_id ?? null,
           match_score: match.score,
@@ -571,10 +685,18 @@ export const listDotBuildMatchingFeedFn = createServerFn({ method: "GET" })
       })
       .sort((a, b) => b.match_score - a.match_score);
 
-    const availableBuilders = ((buildersRes.data ?? []) as any[]).map((b) => {
+    const availableBuilders: AvailableBuilderMatchItem[] = builderRows.map((b) => {
       const p = nameMap.get(b.user_id);
       return {
-        ...b,
+        id: b.id,
+        user_id: b.user_id,
+        primary_role: b.primary_role,
+        skills: b.skills ?? [],
+        target_industries: b.target_industries ?? [],
+        experience_level: b.experience_level,
+        availability_hours_per_week: b.availability_hours_per_week,
+        bio_summary: b.bio_summary,
+        admission_status: b.admission_status,
         display_name: p?.name ?? "DOT Builder",
         dot_id: p?.dot_id ?? null,
         location: p?.location ?? null,
@@ -589,12 +711,14 @@ export const proposeTeamMatchFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => proposeTeamMatchSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     const { userId } = context;
 
     const { data: app, error: appErr } = await db
-      .from("dot_build_applications")
-      .select("id, applicant_user_id, venture_id, industry, open_roles_needed")
+      .from<DotBuildApplicationRow>("dot_build_applications")
+      .select(
+        "id, applicant_user_id, venture_id, entry_route, seeking_builders, status, industry, open_roles_needed",
+      )
       .eq("id", data.applicationId)
       .maybeSingle();
 
@@ -604,6 +728,36 @@ export const proposeTeamMatchFn = createServerFn({ method: "POST" })
     const isLeadInitiating = userId === app.applicant_user_id;
     if (!isBuilderInitiating && !isLeadInitiating) {
       throw new Error("Only the individual builder or venture team lead can initiate a match.");
+    }
+
+    // Security guard: verify target venture is open to matching when a builder initiates
+    if (isBuilderInitiating) {
+      const eligibleStatuses = [
+        "submitted",
+        "fee_pending",
+        "under_review",
+        "shortlisted",
+        "admitted",
+      ];
+      if (
+        app.entry_route !== "existing_venture" ||
+        !app.seeking_builders ||
+        !eligibleStatuses.includes(app.status)
+      ) {
+        throw new Error("This venture application is not currently open for builder matching.");
+      }
+    }
+
+    const { data: builderProfile } = await db
+      .from<DotBuildBuilderProfileRow>("dot_build_builder_profiles")
+      .select("skills, target_industries, availability_hours_per_week, matching_opt_in")
+      .eq("cohort", DOT_BUILD_COHORT)
+      .eq("user_id", data.builderUserId)
+      .maybeSingle();
+
+    // Security guard: venture leads can only invite builders who explicitly opted into matching
+    if (isLeadInitiating && (!builderProfile || !builderProfile.matching_opt_in)) {
+      throw new Error("This builder has not opted into DOT BUILD 2027 team matching.");
     }
 
     const transition = resolveMatchConsentTransition({
@@ -617,12 +771,20 @@ export const proposeTeamMatchFn = createServerFn({ method: "POST" })
     });
     if (!transition.ok) throw new Error(transition.error);
 
-    const { data: builderProfile } = await db
-      .from("dot_build_builder_profiles")
-      .select("skills, target_industries, availability_hours_per_week")
+    // Guard against duplicate active match requests for the same pair
+    const { data: duplicateMatch } = await db
+      .from<DotBuildTeamMatchRow>("dot_build_team_match_requests")
+      .select("id, status")
       .eq("cohort", DOT_BUILD_COHORT)
-      .eq("user_id", data.builderUserId)
+      .eq("application_id", app.id)
+      .eq("builder_user_id", data.builderUserId)
+      .in("status", ["pending", "builder_accepted", "lead_accepted", "matched"])
       .maybeSingle();
+    if (duplicateMatch) {
+      throw new Error(
+        `An active team match request already exists for this pair (${duplicateMatch.status}).`,
+      );
+    }
 
     const matchScore = computeBuilderVentureMatchScore({
       builderSkills: builderProfile?.skills ?? [],
@@ -634,7 +796,7 @@ export const proposeTeamMatchFn = createServerFn({ method: "POST" })
 
     const now = new Date().toISOString();
     const { data: inserted, error: insErr } = await db
-      .from("dot_build_team_match_requests")
+      .from<DotBuildTeamMatchRow>("dot_build_team_match_requests")
       .insert({
         cohort: DOT_BUILD_COHORT,
         application_id: app.id,
@@ -656,7 +818,7 @@ export const proposeTeamMatchFn = createServerFn({ method: "POST" })
       .select("*")
       .single();
 
-    if (insErr) throw new Error(insErr.message);
+    if (insErr || !inserted) throw new Error(insErr?.message ?? "Could not create match request.");
 
     await writeAuditLog(db, {
       actorUserId: userId,
@@ -674,11 +836,11 @@ export const respondToTeamMatchFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => respondTeamMatchSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     const { userId } = context;
 
     const { data: existing, error: fetchErr } = await db
-      .from("dot_build_team_match_requests")
+      .from<DotBuildTeamMatchRow>("dot_build_team_match_requests")
       .select("*")
       .eq("id", data.matchId)
       .maybeSingle();
@@ -709,7 +871,7 @@ export const respondToTeamMatchFn = createServerFn({ method: "POST" })
 
     const now = new Date().toISOString();
     const { data: updated, error: updErr } = await db
-      .from("dot_build_team_match_requests")
+      .from<DotBuildTeamMatchRow>("dot_build_team_match_requests")
       .update({
         builder_consent: transition.builderConsent,
         builder_consented_at: actor === "builder" ? now : existing.builder_consented_at,
@@ -724,9 +886,8 @@ export const respondToTeamMatchFn = createServerFn({ method: "POST" })
       .select("*")
       .single();
 
-    if (updErr) throw new Error(updErr.message);
+    if (updErr || !updated) throw new Error(updErr?.message ?? "Could not update match request.");
 
-    // If mutually matched and venture exists, link builder's programme profile (never confers founder/equity automatically!)
     if (transition.status === "matched" && existing.venture_id) {
       await db
         .from("dot_build_builder_profiles")
@@ -760,7 +921,7 @@ export const upsertCohortDeliverableFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => upsertDeliverableSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     const { userId } = context;
     const now = new Date().toISOString();
 
@@ -779,7 +940,7 @@ export const upsertCohortDeliverableFn = createServerFn({ method: "POST" })
 
     if (data.id) {
       const { data: existing } = await db
-        .from("dot_build_cohort_deliverables")
+        .from<{ id: string; builder_user_id: string }>("dot_build_cohort_deliverables")
         .select("id, builder_user_id")
         .eq("id", data.id)
         .maybeSingle();
@@ -787,17 +948,17 @@ export const upsertCohortDeliverableFn = createServerFn({ method: "POST" })
         throw new Error("Deliverable not found or not owned by caller.");
       }
       const { data: updated, error } = await db
-        .from("dot_build_cohort_deliverables")
+        .from<DotBuildDeliverableRow>("dot_build_cohort_deliverables")
         .update(payload)
         .eq("id", data.id)
         .select("*")
         .single();
-      if (error) throw new Error(error.message);
+      if (error || !updated) throw new Error(error?.message ?? "Could not update deliverable.");
       return { ok: true as const, deliverable: updated };
     }
 
     const { data: inserted, error } = await db
-      .from("dot_build_cohort_deliverables")
+      .from<DotBuildDeliverableRow>("dot_build_cohort_deliverables")
       .insert({
         cohort: DOT_BUILD_COHORT,
         builder_user_id: userId,
@@ -805,13 +966,13 @@ export const upsertCohortDeliverableFn = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
-    if (error) {
+    if (error || !inserted) {
       if (isMissingSchemaError(error)) {
         throw new Error(
           "DOT BUILD 2027 operating database tables (migration 0013) are not yet applied to this environment.",
         );
       }
-      throw new Error(error.message);
+      throw new Error(error?.message ?? "Could not create deliverable.");
     }
     return { ok: true as const, deliverable: inserted };
   });
@@ -824,7 +985,7 @@ export const getAdminDotBuildOverviewFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     await assertAdmin(db, context.userId);
 
     const [
@@ -838,65 +999,74 @@ export const getAdminDotBuildOverviewFn = createServerFn({ method: "GET" })
       evalsRes,
       investmentsRes,
       packageRes,
+      auditRes,
     ] = await Promise.all([
       db
-        .from("dot_build_waitlist")
+        .from<DotBuildWaitlistRow[]>("dot_build_waitlist")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .order("created_at", { ascending: false })
         .limit(500),
       db
-        .from("dot_build_builder_profiles")
+        .from<DotBuildBuilderProfileRow[]>("dot_build_builder_profiles")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .order("updated_at", { ascending: false })
         .limit(500),
       db
-        .from("dot_build_applications")
+        .from<DotBuildApplicationRow[]>("dot_build_applications")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .order("created_at", { ascending: false })
         .limit(500),
       db
-        .from("dot_build_application_payments")
+        .from<DotBuildPaymentRow[]>("dot_build_application_payments")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .order("updated_at", { ascending: false })
         .limit(500),
       db
-        .from("dot_build_team_match_requests")
+        .from<DotBuildTeamMatchRow[]>("dot_build_team_match_requests")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .order("updated_at", { ascending: false })
         .limit(500),
       db
-        .from("dot_build_cohort_deliverables")
+        .from<Array<{ id: string; sprint_phase: string; status: string; builder_user_id: string }>>(
+          "dot_build_cohort_deliverables",
+        )
         .select("id, sprint_phase, status, builder_user_id")
         .eq("cohort", DOT_BUILD_COHORT)
         .limit(1000),
       db
-        .from("dot_build_resource_entitlements")
+        .from<DotBuildEntitlementRow[]>("dot_build_resource_entitlements")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .order("updated_at", { ascending: false })
         .limit(1000),
       db
-        .from("dot_build_evaluations")
+        .from<DotBuildEvaluationSummaryRow[]>("dot_build_evaluations")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .order("created_at", { ascending: false })
         .limit(500),
       db
-        .from("dot_build_investment_records")
+        .from<DotBuildInvestmentRecordRow[]>("dot_build_investment_records")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .order("updated_at", { ascending: false })
         .limit(500),
       db
-        .from("dot_build_package_config")
+        .from<Parameters<typeof mergePackageConfigRows>[0]>("dot_build_package_config")
         .select("*")
         .eq("cohort", DOT_BUILD_COHORT)
         .order("sort_order", { ascending: true }),
+      db
+        .from<DotBuildAuditLogRow[]>("dot_build_audit_log")
+        .select("id, actor_user_id, action, entity_type, entity_id, reason, created_at")
+        .eq("cohort", DOT_BUILD_COHORT)
+        .order("created_at", { ascending: false })
+        .limit(100),
     ]);
 
     const schemaReady = !isMissingSchemaError(appsRes.error);
@@ -909,6 +1079,7 @@ export const getAdminDotBuildOverviewFn = createServerFn({ method: "GET" })
     const entitlements = !entitlementsRes.error ? (entitlementsRes.data ?? []) : [];
     const evaluations = !evalsRes.error ? (evalsRes.data ?? []) : [];
     const investments = !investmentsRes.error ? (investmentsRes.data ?? []) : [];
+    const auditLog = !auditRes.error ? (auditRes.data ?? []) : [];
     const packageComponents =
       !packageRes.error && Array.isArray(packageRes.data) && packageRes.data.length > 0
         ? mergePackageConfigRows(packageRes.data)
@@ -917,9 +1088,8 @@ export const getAdminDotBuildOverviewFn = createServerFn({ method: "GET" })
             deliverables: [...c.deliverables],
           }));
 
-    // Real industry distribution (zero fabricated numbers)
     const industryMap = new Map<string, number>();
-    for (const w of waitlist as any[]) {
+    for (const w of waitlist) {
       const key = w.industry || "Unspecified";
       industryMap.set(key, (industryMap.get(key) ?? 0) + 1);
     }
@@ -927,35 +1097,29 @@ export const getAdminDotBuildOverviewFn = createServerFn({ method: "GET" })
       .map(([industry, count]) => ({ industry, count }))
       .sort((a, b) => b.count - a.count);
 
-    const griotEntitlements = (entitlements as any[]).filter(
-      (e) => e.resource_type === "griot_ai_premium",
-    );
-    const googleAiProEntitlements = (entitlements as any[]).filter(
-      (e) => e.resource_type === "google_ai_pro",
-    );
+    const griotEntitlements = entitlements.filter((e) => e.resource_type === "griot_ai_premium");
+    const googleAiProEntitlements = entitlements.filter((e) => e.resource_type === "google_ai_pro");
 
     return {
       schemaReady,
       metrics: {
         totalWaitlist: waitlist.length,
-        waitlistExistingVenture: (waitlist as any[]).filter(
+        waitlistExistingVenture: waitlist.filter(
           (w) => (w.entry_route ?? "existing_venture") === "existing_venture",
         ).length,
-        waitlistIndividualBuilders: (waitlist as any[]).filter(
-          (w) => w.entry_route === "individual_builder",
-        ).length,
+        waitlistIndividualBuilders: waitlist.filter((w) => w.entry_route === "individual_builder")
+          .length,
         applicationsReceived: applications.length,
-        applicationsUnderReview: (applications as any[]).filter((a) =>
+        applicationsUnderReview: applications.filter((a) =>
           ["submitted", "fee_pending", "under_review", "shortlisted"].includes(a.status),
         ).length,
-        approvedApplicants: (applications as any[]).filter((a) => a.status === "admitted").length,
-        admittedBuilders: (builders as any[]).filter((b) => b.admission_status === "admitted")
-          .length,
-        teamMatchesCompleted: (matches as any[]).filter((m) => m.status === "matched").length,
-        teamMatchesPending: (matches as any[]).filter((m) =>
+        approvedApplicants: applications.filter((a) => a.status === "admitted").length,
+        admittedBuilders: builders.filter((b) => b.admission_status === "admitted").length,
+        teamMatchesCompleted: matches.filter((m) => m.status === "matched").length,
+        teamMatchesPending: matches.filter((m) =>
           ["pending", "builder_accepted", "lead_accepted"].includes(m.status),
         ).length,
-        deliverablesSubmitted: (deliverables as any[]).filter((d) =>
+        deliverablesSubmitted: deliverables.filter((d) =>
           ["submitted", "reviewed", "approved"].includes(d.status),
         ).length,
         entitlementsTotal: entitlements.length,
@@ -967,14 +1131,11 @@ export const getAdminDotBuildOverviewFn = createServerFn({ method: "GET" })
           ["activated", "delivered"].includes(e.status),
         ).length,
         googleAiProTotal: googleAiProEntitlements.length,
-        paymentsPaid: (payments as any[]).filter((p) => p.status === "paid").length,
-        paymentsPending: (payments as any[]).filter((p) => ["unpaid", "pending"].includes(p.status))
-          .length,
+        paymentsPaid: payments.filter((p) => p.status === "paid").length,
+        paymentsPending: payments.filter((p) => ["unpaid", "pending"].includes(p.status)).length,
         evaluationsCount: evaluations.length,
         investmentPipelineCount: investments.length,
-        investmentApprovedCount: (investments as any[]).filter(
-          (i) => i.decision_status === "approved",
-        ).length,
+        investmentApprovedCount: investments.filter((i) => i.decision_status === "approved").length,
       },
       industryDistribution,
       waitlist,
@@ -985,6 +1146,7 @@ export const getAdminDotBuildOverviewFn = createServerFn({ method: "GET" })
       entitlements,
       evaluations,
       investments,
+      auditLog,
       packageComponents,
       packageSummary: computePackageValuationSummary(packageComponents),
     };
@@ -995,11 +1157,11 @@ export const updateDotBuildPackageConfigFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => updatePackageComponentSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     await assertAdmin(db, context.userId);
 
     const { data: before } = await db
-      .from("dot_build_package_config")
+      .from<Record<string, unknown>>("dot_build_package_config")
       .select("*")
       .eq("cohort", DOT_BUILD_COHORT)
       .eq("component_key", data.key)
@@ -1008,7 +1170,7 @@ export const updateDotBuildPackageConfigFn = createServerFn({ method: "POST" })
     const baseComponent = DEFAULT_DOT_BUILD_PACKAGE_COMPONENTS.find((c) => c.key === data.key)!;
 
     const { data: updated, error } = await db
-      .from("dot_build_package_config")
+      .from<{ id: string }>("dot_build_package_config")
       .upsert(
         {
           cohort: DOT_BUILD_COHORT,
@@ -1031,7 +1193,7 @@ export const updateDotBuildPackageConfigFn = createServerFn({ method: "POST" })
       .select("*")
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error || !updated) throw new Error(error?.message ?? "Could not update package config.");
 
     await writeAuditLog(db, {
       actorUserId: context.userId,
@@ -1057,23 +1219,23 @@ export const updateDotBuildWaitlistStatusFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => updateWaitlistStatusInput.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     await assertAdmin(db, context.userId);
 
     const { data: before } = await db
-      .from("dot_build_waitlist")
+      .from<{ id: string; status: string; user_id: string | null }>("dot_build_waitlist")
       .select("id, status, user_id")
       .eq("id", data.waitlistId)
       .maybeSingle();
     if (!before) throw new Error("Waitlist entry not found.");
 
     const { data: updated, error } = await db
-      .from("dot_build_waitlist")
+      .from<DotBuildWaitlistRow>("dot_build_waitlist")
       .update({ status: data.status, updated_at: new Date().toISOString() })
       .eq("id", data.waitlistId)
       .select("*")
       .single();
-    if (error) throw new Error(error.message);
+    if (error || !updated) throw new Error(error?.message ?? "Could not update waitlist status.");
 
     await writeAuditLog(db, {
       actorUserId: context.userId,
@@ -1099,11 +1261,11 @@ export const reviewDotBuildApplicationFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => reviewApplicationInput.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     await assertAdmin(db, context.userId);
 
     const { data: app, error: fetchErr } = await db
-      .from("dot_build_applications")
+      .from<DotBuildApplicationRow>("dot_build_applications")
       .select("*")
       .eq("id", data.applicationId)
       .maybeSingle();
@@ -1111,7 +1273,7 @@ export const reviewDotBuildApplicationFn = createServerFn({ method: "POST" })
 
     const now = new Date().toISOString();
     const { data: updated, error: updErr } = await db
-      .from("dot_build_applications")
+      .from<DotBuildApplicationRow>("dot_build_applications")
       .update({
         status: data.status,
         decided_at: ["admitted", "waitlisted", "rejected"].includes(data.status) ? now : null,
@@ -1122,10 +1284,8 @@ export const reviewDotBuildApplicationFn = createServerFn({ method: "POST" })
       .eq("id", app.id)
       .select("*")
       .single();
-    if (updErr) throw new Error(updErr.message);
+    if (updErr || !updated) throw new Error(updErr?.message ?? "Could not update application.");
 
-    // Sync builder profile admission status & seed default promised entitlements on admission
-    // Note: Conditional hub_access & equipment_allocation are NOT auto-promised!
     if (data.status === "admitted") {
       await db.from("dot_build_builder_profiles").upsert(
         {
@@ -1199,11 +1359,11 @@ export const updateDotBuildPaymentStatusFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => adminPaymentUpdateInput.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     await assertAdmin(db, context.userId);
 
     const { data: before } = await db
-      .from("dot_build_application_payments")
+      .from<DotBuildPaymentRow & { verified_by?: string | null }>("dot_build_application_payments")
       .select("*")
       .eq("id", data.paymentId)
       .maybeSingle();
@@ -1211,7 +1371,7 @@ export const updateDotBuildPaymentStatusFn = createServerFn({ method: "POST" })
 
     const now = new Date().toISOString();
     const { data: updated, error } = await db
-      .from("dot_build_application_payments")
+      .from<DotBuildPaymentRow>("dot_build_application_payments")
       .update({
         status: data.status,
         provider_reference: data.providerReference?.trim() || before.provider_reference,
@@ -1224,9 +1384,8 @@ export const updateDotBuildPaymentStatusFn = createServerFn({ method: "POST" })
       .eq("id", data.paymentId)
       .select("*")
       .single();
-    if (error) throw new Error(error.message);
+    if (error || !updated) throw new Error(error?.message ?? "Could not update payment status.");
 
-    // When venture fee is verified paid or waived, advance fee_pending -> under_review
     if (["paid", "waived"].includes(data.status)) {
       await db
         .from("dot_build_applications")
@@ -1253,11 +1412,11 @@ export const upsertDotBuildEntitlementFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => adminEntitlementSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     await assertAdmin(db, context.userId);
 
     const { data: existing } = await db
-      .from("dot_build_resource_entitlements")
+      .from<DotBuildEntitlementRow>("dot_build_resource_entitlements")
       .select("*")
       .eq("cohort", DOT_BUILD_COHORT)
       .eq("builder_user_id", data.builderUserId)
@@ -1276,7 +1435,7 @@ export const upsertDotBuildEntitlementFn = createServerFn({ method: "POST" })
     const meta = RESOURCE_CATALOG_META[data.resourceType];
 
     const { data: saved, error } = await db
-      .from("dot_build_resource_entitlements")
+      .from<DotBuildEntitlementRow>("dot_build_resource_entitlements")
       .upsert(
         {
           cohort: DOT_BUILD_COHORT,
@@ -1302,7 +1461,7 @@ export const upsertDotBuildEntitlementFn = createServerFn({ method: "POST" })
       .select("*")
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error || !saved) throw new Error(error?.message ?? "Could not save entitlement.");
 
     await writeAuditLog(db, {
       actorUserId: context.userId,
@@ -1322,11 +1481,11 @@ export const submitDotBuildEvaluationFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => submitEvaluationSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     await assertReviewer(db, context.userId);
 
     const { data: app } = await db
-      .from("dot_build_applications")
+      .from<{ id: string; venture_id: string | null }>("dot_build_applications")
       .select("id, venture_id")
       .eq("id", data.applicationId)
       .maybeSingle();
@@ -1342,7 +1501,7 @@ export const submitDotBuildEvaluationFn = createServerFn({ method: "POST" })
     });
 
     const { data: inserted, error } = await db
-      .from("dot_build_evaluations")
+      .from<DotBuildEvaluationSummaryRow>("dot_build_evaluations")
       .insert({
         cohort: DOT_BUILD_COHORT,
         application_id: app.id,
@@ -1363,7 +1522,7 @@ export const submitDotBuildEvaluationFn = createServerFn({ method: "POST" })
       .select("*")
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error || !inserted) throw new Error(error?.message ?? "Could not record evaluation.");
 
     await writeAuditLog(db, {
       actorUserId: context.userId,
@@ -1385,25 +1544,25 @@ export const upsertDotBuildInvestmentRecordFn = createServerFn({ method: "POST" 
   .inputValidator((data: unknown) => upsertInvestmentRecordSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
+    const db = asDynamicDb(supabaseAdmin);
     await assertAdmin(db, context.userId);
 
     const { data: app } = await db
-      .from("dot_build_applications")
+      .from<{ id: string; venture_id: string | null }>("dot_build_applications")
       .select("id, venture_id")
       .eq("id", data.applicationId)
       .maybeSingle();
     if (!app) throw new Error("Application not found.");
 
     const { data: before } = await db
-      .from("dot_build_investment_records")
+      .from<DotBuildInvestmentRecordRow>("dot_build_investment_records")
       .select("*")
       .eq("application_id", app.id)
       .maybeSingle();
 
     const now = new Date().toISOString();
     const { data: saved, error } = await db
-      .from("dot_build_investment_records")
+      .from<DotBuildInvestmentRecordRow>("dot_build_investment_records")
       .upsert(
         {
           cohort: DOT_BUILD_COHORT,
@@ -1428,7 +1587,7 @@ export const upsertDotBuildInvestmentRecordFn = createServerFn({ method: "POST" 
       .select("*")
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error || !saved) throw new Error(error?.message ?? "Could not save investment record.");
 
     await writeAuditLog(db, {
       actorUserId: context.userId,

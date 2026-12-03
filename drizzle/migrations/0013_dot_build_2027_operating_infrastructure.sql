@@ -216,6 +216,9 @@ CREATE TABLE IF NOT EXISTS public.dot_build_applications (
 
 CREATE INDEX IF NOT EXISTS idx_dot_build_apps_applicant
   ON public.dot_build_applications (cohort, applicant_user_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_dot_build_apps_one_active_per_user
+  ON public.dot_build_applications (cohort, applicant_user_id)
+  WHERE status <> 'withdrawn';
 CREATE INDEX IF NOT EXISTS idx_dot_build_apps_status_industry
   ON public.dot_build_applications (cohort, status, industry);
 CREATE INDEX IF NOT EXISTS idx_dot_build_apps_matching
@@ -543,18 +546,14 @@ CREATE POLICY "Builder or admin read resource entitlements"
   ON public.dot_build_resource_entitlements FOR SELECT TO authenticated
   USING (auth.uid() = builder_user_id OR public.is_admin(auth.uid()));
 
--- Evaluations: reviewer, applicant (summary), or admin read
+-- Evaluations: strictly reviewer or admin read directly via PostgREST so `private_notes`
+-- can never be queried by applicants. Applicants receive sanitized summary fields exclusively
+-- through server-authorized `getMyDotBuildWorkspaceFn`.
 DROP POLICY IF EXISTS "Applicant reviewer or admin read evaluations" ON public.dot_build_evaluations;
-CREATE POLICY "Applicant reviewer or admin read evaluations"
+DROP POLICY IF EXISTS "Reviewer or admin read evaluations" ON public.dot_build_evaluations;
+CREATE POLICY "Reviewer or admin read evaluations"
   ON public.dot_build_evaluations FOR SELECT TO authenticated
-  USING (
-    auth.uid() = reviewer_user_id
-    OR public.is_admin(auth.uid())
-    OR EXISTS (
-      SELECT 1 FROM public.dot_build_applications a
-      WHERE a.id = application_id AND a.applicant_user_id = auth.uid()
-    )
-  );
+  USING (auth.uid() = reviewer_user_id OR public.is_admin(auth.uid()));
 
 -- Investment records: applicant or admin read
 DROP POLICY IF EXISTS "Applicant or admin read investment records" ON public.dot_build_investment_records;

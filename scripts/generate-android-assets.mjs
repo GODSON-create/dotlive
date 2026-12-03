@@ -53,7 +53,11 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-function renderDotMark(width, height, { transparentBg = false, roundMask = false, splash = false } = {}) {
+function renderDotMark(
+  width,
+  height,
+  { transparentBg = false, roundMask = false, splash = false } = {},
+) {
   const buf = Buffer.alloc(width * height * 4);
   const cx = width / 2;
   const cy = height / 2;

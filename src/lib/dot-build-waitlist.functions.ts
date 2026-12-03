@@ -12,13 +12,54 @@ import {
   type PackageValuationSummary,
 } from "./dot-build-package";
 
+interface PostgrestErrorLike {
+  code?: string;
+  message?: string;
+}
+
+interface DynamicTableClient {
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (
+        col: string,
+        val: unknown,
+      ) => {
+        order: (
+          col: string,
+          opts: { ascending: boolean },
+        ) => Promise<{ data: unknown[] | null; error: PostgrestErrorLike | null }>;
+        eq: (
+          col: string,
+          val: unknown,
+        ) => {
+          maybeSingle: () => Promise<{
+            data: { id: string; reference_code: string | null; user_id: string | null } | null;
+            error: PostgrestErrorLike | null;
+          }>;
+        };
+      };
+    };
+    update: (values: Record<string, unknown>) => {
+      eq: (col: string, val: unknown) => Promise<{ error: PostgrestErrorLike | null }>;
+    };
+    insert: (values: Record<string, unknown>) => {
+      select: (col: string) => {
+        maybeSingle: () => Promise<{
+          data: { reference_code: string | null } | null;
+          error: PostgrestErrorLike | null;
+        }>;
+      };
+    };
+  };
+}
+
 function unwrapPayload(data: unknown): unknown {
   return data && typeof data === "object" && "data" in data
     ? (data as { data: unknown }).data
     : data;
 }
 
-function isMissingSchemaError(err: { code?: string; message?: string } | null): boolean {
+function isMissingSchemaError(err: PostgrestErrorLike | null): boolean {
   if (!err) return false;
   return (
     err.code === "42P01" ||
@@ -44,7 +85,8 @@ export const getDotBuildPackageConfigFn = createServerFn({ method: "GET" }).hand
   }> => {
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data, error } = await (supabaseAdmin as any)
+      const db = supabaseAdmin as unknown as DynamicTableClient;
+      const { data, error } = await db
         .from("dot_build_package_config")
         .select(
           "component_key, title, subtitle, duration_label, stated_value_usd, valuation_status, benefit_type, deliverables, qualification_note, sort_order, updated_at",
@@ -53,7 +95,9 @@ export const getDotBuildPackageConfigFn = createServerFn({ method: "GET" }).hand
         .order("sort_order", { ascending: true });
 
       if (!error && Array.isArray(data) && data.length > 0) {
-        const components = mergePackageConfigRows(data);
+        const components = mergePackageConfigRows(
+          data as Parameters<typeof mergePackageConfigRows>[0],
+        );
         return {
           source: "database",
           components,
@@ -79,11 +123,6 @@ export const getDotBuildPackageConfigFn = createServerFn({ method: "GET" }).hand
 /**
  * Public server handler for DOT BUILD 2027 free waitlist registration.
  * Supports Route A (existing_venture) and Route B (individual_builder).
- * - Strictly validates builder & venture details via Zod
- * - Binds verified `user_id` if the builder is currently signed into DOT
- * - Upserts into `public.dot_build_waitlist` (handles both 0012 and extended 0013 schemas)
- * - Always records an analytics/audit event in `public.pxxl_analytics` so zero
- *   waitlist registrations are lost even before migrations are applied
  */
 export const joinDotBuildWaitlistFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => dotBuildWaitlistSchema.parse(unwrapPayload(data)))
@@ -102,6 +141,7 @@ export const joinDotBuildWaitlistFn = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getRequestHeader } = await import("@tanstack/react-start/server");
+    const db = supabaseAdmin as unknown as DynamicTableClient;
 
     // Optional verified caller binding (never trusts client-supplied user IDs)
     let callerUserId: string | null = null;
@@ -148,8 +188,7 @@ export const joinDotBuildWaitlistFn = createServerFn({ method: "POST" })
       team_roles_summary: data.teamRolesSummary?.trim() || null,
     };
 
-    // 1. Check if builder already joined the DOT BUILD 2027 waitlist
-    const existingRes = await (supabaseAdmin as any)
+    const existingRes = await db
       .from("dot_build_waitlist")
       .select("id, reference_code, user_id")
       .eq("cohort", DOT_BUILD_COHORT)
@@ -160,7 +199,7 @@ export const joinDotBuildWaitlistFn = createServerFn({ method: "POST" })
       alreadyRegistered = true;
       finalReferenceCode = existingRes.data.reference_code || referenceCode;
 
-      let updateRes = await (supabaseAdmin as any)
+      let updateRes = await db
         .from("dot_build_waitlist")
         .update({
           user_id: callerUserId ?? existingRes.data.user_id ?? null,
@@ -169,9 +208,8 @@ export const joinDotBuildWaitlistFn = createServerFn({ method: "POST" })
         })
         .eq("id", existingRes.data.id);
 
-      // Graceful fallback if 0013 columns are not yet applied on the target DB
       if (updateRes.error && isMissingSchemaError(updateRes.error)) {
-        updateRes = await (supabaseAdmin as any)
+        updateRes = await db
           .from("dot_build_waitlist")
           .update({
             user_id: callerUserId ?? existingRes.data.user_id ?? null,
@@ -185,7 +223,7 @@ export const joinDotBuildWaitlistFn = createServerFn({ method: "POST" })
         storedInWaitlistTable = true;
       }
     } else if (!isMissingSchemaError(existingRes.error)) {
-      let insertRes = await (supabaseAdmin as any)
+      let insertRes = await db
         .from("dot_build_waitlist")
         .insert({
           cohort: DOT_BUILD_COHORT,
@@ -198,7 +236,7 @@ export const joinDotBuildWaitlistFn = createServerFn({ method: "POST" })
         .maybeSingle();
 
       if (insertRes.error && isMissingSchemaError(insertRes.error)) {
-        insertRes = await (supabaseAdmin as any)
+        insertRes = await db
           .from("dot_build_waitlist")
           .insert({
             cohort: DOT_BUILD_COHORT,
@@ -221,7 +259,6 @@ export const joinDotBuildWaitlistFn = createServerFn({ method: "POST" })
       }
     }
 
-    // 2. Durable funnel & pre-migration backup record in `pxxl_analytics`
     const { error: analyticsErr } = await supabaseAdmin.from("pxxl_analytics").insert({
       user_id: callerUserId,
       event_name: alreadyRegistered

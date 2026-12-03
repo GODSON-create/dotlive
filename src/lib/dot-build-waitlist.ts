@@ -204,7 +204,24 @@ export const dotBuildWaitlistSchema = z.object({
     .min(20, "Share at least 20 characters describing the operational problem or builder focus")
     .max(2000, "Keep your summary under 2,000 characters"),
   resourcePriorities: z.array(z.string().trim().min(2).max(120)).max(5).default([]),
-  websiteOrLink: z.string().trim().max(300).optional().or(z.literal("")),
+  websiteOrLink: z
+    .string()
+    .trim()
+    .max(300)
+    .refine(
+      (v) => {
+        if (!v) return true;
+        try {
+          const parsed = new URL(v);
+          return parsed.protocol === "https:" || parsed.protocol === "http:";
+        } catch {
+          return false;
+        }
+      },
+      { message: "Enter a valid http(s) URL" },
+    )
+    .optional()
+    .or(z.literal("")),
   acknowledgedTerms: z.boolean().refine((val) => val === true, {
     message: "Please confirm the DOT BUILD 2027 waitlist, fee, and matching terms",
   }),

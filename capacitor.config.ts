@@ -12,7 +12,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * Set `CAPACITOR_SERVER_URL` before running `npx cap sync android` to target a Vercel preview
  * deployment or local LAN dev server during internal QA testing.
  */
-const serverUrl = process.env.CAPACITOR_SERVER_URL?.trim() || "https://dotlive.cv";
+const serverUrl = process.env.CAPACITOR_SERVER_URL?.trim() || "https://www.dotlive.cv";
 const isCleartextLocal =
   serverUrl.startsWith("http://10.") ||
   serverUrl.startsWith("http://192.168.") ||
@@ -29,6 +29,7 @@ const config: CapacitorConfig = {
     cleartext: isCleartextLocal,
     errorPath: "index.html",
     allowNavigation: [
+      "www.dotlive.cv",
       "dotlive.cv",
       "*.dotlive.cv",
       "*.vercel.app",

@@ -4,11 +4,15 @@ import {
   DOT_BUILD_VENTURE_APPLICATION_FEE_USD,
   type BenefitType,
 } from "./dot-build-package";
-import type { DotBuildEntryRoute } from "./dot-build-waitlist";
+import type {
+  BuilderExperienceLevel,
+  DotBuildEntryRoute,
+  DotBuildRole,
+} from "./dot-build-waitlist";
 
 /**
- * Pure domain logic, state machines, permission checks, and Zod validators for
- * DOT BUILD 2027 operating infrastructure.
+ * Pure domain logic, state machines, security validators, typed DB contracts, and
+ * Zod schemas for DOT BUILD 2027 operating infrastructure.
  */
 
 export const RESOURCE_TYPES = [
@@ -180,6 +184,309 @@ export const PAYMENT_STATUSES = [
 
 export type DotBuildPaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+export type TechnicalStatus =
+  "concept" | "architecture" | "prototype" | "mvp" | "pilot" | "production";
+
+export type DeliverableType =
+  | "milestone"
+  | "task"
+  | "progress_report"
+  | "expert_session"
+  | "pilot_evidence"
+  | "dossier_submission";
+
+export type EvaluationStage =
+  | "preliminary_waitlist"
+  | "official_application"
+  | "sprint_30_review"
+  | "sprint_60_review"
+  | "final_evaluation";
+
+export type EvaluationRecommendation =
+  "advance" | "admit" | "hold" | "revise" | "decline" | "consider_investment";
+
+export type InvestmentReadinessStatus =
+  "not_evaluated" | "reviewing" | "investment_ready" | "committee_review" | "approved" | "declined";
+
+export type InvestmentDecisionStatus = "pending" | "approved" | "declined" | "deferred";
+export type InvestmentAgreementStatus = "none" | "term_sheet" | "drafting" | "signed" | "cancelled";
+export type InvestmentDisbursementStatus =
+  "not_started" | "scheduled" | "partial" | "disbursed" | "held";
+
+/* ===================== Typed Row Contracts (Zero `any`) ===================== */
+
+export interface DotBuildVentureSummaryRow {
+  id: string;
+  slug: string;
+  name: string;
+  sector: string;
+  country: string;
+  stage: string;
+  lifecycle_status: string;
+}
+
+export interface DotBuildWaitlistRow {
+  id: string;
+  cohort: string;
+  reference_code: string;
+  user_id: string | null;
+  entry_route?: DotBuildEntryRoute | null;
+  full_name: string;
+  email: string;
+  country: string;
+  city: string | null;
+  builder_role: DotBuildRole;
+  experience_level?: BuilderExperienceLevel | null;
+  weekly_availability_hours?: number | null;
+  skills?: string[] | null;
+  venture_name: string | null;
+  industry: string;
+  venture_stage: string;
+  problem_and_solution: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DotBuildBuilderProfileRow {
+  id: string;
+  cohort: string;
+  user_id: string;
+  waitlist_id: string | null;
+  entry_route: DotBuildEntryRoute;
+  primary_role: DotBuildRole;
+  skills: string[];
+  interests: string[];
+  target_industries: string[];
+  experience_level: BuilderExperienceLevel;
+  years_experience: number | null;
+  availability_hours_per_week: number;
+  availability_notes: string | null;
+  portfolio_url: string | null;
+  bio_summary: string | null;
+  matching_opt_in: boolean;
+  application_status: string;
+  admission_status: DotBuildAdmissionStatus;
+  programme_status: string;
+  assigned_venture_id: string | null;
+  admitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DotBuildApplicationRow {
+  id: string;
+  cohort: string;
+  application_code: string;
+  applicant_user_id: string;
+  venture_id: string | null;
+  entry_route: DotBuildEntryRoute;
+  venture_name: string | null;
+  industry: string;
+  country: string;
+  problem_statement: string;
+  current_operational_process: string | null;
+  proposed_ai_solution: string;
+  target_impact_metrics: string | null;
+  business_model: string | null;
+  technical_status: TechnicalStatus;
+  open_roles_needed: string[];
+  seeking_builders: boolean;
+  evidence_links: string[];
+  fee_required: boolean;
+  status: DotBuildApplicationStatus;
+  submitted_at: string | null;
+  decided_at: string | null;
+  decision_notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DotBuildPaymentRow {
+  id: string;
+  cohort: string;
+  application_id: string;
+  venture_id: string | null;
+  payer_user_id: string;
+  currency: "USD" | "NGN";
+  amount_minor: number;
+  amount_display: string;
+  payment_channel: string;
+  provider_reference: string | null;
+  status: DotBuildPaymentStatus;
+  paid_at: string | null;
+  verified_at: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DotBuildTeamMatchRow {
+  id: string;
+  cohort: string;
+  application_id: string;
+  venture_id: string | null;
+  team_lead_user_id: string;
+  builder_user_id: string;
+  initiated_by: string;
+  proposed_role: string;
+  matched_skills: string[];
+  match_score: number;
+  builder_consent: ConsentValue;
+  builder_consented_at: string | null;
+  team_lead_consent: ConsentValue;
+  team_lead_consented_at: string | null;
+  equity_notice_acknowledged: boolean;
+  status: MatchStatus;
+  message: string | null;
+  decision_note: string | null;
+  matched_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DotBuildDeliverableRow {
+  id: string;
+  cohort: string;
+  application_id: string | null;
+  venture_id: string | null;
+  builder_user_id: string;
+  sprint_phase: SprintPhaseKey;
+  deliverable_type: DeliverableType;
+  title: string;
+  description: string;
+  evidence_url: string | null;
+  status: string;
+  reviewer_notes: string | null;
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DotBuildEntitlementRow {
+  id: string;
+  cohort: string;
+  builder_user_id: string;
+  venture_id: string | null;
+  resource_type: DotBuildResourceType;
+  benefit_type: BenefitType;
+  status: EntitlementStatus;
+  duration_label: string | null;
+  provider_reference: string | null;
+  allocation_notes: string | null;
+  promised_at: string;
+  allocated_at: string | null;
+  activated_at: string | null;
+  delivered_at: string | null;
+  updated_at: string;
+}
+
+export interface DotBuildEvaluationSummaryRow {
+  id: string;
+  application_id?: string;
+  evaluation_stage: EvaluationStage;
+  problem_significance_score: number;
+  operational_impact_score: number;
+  ai_depth_score: number;
+  execution_capability_score: number;
+  evidence_quality_score: number;
+  commercial_viability_score: number;
+  overall_score: number;
+  recommendation: EvaluationRecommendation;
+  feedback_summary: string;
+  created_at: string;
+}
+
+export interface DotBuildInvestmentRecordRow {
+  id: string;
+  application_id: string;
+  venture_id: string | null;
+  readiness_status: InvestmentReadinessStatus;
+  dossier_url: string | null;
+  reviewer_feedback: string | null;
+  decision_status: InvestmentDecisionStatus;
+  agreement_status: InvestmentAgreementStatus;
+  agreement_reference: string | null;
+  approved_amount_usd: number | null;
+  disbursement_status: InvestmentDisbursementStatus;
+  disbursed_amount_usd: number | null;
+  disbursement_notes: string | null;
+  updated_at: string;
+}
+
+export interface DotBuildAuditLogRow {
+  id: string;
+  actor_user_id: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  reason: string | null;
+  created_at: string;
+}
+
+export interface OpenVentureMatchItem {
+  id: string;
+  application_code: string;
+  applicant_user_id: string;
+  venture_id: string | null;
+  venture_name: string | null;
+  industry: string;
+  country: string;
+  technical_status: string;
+  open_roles_needed: string[];
+  problem_statement: string;
+  status: string;
+  lead_name: string;
+  lead_dot_id: string | null;
+  match_score: number;
+  matched_skills: string[];
+  industry_aligned: boolean;
+}
+
+export interface AvailableBuilderMatchItem {
+  id: string;
+  user_id: string;
+  primary_role: string;
+  skills: string[];
+  target_industries: string[];
+  experience_level: string;
+  availability_hours_per_week: number;
+  bio_summary: string | null;
+  admission_status: string;
+  display_name: string;
+  dot_id: string | null;
+  location: string | null;
+}
+
+/* ===================== Pure Security & Domain Rules ===================== */
+
+/**
+ * Permits empty strings, safe https/http URLs, or internal DOT document storage URIs
+ * (`storage://documents/...`). Strictly blocks `javascript:`, `data:`, `vbscript:`, etc.
+ */
+export function isSafeHttpsOrStorageUrl(raw: string | null | undefined): boolean {
+  if (!raw) return true;
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  if (trimmed.startsWith("storage://documents/")) {
+    return !trimmed.includes("..") && trimmed.length <= 500;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export function canEditApplicationStatus(status: DotBuildApplicationStatus): boolean {
+  return status === "draft" || status === "submitted" || status === "fee_pending";
+}
+
+export function canMutatePaymentIntent(status: DotBuildPaymentStatus): boolean {
+  return status === "unpaid" || status === "pending" || status === "failed";
+}
+
 export interface ApplicationFeeRule {
   feeRequired: boolean;
   currency: "USD" | "NGN" | null;
@@ -214,7 +521,7 @@ export function computeApplicationFeeRequirement(
     return {
       feeRequired: true,
       currency: "NGN",
-      amountMinor: DOT_BUILD_VENTURE_APPLICATION_FEE_NGN * 100, // kobo
+      amountMinor: DOT_BUILD_VENTURE_APPLICATION_FEE_NGN * 100,
       amountDisplay: `₦${DOT_BUILD_VENTURE_APPLICATION_FEE_NGN.toLocaleString()} (or $${DOT_BUILD_VENTURE_APPLICATION_FEE_USD} USD)`,
       scopeNote:
         "Charged once per venture application — not per individual team member, separate from DOT wallet credits.",
@@ -224,7 +531,7 @@ export function computeApplicationFeeRequirement(
   return {
     feeRequired: true,
     currency: "USD",
-    amountMinor: DOT_BUILD_VENTURE_APPLICATION_FEE_USD * 100, // cents
+    amountMinor: DOT_BUILD_VENTURE_APPLICATION_FEE_USD * 100,
     amountDisplay: `$${DOT_BUILD_VENTURE_APPLICATION_FEE_USD} USD`,
     scopeNote:
       "Charged once per venture application — not per individual team member, separate from DOT wallet credits.",
@@ -237,10 +544,6 @@ export type MatchStatus =
 
 /**
  * Mutual-consent team matching state machine.
- * Enforces:
- * 1. Builder and team lead must be distinct users.
- * 2. Equity / non-founder-status disclosure must be explicitly acknowledged.
- * 3. `matched` state is reachable ONLY when BOTH builderConsent and teamLeadConsent are `accepted`.
  */
 export function resolveMatchConsentTransition(params: {
   builderUserId: string;
@@ -349,7 +652,6 @@ export function computeBuilderVentureMatchScore(params: {
     (ind) => ind.trim().toLowerCase() === params.ventureIndustry.trim().toLowerCase(),
   );
 
-  // Skill match (up to 60 pts) + industry match (25 pts) + commitment >= 15 hrs/wk (15 pts)
   const roleDenominator = Math.max(1, Math.min(3, params.ventureOpenRoles.length));
   const skillPoints =
     params.ventureOpenRoles.length === 0
@@ -398,9 +700,6 @@ export interface EvaluationRubricScores {
   commercialViabilityScore: number;
 }
 
-/**
- * Computes deterministic 0–100 score from six 1–5 human reviewer rubric ratings.
- */
 export function computeEvaluationOverallScore(rubric: EvaluationRubricScores): number {
   const total =
     rubric.problemSignificanceScore * 0.2 +
@@ -412,7 +711,6 @@ export function computeEvaluationOverallScore(rubric: EvaluationRubricScores): n
   return Math.round(total * 20 * 100) / 100;
 }
 
-/** Role-based admin & reviewer permissions reusing DOT's canonical `user_roles`. */
 export function canManageDotBuildProgramme(roles: readonly string[]): boolean {
   return roles.includes("admin") || roles.includes("super_admin");
 }
@@ -421,7 +719,6 @@ export function canReviewDotBuildSubmissions(roles: readonly string[]): boolean 
   return roles.includes("admin") || roles.includes("super_admin") || roles.includes("moderator");
 }
 
-/** Safe CSV serializer that neutralizes spreadsheet formula injection (=, +, -, @). */
 export function escapeCsvCell(value: unknown): string {
   const raw = value === null || value === undefined ? "" : String(value);
   const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
@@ -452,6 +749,12 @@ export function generateApplicationCode(seedBytes?: Uint8Array): string {
 
 /* =========================== Zod Schemas =========================== */
 
+const safeUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(isSafeHttpsOrStorageUrl, "Use a valid https:// URL or DOT document storage path");
+
 export const upsertBuilderProfileSchema = z.object({
   entryRoute: z.enum(["existing_venture", "individual_builder"]),
   primaryRole: z.enum([
@@ -468,7 +771,7 @@ export const upsertBuilderProfileSchema = z.object({
   yearsExperience: z.number().int().min(0).max(60).nullable().optional(),
   availabilityHoursPerWeek: z.number().int().min(5).max(80),
   availabilityNotes: z.string().trim().max(400).optional().or(z.literal("")),
-  portfolioUrl: z.string().trim().max(300).optional().or(z.literal("")),
+  portfolioUrl: safeUrlSchema.optional().or(z.literal("")),
   bioSummary: z.string().trim().max(1200).optional().or(z.literal("")),
   matchingOptIn: z.boolean().default(true),
 });
@@ -498,7 +801,7 @@ export const upsertApplicationSchema = z.object({
     .default([]),
   openRolesNeeded: z.array(z.string().trim().min(2).max(80)).max(10).default([]),
   seekingBuilders: z.boolean().default(false),
-  evidenceLinks: z.array(z.string().trim().max(300)).max(10).default([]),
+  evidenceLinks: z.array(safeUrlSchema).max(10).default([]),
   submitNow: z.boolean().default(false),
 });
 
@@ -546,7 +849,7 @@ export const upsertDeliverableSchema = z.object({
   ]),
   title: z.string().trim().min(3).max(160),
   description: z.string().trim().min(5).max(3000),
-  evidenceUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  evidenceUrl: safeUrlSchema.optional().or(z.literal("")),
   status: z.enum(["not_started", "in_progress", "submitted"]).default("in_progress"),
 });
 
@@ -591,7 +894,7 @@ export const upsertInvestmentRecordSchema = z.object({
     "approved",
     "declined",
   ]),
-  dossierUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  dossierUrl: safeUrlSchema.optional().or(z.literal("")),
   reviewerFeedback: z.string().trim().max(3000).optional().or(z.literal("")),
   decisionStatus: z.enum(["pending", "approved", "declined", "deferred"]),
   agreementStatus: z.enum(["none", "term_sheet", "drafting", "signed", "cancelled"]),

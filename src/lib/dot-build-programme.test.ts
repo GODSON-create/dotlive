@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   RESOURCE_CATALOG_META,
+  canEditApplicationStatus,
   canManageDotBuildProgramme,
+  canMutatePaymentIntent,
   canReviewDotBuildSubmissions,
   computeApplicationFeeRequirement,
   computeBuilderVentureMatchScore,
   computeEvaluationOverallScore,
   escapeCsvCell,
   generateApplicationCode,
+  isSafeHttpsOrStorageUrl,
   proposeTeamMatchSchema,
   resolveMatchConsentTransition,
   validateEntitlementTransition,
@@ -199,5 +202,27 @@ describe("DOT BUILD 2027 resource entitlements, evaluations & permissions", () =
     expect(generateApplicationCode()).toMatch(/^DBA27-[A-Z0-9]{6}$/);
     expect(escapeCsvCell("=CMD|' /C calc'!A0")).toBe("'=CMD|' /C calc'!A0");
     expect(escapeCsvCell('Venture, "Alpha"')).toBe('"Venture, ""Alpha"""');
+  });
+
+  it("blocks unsafe URLs and enforces application/payment immutability guards", () => {
+    expect(isSafeHttpsOrStorageUrl("https://dotlive.cv/deck.pdf")).toBe(true);
+    expect(isSafeHttpsOrStorageUrl("storage://documents/user-1/dot-build-2027/file.pdf")).toBe(
+      true,
+    );
+    expect(isSafeHttpsOrStorageUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeHttpsOrStorageUrl("data:text/html,<script>alert(1)</script>")).toBe(false);
+    expect(isSafeHttpsOrStorageUrl("storage://documents/../secret.pdf")).toBe(false);
+
+    expect(canEditApplicationStatus("draft")).toBe(true);
+    expect(canEditApplicationStatus("fee_pending")).toBe(true);
+    expect(canEditApplicationStatus("under_review")).toBe(false);
+    expect(canEditApplicationStatus("admitted")).toBe(false);
+    expect(canEditApplicationStatus("rejected")).toBe(false);
+
+    expect(canMutatePaymentIntent("unpaid")).toBe(true);
+    expect(canMutatePaymentIntent("pending")).toBe(true);
+    expect(canMutatePaymentIntent("paid")).toBe(false);
+    expect(canMutatePaymentIntent("waived")).toBe(false);
+    expect(canMutatePaymentIntent("refunded")).toBe(false);
   });
 });
