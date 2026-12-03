@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   DOT_MOBILE_API_VERSION,
   type MobileAppRole,
+  type MobileAttachDocumentInput,
   type MobileBootstrapResponse,
   type MobileCreateVentureInput,
   type MobileDotBuildSummaryDto,
@@ -15,7 +16,9 @@ import {
   type MobilePriorityActionDto,
   type MobileProfileResponse,
   type MobileProfileUpdateInput,
+  type MobileUpdateVentureInput,
   type MobileUserProfileDto,
+  type MobileVentureDetailResponse,
   type MobileVentureSummaryDto,
 } from "@dot/mobile-shared";
 import { MOBILE_ENV, STORAGE_NAMESPACE } from "./env";
@@ -431,6 +434,177 @@ export async function createMobileVenture(
     });
     if (error) throw new Error(error.message);
     return { ventureId: String(data) };
+  }
+}
+
+export async function fetchMobileVentureDetail(ventureId: string): Promise<{
+  data: MobileVentureDetailResponse;
+  fromCache: boolean;
+}> {
+  const { userId } = await getActiveSessionOrThrow();
+  try {
+    const data = await callMobileApi<MobileVentureDetailResponse>(
+      `/api/v1/mobile/ventures/${encodeURIComponent(ventureId)}`,
+    );
+    await writeOfflineCache(userId, `venture_${ventureId}`, data);
+    return { data, fromCache: false };
+  } catch (err) {
+    if (err instanceof EndpointUnavailableError) {
+      const supabase = getSupabaseClient();
+      const [ventureRes, membersRes, docsRes, metricsRes] = await Promise.all([
+        supabase.from("ventures").select("*").eq("id", ventureId).maybeSingle(),
+        supabase
+          .from("venture_members")
+          .select("id, user_id, role, title, status, can_edit, can_submit, can_manage_team")
+          .eq("venture_id", ventureId)
+          .eq("status", "active"),
+        supabase
+          .from("venture_documents")
+          .select("id, title, doc_type, visibility, storage_path, external_url, mime_type, created_at")
+          .eq("venture_id", ventureId)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("venture_metrics")
+          .select(
+            "id, period_label, customers_count, monthly_revenue_usd, operating_metric_label, operating_metric_value, traction_summary",
+          )
+          .eq("venture_id", ventureId)
+          .order("created_at", { ascending: false })
+          .limit(8),
+      ]);
+      const v = ventureRes.data as Record<string, unknown> | null;
+      if (!v) throw new Error("Venture not found or access denied.");
+      const isOwner = v.owner_id === userId;
+      const lifecycleStatus = String(v.lifecycle_status ?? "draft");
+      const data: MobileVentureDetailResponse = {
+        apiVersion: DOT_MOBILE_API_VERSION,
+        venture: {
+          id: String(v.id),
+          slug: String(v.slug ?? ""),
+          name: String(v.name ?? "Untitled Venture"),
+          tagline: (v.tagline as string | null) ?? null,
+          sector: String(v.sector ?? "Technology"),
+          stage: String(v.stage ?? "Idea"),
+          lifecycleStatus,
+          country: (v.country as string | null) ?? null,
+          city: (v.city as string | null) ?? null,
+          description: (v.description as string | null) ?? null,
+          businessModel: (v.business_model as string | null) ?? null,
+          websiteUrl: (v.website_url as string | null) ?? null,
+          reviewFeedback: (v.review_feedback as string | null) ?? null,
+          submittedAt: (v.submitted_at as string | null) ?? null,
+          publishedAt: (v.published_at as string | null) ?? null,
+          myRole: isOwner ? "owner" : "member",
+          canEdit: isOwner,
+          canSubmit: isOwner,
+          canManageTeam: isOwner,
+          isEditableStatus: ["draft", "changes_requested", "approved", "published"].includes(
+            lifecycleStatus,
+          ),
+          updatedAt: String(v.updated_at ?? new Date().toISOString()),
+        },
+        members: ((membersRes.data ?? []) as Array<Record<string, unknown>>).map((m) => ({
+          id: String(m.id),
+          userId: String(m.user_id),
+          name: "Venture Member",
+          dotId: null,
+          role: String(m.role ?? "member"),
+          title: (m.title as string | null) ?? null,
+          status: String(m.status ?? "active"),
+        })),
+        documents: ((docsRes.data ?? []) as Array<Record<string, unknown>>).map((d) => ({
+          id: String(d.id),
+          title: String(d.title ?? "Document"),
+          docType: String(d.doc_type ?? "other"),
+          visibility: String(d.visibility ?? "investor"),
+          storagePath: (d.storage_path as string | null) ?? null,
+          externalUrl: (d.external_url as string | null) ?? null,
+          mimeType: (d.mime_type as string | null) ?? null,
+          createdAt: String(d.created_at ?? ""),
+        })),
+        metrics: ((metricsRes.data ?? []) as Array<Record<string, unknown>>).map((m) => ({
+          id: String(m.id),
+          periodLabel: String(m.period_label ?? ""),
+          customersCount: typeof m.customers_count === "number" ? m.customers_count : null,
+          monthlyRevenueUsd: typeof m.monthly_revenue_usd === "number" ? m.monthly_revenue_usd : null,
+          operatingMetricLabel: (m.operating_metric_label as string | null) ?? null,
+          operatingMetricValue: (m.operating_metric_value as string | null) ?? null,
+          tractionSummary: (m.traction_summary as string | null) ?? null,
+        })),
+      };
+      await writeOfflineCache(userId, `venture_${ventureId}`, data);
+      return { data, fromCache: false };
+    }
+    const cached = await readOfflineCache<MobileVentureDetailResponse>(userId, `venture_${ventureId}`);
+    if (cached) return { data: cached, fromCache: true };
+    throw err;
+  }
+}
+
+export async function updateMobileVenture(
+  ventureId: string,
+  input: MobileUpdateVentureInput,
+): Promise<void> {
+  try {
+    await callMobileApi(`/api/v1/mobile/ventures/${encodeURIComponent(ventureId)}`, {
+      method: "PATCH",
+      body: input,
+    });
+  } catch (err) {
+    if (!(err instanceof EndpointUnavailableError)) throw err;
+    const supabase = getSupabaseClient();
+    if (input.action === "submit_for_review") {
+      const { error } = await supabase.rpc("transition_venture_lifecycle", {
+        _venture_id: ventureId,
+        _to_status: "submitted",
+        _reason: "Submitted for DOT review from DOT Native Mobile",
+      });
+      if (error) throw new Error(error.message);
+      return;
+    }
+    const { error } = await supabase
+      .from("ventures")
+      .update({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.sector !== undefined ? { sector: input.sector } : {}),
+        ...(input.stage !== undefined ? { stage: input.stage } : {}),
+        ...(input.tagline !== undefined ? { tagline: input.tagline } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.businessModel !== undefined ? { business_model: input.businessModel } : {}),
+        ...(input.country !== undefined ? { country: input.country } : {}),
+        ...(input.city !== undefined ? { city: input.city } : {}),
+        ...(input.websiteUrl !== undefined ? { website_url: input.websiteUrl } : {}),
+      })
+      .eq("id", ventureId);
+    if (error) throw new Error(error.message);
+  }
+}
+
+export async function attachMobileVentureDocument(
+  ventureId: string,
+  input: MobileAttachDocumentInput,
+): Promise<void> {
+  const { userId } = await getActiveSessionOrThrow();
+  try {
+    await callMobileApi(`/api/v1/mobile/ventures/${encodeURIComponent(ventureId)}`, {
+      method: "POST",
+      body: input,
+    });
+  } catch (err) {
+    if (!(err instanceof EndpointUnavailableError)) throw err;
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.from("venture_documents").insert({
+      venture_id: ventureId,
+      uploaded_by: userId,
+      title: input.title,
+      doc_type: input.docType,
+      visibility: input.visibility,
+      storage_path: input.storagePath ?? null,
+      external_url: input.externalUrl ?? null,
+      mime_type: input.mimeType ?? null,
+      size_bytes: input.sizeBytes ?? null,
+    });
+    if (error) throw new Error(error.message);
   }
 }
 

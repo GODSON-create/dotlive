@@ -102,7 +102,13 @@ export default function BuildScreen() {
           />
         ) : (
           ventures.map((v) => (
-            <DotCard key={v.id} variant="surface" padding="md" style={{ gap: 10 }}>
+            <DotCard
+              key={v.id}
+              variant="surface"
+              padding="md"
+              onPress={() => router.push(`/venture/${v.id}` as never)}
+              style={{ gap: 10 }}
+            >
               <View
                 style={{
                   flexDirection: "row",

@@ -60,6 +60,12 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen
+          name="venture/[id]"
+          options={{
+            animation: "slide_from_right",
+          }}
+        />
+        <Stack.Screen
           name="programme/dot-build-2027"
           options={{
             animation: "slide_from_right",

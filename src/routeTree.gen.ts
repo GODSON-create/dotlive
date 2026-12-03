@@ -74,6 +74,7 @@ import { Route as ApiV1MobileVenturesRouteImport } from './routes/api/v1/mobile/
 import { Route as ApiV1PingDispatchRouteImport } from './routes/api/v1/ping/dispatch'
 import { Route as ApiV1PingLinkCallbackRouteImport } from './routes/api/v1/ping/link-callback'
 import { Route as ApiV1PingWebhookRouteImport } from './routes/api/v1/ping/webhook'
+import { Route as ApiV1MobileVenturesIdRouteImport } from './routes/api/v1/mobile/ventures.$id'
 import { Route as ApiV1PingPreviewsVentureRouteImport } from './routes/api/v1/ping/previews.venture'
 
 const IndexRoute = IndexRouteImport.update({
@@ -411,6 +412,11 @@ const ApiV1PingWebhookRoute = ApiV1PingWebhookRouteImport.update({
   path: '/api/v1/ping/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1MobileVenturesIdRoute = ApiV1MobileVenturesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1MobileVenturesRoute,
+} as any)
 const ApiV1PingPreviewsVentureRoute =
   ApiV1PingPreviewsVentureRouteImport.update({
     id: '/api/v1/ping/previews/venture',
@@ -479,10 +485,11 @@ export interface FileRoutesByFullPath {
   '/api/v1/mobile/network': typeof ApiV1MobileNetworkRoute
   '/api/v1/mobile/onboarding': typeof ApiV1MobileOnboardingRoute
   '/api/v1/mobile/profile': typeof ApiV1MobileProfileRoute
-  '/api/v1/mobile/ventures': typeof ApiV1MobileVenturesRoute
+  '/api/v1/mobile/ventures': typeof ApiV1MobileVenturesRouteWithChildren
   '/api/v1/ping/dispatch': typeof ApiV1PingDispatchRoute
   '/api/v1/ping/link-callback': typeof ApiV1PingLinkCallbackRoute
   '/api/v1/ping/webhook': typeof ApiV1PingWebhookRoute
+  '/api/v1/mobile/ventures/$id': typeof ApiV1MobileVenturesIdRoute
   '/api/v1/ping/previews/venture': typeof ApiV1PingPreviewsVentureRoute
 }
 export interface FileRoutesByTo {
@@ -546,10 +553,11 @@ export interface FileRoutesByTo {
   '/api/v1/mobile/network': typeof ApiV1MobileNetworkRoute
   '/api/v1/mobile/onboarding': typeof ApiV1MobileOnboardingRoute
   '/api/v1/mobile/profile': typeof ApiV1MobileProfileRoute
-  '/api/v1/mobile/ventures': typeof ApiV1MobileVenturesRoute
+  '/api/v1/mobile/ventures': typeof ApiV1MobileVenturesRouteWithChildren
   '/api/v1/ping/dispatch': typeof ApiV1PingDispatchRoute
   '/api/v1/ping/link-callback': typeof ApiV1PingLinkCallbackRoute
   '/api/v1/ping/webhook': typeof ApiV1PingWebhookRoute
+  '/api/v1/mobile/ventures/$id': typeof ApiV1MobileVenturesIdRoute
   '/api/v1/ping/previews/venture': typeof ApiV1PingPreviewsVentureRoute
 }
 export interface FileRoutesById {
@@ -615,10 +623,11 @@ export interface FileRoutesById {
   '/api/v1/mobile/network': typeof ApiV1MobileNetworkRoute
   '/api/v1/mobile/onboarding': typeof ApiV1MobileOnboardingRoute
   '/api/v1/mobile/profile': typeof ApiV1MobileProfileRoute
-  '/api/v1/mobile/ventures': typeof ApiV1MobileVenturesRoute
+  '/api/v1/mobile/ventures': typeof ApiV1MobileVenturesRouteWithChildren
   '/api/v1/ping/dispatch': typeof ApiV1PingDispatchRoute
   '/api/v1/ping/link-callback': typeof ApiV1PingLinkCallbackRoute
   '/api/v1/ping/webhook': typeof ApiV1PingWebhookRoute
+  '/api/v1/mobile/ventures/$id': typeof ApiV1MobileVenturesIdRoute
   '/api/v1/ping/previews/venture': typeof ApiV1PingPreviewsVentureRoute
 }
 export interface FileRouteTypes {
@@ -688,6 +697,7 @@ export interface FileRouteTypes {
     | '/api/v1/ping/dispatch'
     | '/api/v1/ping/link-callback'
     | '/api/v1/ping/webhook'
+    | '/api/v1/mobile/ventures/$id'
     | '/api/v1/ping/previews/venture'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -755,6 +765,7 @@ export interface FileRouteTypes {
     | '/api/v1/ping/dispatch'
     | '/api/v1/ping/link-callback'
     | '/api/v1/ping/webhook'
+    | '/api/v1/mobile/ventures/$id'
     | '/api/v1/ping/previews/venture'
   id:
     | '__root__'
@@ -823,6 +834,7 @@ export interface FileRouteTypes {
     | '/api/v1/ping/dispatch'
     | '/api/v1/ping/link-callback'
     | '/api/v1/ping/webhook'
+    | '/api/v1/mobile/ventures/$id'
     | '/api/v1/ping/previews/venture'
   fileRoutesById: FileRoutesById
 }
@@ -860,7 +872,7 @@ export interface RootRouteChildren {
   ApiV1MobileNetworkRoute: typeof ApiV1MobileNetworkRoute
   ApiV1MobileOnboardingRoute: typeof ApiV1MobileOnboardingRoute
   ApiV1MobileProfileRoute: typeof ApiV1MobileProfileRoute
-  ApiV1MobileVenturesRoute: typeof ApiV1MobileVenturesRoute
+  ApiV1MobileVenturesRoute: typeof ApiV1MobileVenturesRouteWithChildren
   ApiV1PingDispatchRoute: typeof ApiV1PingDispatchRoute
   ApiV1PingLinkCallbackRoute: typeof ApiV1PingLinkCallbackRoute
   ApiV1PingWebhookRoute: typeof ApiV1PingWebhookRoute
@@ -1324,6 +1336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1PingWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/mobile/ventures/$id': {
+      id: '/api/v1/mobile/ventures/$id'
+      path: '/$id'
+      fullPath: '/api/v1/mobile/ventures/$id'
+      preLoaderRoute: typeof ApiV1MobileVenturesIdRouteImport
+      parentRoute: typeof ApiV1MobileVenturesRoute
+    }
     '/api/v1/ping/previews/venture': {
       id: '/api/v1/ping/previews/venture'
       path: '/api/v1/ping/previews/venture'
@@ -1401,6 +1420,17 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiV1MobileVenturesRouteChildren {
+  ApiV1MobileVenturesIdRoute: typeof ApiV1MobileVenturesIdRoute
+}
+
+const ApiV1MobileVenturesRouteChildren: ApiV1MobileVenturesRouteChildren = {
+  ApiV1MobileVenturesIdRoute: ApiV1MobileVenturesIdRoute,
+}
+
+const ApiV1MobileVenturesRouteWithChildren =
+  ApiV1MobileVenturesRoute._addFileChildren(ApiV1MobileVenturesRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -1435,7 +1465,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1MobileNetworkRoute: ApiV1MobileNetworkRoute,
   ApiV1MobileOnboardingRoute: ApiV1MobileOnboardingRoute,
   ApiV1MobileProfileRoute: ApiV1MobileProfileRoute,
-  ApiV1MobileVenturesRoute: ApiV1MobileVenturesRoute,
+  ApiV1MobileVenturesRoute: ApiV1MobileVenturesRouteWithChildren,
   ApiV1PingDispatchRoute: ApiV1PingDispatchRoute,
   ApiV1PingLinkCallbackRoute: ApiV1PingLinkCallbackRoute,
   ApiV1PingWebhookRoute: ApiV1PingWebhookRoute,

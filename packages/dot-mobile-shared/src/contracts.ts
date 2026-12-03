@@ -165,6 +165,50 @@ export const mobileCreateVentureSchema = z.object({
 
 export type MobileCreateVentureInput = z.infer<typeof mobileCreateVentureSchema>;
 
+export const mobileUpdateVentureSchema = z.object({
+  action: z.enum(["update", "submit_for_review"]).default("update"),
+  name: z.string().trim().min(2, "Venture name must be at least 2 characters").max(120).optional(),
+  sector: z.string().trim().min(2).max(80).optional(),
+  stage: z.enum(MOBILE_VENTURE_STAGES).optional(),
+  tagline: z.string().trim().max(180).optional().nullable(),
+  description: z.string().trim().max(2400).optional().nullable(),
+  businessModel: z.string().trim().max(1200).optional().nullable(),
+  country: z.string().trim().max(80).optional().nullable(),
+  city: z.string().trim().max(80).optional().nullable(),
+  websiteUrl: z
+    .string()
+    .trim()
+    .max(300)
+    .optional()
+    .nullable()
+    .refine((v) => !v || /^https:\/\/[a-z0-9.-]+/i.test(v), "Website must start with https://"),
+});
+
+export type MobileUpdateVentureInput = z.infer<typeof mobileUpdateVentureSchema>;
+
+export const mobileAttachDocumentSchema = z.object({
+  title: z.string().trim().min(2, "Enter a document title").max(160),
+  docType: z
+    .enum(["pitch_deck", "financials", "traction_evidence", "incorporation", "other"])
+    .default("other"),
+  visibility: z.enum(["public", "investor", "private"]).default("investor"),
+  storagePath: z.string().trim().max(500).optional().nullable(),
+  externalUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .nullable()
+    .refine(
+      (v) => !v || /^https:\/\/[a-z0-9.-]+/i.test(v),
+      "Document URL must start with https://",
+    ),
+  mimeType: z.string().trim().max(120).optional().nullable(),
+  sizeBytes: z.number().int().nonnegative().max(50_000_000).optional().nullable(),
+});
+
+export type MobileAttachDocumentInput = z.infer<typeof mobileAttachDocumentSchema>;
+
 export const mobileProfileUpdateSchema = z.object({
   name: z.string().trim().min(2, "Name is required").max(120).optional(),
   username: z
@@ -249,6 +293,48 @@ export interface MobileVentureSummaryDto {
   canEdit: boolean;
   canSubmit: boolean;
   updatedAt: string;
+}
+
+export interface MobileVentureDetailResponse {
+  apiVersion: typeof DOT_MOBILE_API_VERSION;
+  venture: MobileVentureSummaryDto & {
+    description: string | null;
+    businessModel: string | null;
+    websiteUrl: string | null;
+    reviewFeedback: string | null;
+    submittedAt: string | null;
+    publishedAt: string | null;
+    canManageTeam: boolean;
+    isEditableStatus: boolean;
+  };
+  members: Array<{
+    id: string;
+    userId: string;
+    name: string;
+    dotId: string | null;
+    role: string;
+    title: string | null;
+    status: string;
+  }>;
+  documents: Array<{
+    id: string;
+    title: string;
+    docType: string;
+    visibility: string;
+    storagePath: string | null;
+    externalUrl: string | null;
+    mimeType: string | null;
+    createdAt: string;
+  }>;
+  metrics: Array<{
+    id: string;
+    periodLabel: string;
+    customersCount: number | null;
+    monthlyRevenueUsd: number | null;
+    operatingMetricLabel: string | null;
+    operatingMetricValue: string | null;
+    tractionSummary: string | null;
+  }>;
 }
 
 export interface MobilePriorityActionDto {

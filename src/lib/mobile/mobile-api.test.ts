@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   DOT_DARK_PALETTE,
   DOT_LIGHT_PALETTE,
+  mobileAttachDocumentSchema,
   mobileCreateVentureSchema,
   mobileOnboardingInputSchema,
   mobileProfileUpdateSchema,
+  mobileUpdateVentureSchema,
   resolveNativeDeepLinkPath,
 } from "./contracts";
 import { buildMobilePriorityActions } from "./api-auth.server";
@@ -65,6 +67,26 @@ describe("DOT Mobile shared contracts & design tokens", () => {
       username: "bad handle with spaces!",
     });
     expect(invalidHandle.success).toBe(false);
+  });
+
+  it("validates venture update and document attachment schemas", () => {
+    const updateOk = mobileUpdateVentureSchema.safeParse({
+      action: "submit_for_review",
+    });
+    expect(updateOk.success).toBe(true);
+
+    const docOk = mobileAttachDocumentSchema.safeParse({
+      title: "Seed Pitch Deck",
+      docType: "pitch_deck",
+      storagePath: "ventures/123/deck.pdf",
+    });
+    expect(docOk.success).toBe(true);
+
+    const badDocUrl = mobileAttachDocumentSchema.safeParse({
+      title: "Unsafe Link",
+      externalUrl: "http://insecure.example.com/file.pdf",
+    });
+    expect(badDocUrl.success).toBe(false);
   });
 });
 

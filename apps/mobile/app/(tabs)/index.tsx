@@ -290,7 +290,7 @@ export default function HomeCommandCentreScreen() {
                   key={venture.id}
                   variant="surface"
                   padding="md"
-                  onPress={() => router.push("/(tabs)/build")}
+                  onPress={() => router.push(`/venture/${venture.id}` as never)}
                   style={{ gap: 8 }}
                 >
                   <View

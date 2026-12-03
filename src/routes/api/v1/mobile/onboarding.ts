@@ -7,6 +7,7 @@ import {
 } from "@/lib/mobile/contracts";
 import { SELF_ASSIGNABLE_ROLES, type AppRole } from "@/lib/constants";
 import { resolveSelfAssignableRoleUpdate } from "@/lib/user.functions";
+import { slugifyVentureName } from "@/lib/ventures";
 
 /**
  * POST /api/v1/mobile/onboarding
@@ -145,11 +146,13 @@ export const Route = createFileRoute("/api/v1/mobile/onboarding")({
         );
 
         // 4. If user chose to create a venture and supplied a name, store baseline in founder_profiles
+        //    and also seed a canonical draft in `public.ventures` so Home & Build reflect it immediately.
         if (data.objective === "create_venture" || data.ventureName) {
+          const cleanVentureName = data.ventureName?.trim() || null;
           await ctx.supabase.from("founder_profiles").upsert(
             {
               user_id: ctx.userId,
-              venture_name: data.ventureName?.trim() || null,
+              venture_name: cleanVentureName,
               industry: data.industry || null,
               stage: data.ventureStage || "Idea",
               country: data.location || null,
@@ -158,6 +161,23 @@ export const Route = createFileRoute("/api/v1/mobile/onboarding")({
             },
             { onConflict: "user_id" },
           );
+
+          if (cleanVentureName && cleanVentureName.length >= 2) {
+            const existingVentures = await api.loadUserVenturesForMobile(ctx);
+            const alreadyExists = existingVentures.some(
+              (v) => v.name.toLowerCase() === cleanVentureName.toLowerCase(),
+            );
+            if (!alreadyExists) {
+              const slug = `${slugifyVentureName(cleanVentureName)}-${Math.random().toString(36).slice(2, 6)}`;
+              await ctx.supabase.rpc("create_venture_draft", {
+                _name: cleanVentureName,
+                _slug: slug,
+                _sector: data.industry || "Other",
+                _stage: data.ventureStage || "Idea",
+                _country: data.location || undefined,
+              });
+            }
+          }
         }
 
         const identity = await api.loadMobileIdentity(ctx);
