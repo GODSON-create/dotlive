@@ -14,28 +14,40 @@ import {
 
 export function TactileHeroButton({
   to,
+  onClick,
   children,
   showCompanion = true,
   className,
 }: {
-  to: string;
+  to?: string;
+  onClick?: () => void;
   children: ReactNode;
   showCompanion?: boolean;
   className?: string;
 }) {
+  const outerRingClass =
+    "group/btn relative inline-flex cursor-pointer rounded-full border border-border/90 bg-glass-bg p-1.5 backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-bento-volt/60 hover:shadow-[0_14px_40px_-14px_oklch(0.875_0.185_130/0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+  const innerPill = (
+    <span className="relative inline-flex h-12 items-center gap-3 rounded-full border border-[#121A17]/80 bg-bento-volt px-7 text-[15px] font-bold tracking-[-0.01em] text-bento-volt-fg shadow-[0_3px_0_0_#101916,inset_0_1px_0_rgba(255,255,255,0.55)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:-translate-y-0.5 group-hover/btn:shadow-[0_5px_0_0_#101916,inset_0_1px_0_rgba(255,255,255,0.7)] group-active/btn:translate-y-0.5 group-active/btn:shadow-[0_1px_0_0_#101916] sm:h-13 sm:px-8 sm:text-base">
+      <SparkHallmark className="size-3.5 text-bento-volt-fg/70 transition-transform duration-300 group-hover/btn:rotate-45" />
+      <span>{children}</span>
+      <KineticArrow className="text-bento-volt-fg" />
+    </span>
+  );
+
   return (
     <div className={cn("group/hero relative inline-flex items-center", className)}>
       {/* Outer concentric halo ring matching the attached template's double-ring pill geometry */}
-      <Link
-        to={to}
-        className="group/btn relative inline-flex rounded-full border border-border/90 bg-glass-bg p-1.5 backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-bento-volt/60 hover:shadow-[0_14px_40px_-14px_oklch(0.875_0.185_130/0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span className="relative inline-flex h-12 items-center gap-3 rounded-full border border-[#121A17]/80 bg-bento-volt px-7 text-[15px] font-bold tracking-[-0.01em] text-bento-volt-fg shadow-[0_3px_0_0_#101916,inset_0_1px_0_rgba(255,255,255,0.55)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:-translate-y-0.5 group-hover/btn:shadow-[0_5px_0_0_#101916,inset_0_1px_0_rgba(255,255,255,0.7)] group-active/btn:translate-y-0.5 group-active/btn:shadow-[0_1px_0_0_#101916] sm:h-13 sm:px-8 sm:text-base">
-          <SparkHallmark className="size-3.5 text-bento-volt-fg/70 transition-transform duration-300 group-hover/btn:rotate-45" />
-          <span>{children}</span>
-          <KineticArrow className="text-bento-volt-fg" />
-        </span>
-      </Link>
+      {to ? (
+        <Link to={to} onClick={onClick} className={outerRingClass}>
+          {innerPill}
+        </Link>
+      ) : (
+        <button type="button" onClick={onClick} className={outerRingClass}>
+          {innerPill}
+        </button>
+      )}
 
       {/* Interactive companion emblem perched cleanly beside the CTA */}
       {showCompanion && (

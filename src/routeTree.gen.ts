@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as Build2027RouteImport } from './routes/build-2027'
 import { Route as CommunitiesRouteImport } from './routes/communities'
 import { Route as DotRouteImport } from './routes/dot'
+import { Route as DotBuildRouteImport } from './routes/dot-build'
 import { Route as FounderScholarshipRouteImport } from './routes/founder-scholarship'
 import { Route as IgRouteImport } from './routes/ig'
 import { Route as InvestorsRouteImport } from './routes/investors'
@@ -79,6 +81,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Build2027Route = Build2027RouteImport.update({
+  id: '/build-2027',
+  path: '/build-2027',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CommunitiesRoute = CommunitiesRouteImport.update({
   id: '/communities',
   path: '/communities',
@@ -87,6 +94,11 @@ const CommunitiesRoute = CommunitiesRouteImport.update({
 const DotRoute = DotRouteImport.update({
   id: '/dot',
   path: '/dot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotBuildRoute = DotBuildRouteImport.update({
+  id: '/dot-build',
+  path: '/dot-build',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FounderScholarshipRoute = FounderScholarshipRouteImport.update({
@@ -354,8 +366,10 @@ const ApiV1PingPreviewsVentureRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/build-2027': typeof Build2027Route
   '/communities': typeof CommunitiesRoute
   '/dot': typeof DotRoute
+  '/dot-build': typeof DotBuildRoute
   '/founder-scholarship': typeof FounderScholarshipRoute
   '/ig': typeof IgRoute
   '/investors': typeof InvestorsRoute
@@ -410,8 +424,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/build-2027': typeof Build2027Route
   '/communities': typeof CommunitiesRoute
   '/dot': typeof DotRoute
+  '/dot-build': typeof DotBuildRoute
   '/founder-scholarship': typeof FounderScholarshipRoute
   '/ig': typeof IgRoute
   '/investors': typeof InvestorsRoute
@@ -468,8 +484,10 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/build-2027': typeof Build2027Route
   '/communities': typeof CommunitiesRoute
   '/dot': typeof DotRoute
+  '/dot-build': typeof DotBuildRoute
   '/founder-scholarship': typeof FounderScholarshipRoute
   '/ig': typeof IgRoute
   '/investors': typeof InvestorsRoute
@@ -526,8 +544,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/build-2027'
     | '/communities'
     | '/dot'
+    | '/dot-build'
     | '/founder-scholarship'
     | '/ig'
     | '/investors'
@@ -582,8 +602,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/build-2027'
     | '/communities'
     | '/dot'
+    | '/dot-build'
     | '/founder-scholarship'
     | '/ig'
     | '/investors'
@@ -639,8 +661,10 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/build-2027'
     | '/communities'
     | '/dot'
+    | '/dot-build'
     | '/founder-scholarship'
     | '/ig'
     | '/investors'
@@ -697,8 +721,10 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  Build2027Route: typeof Build2027Route
   CommunitiesRoute: typeof CommunitiesRoute
   DotRoute: typeof DotRoute
+  DotBuildRoute: typeof DotBuildRoute
   FounderScholarshipRoute: typeof FounderScholarshipRoute
   IgRoute: typeof IgRoute
   InvestorsRoute: typeof InvestorsRoute
@@ -747,6 +773,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/build-2027': {
+      id: '/build-2027'
+      path: '/build-2027'
+      fullPath: '/build-2027'
+      preLoaderRoute: typeof Build2027RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/communities': {
       id: '/communities'
       path: '/communities'
@@ -759,6 +792,13 @@ declare module '@tanstack/react-router' {
       path: '/dot'
       fullPath: '/dot'
       preLoaderRoute: typeof DotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dot-build': {
+      id: '/dot-build'
+      path: '/dot-build'
+      fullPath: '/dot-build'
+      preLoaderRoute: typeof DotBuildRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/founder-scholarship': {
@@ -1183,8 +1223,10 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  Build2027Route: Build2027Route,
   CommunitiesRoute: CommunitiesRoute,
   DotRoute: DotRoute,
+  DotBuildRoute: DotBuildRoute,
   FounderScholarshipRoute: FounderScholarshipRoute,
   IgRoute: IgRoute,
   InvestorsRoute: InvestorsRoute,

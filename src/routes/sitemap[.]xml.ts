@@ -15,6 +15,7 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async () => {
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly", priority: "1.0" },
+          { path: "/scholarship", changefreq: "weekly", priority: "0.9" },
           { path: "/platform", changefreq: "monthly", priority: "0.8" },
           { path: "/journey", changefreq: "monthly", priority: "0.8" },
           { path: "/communities", changefreq: "monthly", priority: "0.7" },

@@ -24,7 +24,7 @@ const columns = [
   {
     title: "Get Started",
     links: [
-      { label: "Founder Scholarship", to: "/scholarship" },
+      { label: "DOT BUILD 2027", to: "/scholarship" },
       { label: "Start on DOT", to: "/start" },
       { label: "Sign in", to: "/auth" },
     ],

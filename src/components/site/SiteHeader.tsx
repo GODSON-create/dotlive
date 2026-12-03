@@ -11,7 +11,7 @@ const navItems = [
   { label: "Progression", to: "/journey" },
   { label: "Communities", to: "/communities" },
   { label: "Investors", to: "/investors" },
-  { label: "Scholarship", to: "/scholarship" },
+  { label: "DOT BUILD", to: "/scholarship" },
 ];
 
 export function SiteHeader() {
