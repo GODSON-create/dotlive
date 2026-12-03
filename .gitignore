@@ -48,3 +48,14 @@ ios/App/build/
 .env
 .env.*
 !.env.example
+
+# Native Expo Mobile App (apps/mobile)
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/web-build/
+apps/mobile/node_modules/
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/.env
+apps/mobile/.env.*
+!apps/mobile/.env.example

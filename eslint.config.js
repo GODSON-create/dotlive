@@ -6,7 +6,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi", ".vercel", "android", "ios", "mobile-shell"] },
+  { ignores: ["dist", ".output", ".vinxi", ".vercel", "android", "ios", "mobile-shell", "apps/mobile"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

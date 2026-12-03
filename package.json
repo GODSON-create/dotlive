@@ -16,7 +16,11 @@
     "mobile:android:sync": "npx cap sync android",
     "mobile:android:apk-debug": "cd android && ./gradlew assembleDebug",
     "mobile:android:apk-release": "cd android && ./gradlew assembleRelease",
-    "mobile:android:aab-release": "cd android && ./gradlew bundleRelease"
+    "mobile:android:aab-release": "cd android && ./gradlew bundleRelease",
+    "mobile:native:start": "npm --prefix apps/mobile run start",
+    "mobile:native:typecheck": "npm --prefix apps/mobile run typecheck",
+    "mobile:native:export": "npm --prefix apps/mobile run export:android",
+    "mobile:native:prebuild:android": "npm --prefix apps/mobile run prebuild:android"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",

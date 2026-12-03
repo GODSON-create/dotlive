@@ -1,6 +1,10 @@
-# DOT Mobile Application — Android Build, Signing, Testing & iOS Readiness
+# [EXPERIMENTAL PROTOTYPE] DOT Capacitor WebView Wrapper — Reference Notes
 
-## 1. Architecture Summary & Remote-Server Trade-Offs
+> **Important Direction Notice:** This Capacitor WebView wrapper (`android/`, `capacitor.config.ts`, `mobile-shell/`) is preserved strictly as an **experimental prototype** for reference (deep-link schemes, bundle identifiers, Gradle setup, and visual assets). **Do not distribute the Capacitor WebView APK as the final DOT Mobile application.**
+>
+> **Active Native Mobile Application:** DOT's shipping native mobile application is built with **React Native + Expo + Expo Router** in `apps/mobile/`, documented in [docs/dot-mobile-native-architecture.md](./dot-mobile-native-architecture.md).
+
+## 1. Architecture Summary & Remote-Server Trade-Offs (Experimental Prototype)
 
 DOT uses **Capacitor** on top of the existing TanStack Start + React 19 + Vite + Supabase + Vercel platform — zero duplicate mobile backends, zero separate user identities, and zero competing venture or programme tables.
 

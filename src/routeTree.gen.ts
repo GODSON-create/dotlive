@@ -63,6 +63,14 @@ import { Route as AuthenticatedBuildVenturesNewRouteImport } from './routes/_aut
 import { Route as ApiPublicPingLinkCallbackRouteImport } from './routes/api/public/ping/link-callback'
 import { Route as ApiPublicPingWebhookRouteImport } from './routes/api/public/ping/webhook'
 import { Route as ApiPublicWebhooksPaystackRouteImport } from './routes/api/public/webhooks/paystack'
+import { Route as ApiV1MobileBootstrapRouteImport } from './routes/api/v1/mobile/bootstrap'
+import { Route as ApiV1MobileGriotRouteImport } from './routes/api/v1/mobile/griot'
+import { Route as ApiV1MobileHomeRouteImport } from './routes/api/v1/mobile/home'
+import { Route as ApiV1MobileLearnRouteImport } from './routes/api/v1/mobile/learn'
+import { Route as ApiV1MobileNetworkRouteImport } from './routes/api/v1/mobile/network'
+import { Route as ApiV1MobileOnboardingRouteImport } from './routes/api/v1/mobile/onboarding'
+import { Route as ApiV1MobileProfileRouteImport } from './routes/api/v1/mobile/profile'
+import { Route as ApiV1MobileVenturesRouteImport } from './routes/api/v1/mobile/ventures'
 import { Route as ApiV1PingDispatchRouteImport } from './routes/api/v1/ping/dispatch'
 import { Route as ApiV1PingLinkCallbackRouteImport } from './routes/api/v1/ping/link-callback'
 import { Route as ApiV1PingWebhookRouteImport } from './routes/api/v1/ping/webhook'
@@ -348,6 +356,46 @@ const ApiPublicWebhooksPaystackRoute =
     path: '/api/public/webhooks/paystack',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1MobileBootstrapRoute = ApiV1MobileBootstrapRouteImport.update({
+  id: '/api/v1/mobile/bootstrap',
+  path: '/api/v1/mobile/bootstrap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MobileGriotRoute = ApiV1MobileGriotRouteImport.update({
+  id: '/api/v1/mobile/griot',
+  path: '/api/v1/mobile/griot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MobileHomeRoute = ApiV1MobileHomeRouteImport.update({
+  id: '/api/v1/mobile/home',
+  path: '/api/v1/mobile/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MobileLearnRoute = ApiV1MobileLearnRouteImport.update({
+  id: '/api/v1/mobile/learn',
+  path: '/api/v1/mobile/learn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MobileNetworkRoute = ApiV1MobileNetworkRouteImport.update({
+  id: '/api/v1/mobile/network',
+  path: '/api/v1/mobile/network',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MobileOnboardingRoute = ApiV1MobileOnboardingRouteImport.update({
+  id: '/api/v1/mobile/onboarding',
+  path: '/api/v1/mobile/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MobileProfileRoute = ApiV1MobileProfileRouteImport.update({
+  id: '/api/v1/mobile/profile',
+  path: '/api/v1/mobile/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MobileVenturesRoute = ApiV1MobileVenturesRouteImport.update({
+  id: '/api/v1/mobile/ventures',
+  path: '/api/v1/mobile/ventures',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1PingDispatchRoute = ApiV1PingDispatchRouteImport.update({
   id: '/api/v1/ping/dispatch',
   path: '/api/v1/ping/dispatch',
@@ -424,6 +472,14 @@ export interface FileRoutesByFullPath {
   '/api/public/ping/link-callback': typeof ApiPublicPingLinkCallbackRoute
   '/api/public/ping/webhook': typeof ApiPublicPingWebhookRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/api/v1/mobile/bootstrap': typeof ApiV1MobileBootstrapRoute
+  '/api/v1/mobile/griot': typeof ApiV1MobileGriotRoute
+  '/api/v1/mobile/home': typeof ApiV1MobileHomeRoute
+  '/api/v1/mobile/learn': typeof ApiV1MobileLearnRoute
+  '/api/v1/mobile/network': typeof ApiV1MobileNetworkRoute
+  '/api/v1/mobile/onboarding': typeof ApiV1MobileOnboardingRoute
+  '/api/v1/mobile/profile': typeof ApiV1MobileProfileRoute
+  '/api/v1/mobile/ventures': typeof ApiV1MobileVenturesRoute
   '/api/v1/ping/dispatch': typeof ApiV1PingDispatchRoute
   '/api/v1/ping/link-callback': typeof ApiV1PingLinkCallbackRoute
   '/api/v1/ping/webhook': typeof ApiV1PingWebhookRoute
@@ -483,6 +539,14 @@ export interface FileRoutesByTo {
   '/api/public/ping/link-callback': typeof ApiPublicPingLinkCallbackRoute
   '/api/public/ping/webhook': typeof ApiPublicPingWebhookRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/api/v1/mobile/bootstrap': typeof ApiV1MobileBootstrapRoute
+  '/api/v1/mobile/griot': typeof ApiV1MobileGriotRoute
+  '/api/v1/mobile/home': typeof ApiV1MobileHomeRoute
+  '/api/v1/mobile/learn': typeof ApiV1MobileLearnRoute
+  '/api/v1/mobile/network': typeof ApiV1MobileNetworkRoute
+  '/api/v1/mobile/onboarding': typeof ApiV1MobileOnboardingRoute
+  '/api/v1/mobile/profile': typeof ApiV1MobileProfileRoute
+  '/api/v1/mobile/ventures': typeof ApiV1MobileVenturesRoute
   '/api/v1/ping/dispatch': typeof ApiV1PingDispatchRoute
   '/api/v1/ping/link-callback': typeof ApiV1PingLinkCallbackRoute
   '/api/v1/ping/webhook': typeof ApiV1PingWebhookRoute
@@ -544,6 +608,14 @@ export interface FileRoutesById {
   '/api/public/ping/link-callback': typeof ApiPublicPingLinkCallbackRoute
   '/api/public/ping/webhook': typeof ApiPublicPingWebhookRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/api/v1/mobile/bootstrap': typeof ApiV1MobileBootstrapRoute
+  '/api/v1/mobile/griot': typeof ApiV1MobileGriotRoute
+  '/api/v1/mobile/home': typeof ApiV1MobileHomeRoute
+  '/api/v1/mobile/learn': typeof ApiV1MobileLearnRoute
+  '/api/v1/mobile/network': typeof ApiV1MobileNetworkRoute
+  '/api/v1/mobile/onboarding': typeof ApiV1MobileOnboardingRoute
+  '/api/v1/mobile/profile': typeof ApiV1MobileProfileRoute
+  '/api/v1/mobile/ventures': typeof ApiV1MobileVenturesRoute
   '/api/v1/ping/dispatch': typeof ApiV1PingDispatchRoute
   '/api/v1/ping/link-callback': typeof ApiV1PingLinkCallbackRoute
   '/api/v1/ping/webhook': typeof ApiV1PingWebhookRoute
@@ -605,6 +677,14 @@ export interface FileRouteTypes {
     | '/api/public/ping/link-callback'
     | '/api/public/ping/webhook'
     | '/api/public/webhooks/paystack'
+    | '/api/v1/mobile/bootstrap'
+    | '/api/v1/mobile/griot'
+    | '/api/v1/mobile/home'
+    | '/api/v1/mobile/learn'
+    | '/api/v1/mobile/network'
+    | '/api/v1/mobile/onboarding'
+    | '/api/v1/mobile/profile'
+    | '/api/v1/mobile/ventures'
     | '/api/v1/ping/dispatch'
     | '/api/v1/ping/link-callback'
     | '/api/v1/ping/webhook'
@@ -664,6 +744,14 @@ export interface FileRouteTypes {
     | '/api/public/ping/link-callback'
     | '/api/public/ping/webhook'
     | '/api/public/webhooks/paystack'
+    | '/api/v1/mobile/bootstrap'
+    | '/api/v1/mobile/griot'
+    | '/api/v1/mobile/home'
+    | '/api/v1/mobile/learn'
+    | '/api/v1/mobile/network'
+    | '/api/v1/mobile/onboarding'
+    | '/api/v1/mobile/profile'
+    | '/api/v1/mobile/ventures'
     | '/api/v1/ping/dispatch'
     | '/api/v1/ping/link-callback'
     | '/api/v1/ping/webhook'
@@ -724,6 +812,14 @@ export interface FileRouteTypes {
     | '/api/public/ping/link-callback'
     | '/api/public/ping/webhook'
     | '/api/public/webhooks/paystack'
+    | '/api/v1/mobile/bootstrap'
+    | '/api/v1/mobile/griot'
+    | '/api/v1/mobile/home'
+    | '/api/v1/mobile/learn'
+    | '/api/v1/mobile/network'
+    | '/api/v1/mobile/onboarding'
+    | '/api/v1/mobile/profile'
+    | '/api/v1/mobile/ventures'
     | '/api/v1/ping/dispatch'
     | '/api/v1/ping/link-callback'
     | '/api/v1/ping/webhook'
@@ -757,6 +853,14 @@ export interface RootRouteChildren {
   ApiPublicPingLinkCallbackRoute: typeof ApiPublicPingLinkCallbackRoute
   ApiPublicPingWebhookRoute: typeof ApiPublicPingWebhookRoute
   ApiPublicWebhooksPaystackRoute: typeof ApiPublicWebhooksPaystackRoute
+  ApiV1MobileBootstrapRoute: typeof ApiV1MobileBootstrapRoute
+  ApiV1MobileGriotRoute: typeof ApiV1MobileGriotRoute
+  ApiV1MobileHomeRoute: typeof ApiV1MobileHomeRoute
+  ApiV1MobileLearnRoute: typeof ApiV1MobileLearnRoute
+  ApiV1MobileNetworkRoute: typeof ApiV1MobileNetworkRoute
+  ApiV1MobileOnboardingRoute: typeof ApiV1MobileOnboardingRoute
+  ApiV1MobileProfileRoute: typeof ApiV1MobileProfileRoute
+  ApiV1MobileVenturesRoute: typeof ApiV1MobileVenturesRoute
   ApiV1PingDispatchRoute: typeof ApiV1PingDispatchRoute
   ApiV1PingLinkCallbackRoute: typeof ApiV1PingLinkCallbackRoute
   ApiV1PingWebhookRoute: typeof ApiV1PingWebhookRoute
@@ -1143,6 +1247,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksPaystackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/mobile/bootstrap': {
+      id: '/api/v1/mobile/bootstrap'
+      path: '/api/v1/mobile/bootstrap'
+      fullPath: '/api/v1/mobile/bootstrap'
+      preLoaderRoute: typeof ApiV1MobileBootstrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/mobile/griot': {
+      id: '/api/v1/mobile/griot'
+      path: '/api/v1/mobile/griot'
+      fullPath: '/api/v1/mobile/griot'
+      preLoaderRoute: typeof ApiV1MobileGriotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/mobile/home': {
+      id: '/api/v1/mobile/home'
+      path: '/api/v1/mobile/home'
+      fullPath: '/api/v1/mobile/home'
+      preLoaderRoute: typeof ApiV1MobileHomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/mobile/learn': {
+      id: '/api/v1/mobile/learn'
+      path: '/api/v1/mobile/learn'
+      fullPath: '/api/v1/mobile/learn'
+      preLoaderRoute: typeof ApiV1MobileLearnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/mobile/network': {
+      id: '/api/v1/mobile/network'
+      path: '/api/v1/mobile/network'
+      fullPath: '/api/v1/mobile/network'
+      preLoaderRoute: typeof ApiV1MobileNetworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/mobile/onboarding': {
+      id: '/api/v1/mobile/onboarding'
+      path: '/api/v1/mobile/onboarding'
+      fullPath: '/api/v1/mobile/onboarding'
+      preLoaderRoute: typeof ApiV1MobileOnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/mobile/profile': {
+      id: '/api/v1/mobile/profile'
+      path: '/api/v1/mobile/profile'
+      fullPath: '/api/v1/mobile/profile'
+      preLoaderRoute: typeof ApiV1MobileProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/mobile/ventures': {
+      id: '/api/v1/mobile/ventures'
+      path: '/api/v1/mobile/ventures'
+      fullPath: '/api/v1/mobile/ventures'
+      preLoaderRoute: typeof ApiV1MobileVenturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/ping/dispatch': {
       id: '/api/v1/ping/dispatch'
       path: '/api/v1/ping/dispatch'
@@ -1268,6 +1428,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPingLinkCallbackRoute: ApiPublicPingLinkCallbackRoute,
   ApiPublicPingWebhookRoute: ApiPublicPingWebhookRoute,
   ApiPublicWebhooksPaystackRoute: ApiPublicWebhooksPaystackRoute,
+  ApiV1MobileBootstrapRoute: ApiV1MobileBootstrapRoute,
+  ApiV1MobileGriotRoute: ApiV1MobileGriotRoute,
+  ApiV1MobileHomeRoute: ApiV1MobileHomeRoute,
+  ApiV1MobileLearnRoute: ApiV1MobileLearnRoute,
+  ApiV1MobileNetworkRoute: ApiV1MobileNetworkRoute,
+  ApiV1MobileOnboardingRoute: ApiV1MobileOnboardingRoute,
+  ApiV1MobileProfileRoute: ApiV1MobileProfileRoute,
+  ApiV1MobileVenturesRoute: ApiV1MobileVenturesRoute,
   ApiV1PingDispatchRoute: ApiV1PingDispatchRoute,
   ApiV1PingLinkCallbackRoute: ApiV1PingLinkCallbackRoute,
   ApiV1PingWebhookRoute: ApiV1PingWebhookRoute,
