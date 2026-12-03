@@ -31,3 +31,20 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Mobile / Android / iOS build outputs & signing secrets (never commit!)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/app/google-services.json
+ios/App/Pods/
+ios/App/build/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env
+.env.*
+!.env.example

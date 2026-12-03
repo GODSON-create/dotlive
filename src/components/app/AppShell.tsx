@@ -83,6 +83,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWallet } from "@/hooks/use-dot-data";
 import { StatusIndicator } from "@/components/dot/DotPrimitives";
+import {
+  isNativeCapacitorRuntime,
+  requestNativePushPermissions,
+} from "@/lib/mobile/capacitor";
 
 interface NavItem {
   label: string;
@@ -103,7 +107,15 @@ const PRIMARY_NAV: NavItem[] = [
     label: "Build",
     to: "/build",
     icon: Layers,
-    matchPrefixes: ["/build", "/vantage", "/challenge", "/foundry", "/spotlight", "/pitchathons"],
+    matchPrefixes: [
+      "/build",
+      "/dot-build-programme",
+      "/vantage",
+      "/challenge",
+      "/foundry",
+      "/spotlight",
+      "/pitchathons",
+    ],
   },
   { label: "FINDR", to: "/findr", icon: Compass, matchPrefixes: ["/findr"] },
   {
@@ -116,6 +128,7 @@ const PRIMARY_NAV: NavItem[] = [
 ];
 
 const SECONDARY_NAV: NavItem[] = [
+  { label: "DOT BUILD 2027", to: "/dot-build-programme", icon: Sparkles },
   { label: "AVA Readiness", to: "/vantage", icon: Gauge },
   { label: "Builders Challenge", to: "/challenge", icon: CalendarCheck },
   { label: "Spotlight", to: "/spotlight", icon: Sparkles },
@@ -905,6 +918,30 @@ export function AppShell({ children }: { children: ReactNode }) {
             </SheetDescription>
           </SheetHeader>
           <div className="mt-5 space-y-3">
+            {isNativeCapacitorRuntime() && (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-xs">
+                <div>
+                  <p className="font-semibold text-foreground">Device Push Alerts</p>
+                  <p className="text-muted-foreground">
+                    Enable Android notifications for DOT BUILD &amp; venture updates.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="default"
+                  onClick={async () => {
+                    const res = await requestNativePushPermissions();
+                    if (res.granted) {
+                      toast.success("Device notification permissions enabled.");
+                    } else {
+                      toast.info("Enable notifications in Android Settings to receive alerts.");
+                    }
+                  }}
+                >
+                  Enable
+                </Button>
+              </div>
+            )}
             {notifications.length === 0 ? (
               <div className="rounded-[20px] border border-border bg-surface-elevated/50 p-6 text-center space-y-2">
                 <Bell className="mx-auto size-6 text-muted-foreground" strokeWidth={1.6} />

@@ -35,6 +35,7 @@ import { Route as AuthenticatedChallengeReportRouteImport } from './routes/_auth
 import { Route as AuthenticatedCommunityRouteImport } from './routes/_authenticated/community'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDemoRouteImport } from './routes/_authenticated/demo'
+import { Route as AuthenticatedDotBuildProgrammeRouteImport } from './routes/_authenticated/dot-build-programme'
 import { Route as AuthenticatedFindrRouteImport } from './routes/_authenticated/findr'
 import { Route as AuthenticatedFoundryRouteImport } from './routes/_authenticated/foundry'
 import { Route as AuthenticatedInvestRouteImport } from './routes/_authenticated/invest'
@@ -198,6 +199,12 @@ const AuthenticatedDemoRoute = AuthenticatedDemoRouteImport.update({
   path: '/demo',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDotBuildProgrammeRoute =
+  AuthenticatedDotBuildProgrammeRouteImport.update({
+    id: '/dot-build-programme',
+    path: '/dot-build-programme',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedFindrRoute = AuthenticatedFindrRouteImport.update({
   id: '/findr',
   path: '/findr',
@@ -389,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/community': typeof AuthenticatedCommunityRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/demo': typeof AuthenticatedDemoRoute
+  '/dot-build-programme': typeof AuthenticatedDotBuildProgrammeRoute
   '/findr': typeof AuthenticatedFindrRoute
   '/foundry': typeof AuthenticatedFoundryRoute
   '/invest': typeof AuthenticatedInvestRoute
@@ -447,6 +455,7 @@ export interface FileRoutesByTo {
   '/community': typeof AuthenticatedCommunityRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/demo': typeof AuthenticatedDemoRoute
+  '/dot-build-programme': typeof AuthenticatedDotBuildProgrammeRoute
   '/findr': typeof AuthenticatedFindrRoute
   '/foundry': typeof AuthenticatedFoundryRoute
   '/invest': typeof AuthenticatedInvestRoute
@@ -507,6 +516,7 @@ export interface FileRoutesById {
   '/_authenticated/community': typeof AuthenticatedCommunityRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/demo': typeof AuthenticatedDemoRoute
+  '/_authenticated/dot-build-programme': typeof AuthenticatedDotBuildProgrammeRoute
   '/_authenticated/findr': typeof AuthenticatedFindrRoute
   '/_authenticated/foundry': typeof AuthenticatedFoundryRoute
   '/_authenticated/invest': typeof AuthenticatedInvestRoute
@@ -567,6 +577,7 @@ export interface FileRouteTypes {
     | '/community'
     | '/dashboard'
     | '/demo'
+    | '/dot-build-programme'
     | '/findr'
     | '/foundry'
     | '/invest'
@@ -625,6 +636,7 @@ export interface FileRouteTypes {
     | '/community'
     | '/dashboard'
     | '/demo'
+    | '/dot-build-programme'
     | '/findr'
     | '/foundry'
     | '/invest'
@@ -684,6 +696,7 @@ export interface FileRouteTypes {
     | '/_authenticated/community'
     | '/_authenticated/dashboard'
     | '/_authenticated/demo'
+    | '/_authenticated/dot-build-programme'
     | '/_authenticated/findr'
     | '/_authenticated/foundry'
     | '/_authenticated/invest'
@@ -934,6 +947,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDemoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/dot-build-programme': {
+      id: '/_authenticated/dot-build-programme'
+      path: '/dot-build-programme'
+      fullPath: '/dot-build-programme'
+      preLoaderRoute: typeof AuthenticatedDotBuildProgrammeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/findr': {
       id: '/_authenticated/findr'
       path: '/findr'
@@ -1163,6 +1183,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCommunityRoute: typeof AuthenticatedCommunityRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDemoRoute: typeof AuthenticatedDemoRoute
+  AuthenticatedDotBuildProgrammeRoute: typeof AuthenticatedDotBuildProgrammeRoute
   AuthenticatedFindrRoute: typeof AuthenticatedFindrRoute
   AuthenticatedFoundryRoute: typeof AuthenticatedFoundryRoute
   AuthenticatedInvestRoute: typeof AuthenticatedInvestRoute
@@ -1193,6 +1214,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCommunityRoute: AuthenticatedCommunityRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDemoRoute: AuthenticatedDemoRoute,
+  AuthenticatedDotBuildProgrammeRoute: AuthenticatedDotBuildProgrammeRoute,
   AuthenticatedFindrRoute: AuthenticatedFindrRoute,
   AuthenticatedFoundryRoute: AuthenticatedFoundryRoute,
   AuthenticatedInvestRoute: AuthenticatedInvestRoute,

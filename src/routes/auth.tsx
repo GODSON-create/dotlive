@@ -18,6 +18,11 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { consumePendingDeepLink, sanitizeInternalDestination } from "@/lib/ping/deep-links";
+import {
+  DOT_NATIVE_APP_ID,
+  isNativeCapacitorRuntime,
+  openExternalInAppBrowser,
+} from "@/lib/mobile/capacitor";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
@@ -60,6 +65,29 @@ function AuthPage() {
         typeof window !== "undefined"
           ? sanitizeInternalDestination(new URLSearchParams(window.location.search).get("next"))
           : null;
+
+      // Inside Android/iOS Capacitor WebViews, Google blocks embedded WebView OAuth
+      // (403 disallowed_useragent). Launch Chrome Custom Tabs / Safari View Controller
+      // and return via the registered custom app scheme `cv.dotlive.app://auth-callback`.
+      if (isNativeCapacitorRuntime()) {
+        const callbackUrl = next
+          ? `${DOT_NATIVE_APP_ID}://auth-callback?next=${encodeURIComponent(next)}`
+          : `${DOT_NATIVE_APP_ID}://auth-callback`;
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: callbackUrl,
+            skipBrowserRedirect: true,
+          },
+        });
+        if (error) throw error;
+        if (data?.url) {
+          await openExternalInAppBrowser(data.url);
+          setBusy(false);
+          return;
+        }
+      }
+
       const redirectUri = next
         ? `${window.location.origin}/auth?next=${encodeURIComponent(next)}`
         : `${window.location.origin}/auth`;

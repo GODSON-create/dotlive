@@ -231,6 +231,16 @@ function Dashboard() {
         tone: "emerald",
       });
     }
+    items.push({
+      id: "dot-build-2027",
+      title: "DOT BUILD 2027 · $100,000 Builder Package",
+      detail:
+        "Manage your builder profile, Route A/B application, mutual-consent team matching, and 90-day sprint deliverables.",
+      to: "/dot-build-programme",
+      cta: "Open programme",
+      tone: "gold",
+    });
+
     if (memberships.length === 0) {
       items.push({
         id: "join-community",

@@ -10,6 +10,9 @@
 const ALLOWED_DEEP_LINK_PREFIXES = [
   "/dashboard",
   "/build",
+  "/dot-build-programme",
+  "/dot-build",
+  "/build-2027",
   "/findr",
   "/venture/",
   "/wallet",
