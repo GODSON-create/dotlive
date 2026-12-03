@@ -764,7 +764,7 @@ export function DotBuildWaitlistFlow({
       steps={steps}
       onSubmit={handleSubmit}
       submitting={submitting}
-      submitLabel="Join the Free Waitlist"
+      submitLabel="Submit Free Waitlist Application"
       draftSavedAt={savedAt}
       onResetDraft={clear}
     />

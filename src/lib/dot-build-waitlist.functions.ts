@@ -84,25 +84,27 @@ export const getDotBuildPackageConfigFn = createServerFn({ method: "GET" }).hand
     summary: PackageValuationSummary;
   }> => {
     try {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const db = supabaseAdmin as unknown as DynamicTableClient;
-      const { data, error } = await db
-        .from("dot_build_package_config")
-        .select(
-          "component_key, title, subtitle, duration_label, stated_value_usd, valuation_status, benefit_type, deliverables, qualification_note, sort_order, updated_at",
-        )
-        .eq("cohort", DOT_BUILD_COHORT)
-        .order("sort_order", { ascending: true });
+      if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const db = supabaseAdmin as unknown as DynamicTableClient;
+        const { data, error } = await db
+          .from("dot_build_package_config")
+          .select(
+            "component_key, title, subtitle, duration_label, stated_value_usd, valuation_status, benefit_type, deliverables, qualification_note, sort_order, updated_at",
+          )
+          .eq("cohort", DOT_BUILD_COHORT)
+          .order("sort_order", { ascending: true });
 
-      if (!error && Array.isArray(data) && data.length > 0) {
-        const components = mergePackageConfigRows(
-          data as Parameters<typeof mergePackageConfigRows>[0],
-        );
-        return {
-          source: "database",
-          components,
-          summary: computePackageValuationSummary(components),
-        };
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const components = mergePackageConfigRows(
+            data as Parameters<typeof mergePackageConfigRows>[0],
+          );
+          return {
+            source: "database",
+            components,
+            summary: computePackageValuationSummary(components),
+          };
+        }
       }
     } catch {
       // Fallback when server admin env or migration 0013 is not yet provisioned
@@ -137,6 +139,13 @@ export const joinDotBuildWaitlistFn = createServerFn({ method: "POST" })
         alreadyRegistered: false,
         entryRoute: data.entryRoute,
       };
+    }
+
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      console.error("[DOT BUILD Waitlist] Server Supabase admin credentials are not configured.");
+      throw new Error(
+        "Waitlist registration is temporarily unavailable while programme infrastructure finishes provisioning. Please try again shortly.",
+      );
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

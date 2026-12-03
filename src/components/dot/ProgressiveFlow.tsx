@@ -66,29 +66,27 @@ export function useProgressiveDraft<T extends Record<string, unknown>>(
   storageKey: string,
   initialValue: T,
 ) {
-  const [state, setState] = useState<T>(() => {
-    if (typeof window === "undefined") return initialValue;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (!raw) return initialValue;
-      const parsed = JSON.parse(raw) as { data?: Partial<T> };
-      return { ...initialValue, ...(parsed.data ?? {}) };
-    } catch {
-      return initialValue;
-    }
-  });
+  // Always initialize identically on SSR and initial client render to prevent hydration mismatches,
+  // then hydrate any saved localStorage draft cleanly after mount.
+  const [state, setState] = useState<T>(initialValue);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
 
-  const [savedAt, setSavedAt] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     try {
       const raw = localStorage.getItem(storageKey);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as { savedAt?: string };
-      return parsed.savedAt ?? null;
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { data?: Partial<T>; savedAt?: string };
+      if (parsed.data && typeof parsed.data === "object") {
+        setState((prev) => ({ ...prev, ...parsed.data }));
+      }
+      if (parsed.savedAt) {
+        setSavedAt(parsed.savedAt);
+      }
     } catch {
-      return null;
+      // Ignore malformed local draft storage
     }
-  });
+  }, [storageKey]);
 
   const patch = useCallback(
     (updates: Partial<T>) => {

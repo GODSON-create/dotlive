@@ -30,7 +30,9 @@ export function SiteHeader() {
       <div
         className={cn(
           "dot-glass mx-auto flex max-w-6xl items-center justify-between rounded-full px-3.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-4",
-          scrolled ? "h-14 shadow-[0_18px_44px_-16px_rgba(0,0,0,0.45)]" : "h-[60px]",
+          scrolled
+            ? "h-14 border-border bg-background/95 shadow-[0_18px_44px_-16px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+            : "h-[60px] bg-background/85 backdrop-blur-xl",
         )}
       >
         <Logo className="pl-0.5" />

@@ -227,7 +227,7 @@ function AuthPage() {
           </div>
         </div>
       </header>
-      <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-12 pt-6">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-12 pt-6">
         <div className="dot-glass-panel rounded-[32px] p-6 sm:p-8">
           {mode === "otp-verify" ? (
             <div className="space-y-6 text-center">
@@ -430,7 +430,7 @@ function AuthPage() {
             </>
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }
