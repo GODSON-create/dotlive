@@ -20,37 +20,23 @@ const updateCampaignInput = z.object({
 
 export const submitSpotlightCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
+  .inputValidator((data: unknown) => {
+    const payload =
+      data && typeof data === "object" && "data" in data ? (data as { data: unknown }).data : data;
     return submitCampaignInput.parse(payload);
   })
   .handler(async ({ data, context }) => {
     const { supabase } = context;
 
-    // Map packages to costs
-    const packageCosts: Record<string, number> = {
-      Starter: 20000,
-      Growth: 50000,
-      Premium: 200000,
-    };
-    const cost = packageCosts[data.packageType];
-
-    // Map packages to target impressions
-    const targetImpressions: Record<string, number> = {
-      Starter: 10000,
-      Growth: 30000,
-      Premium: 150000,
-    };
-
-    // Atomic debit + campaign insert in one PostgreSQL transaction (migration 0009, fixes SEC-03)
+    // Canonical Spotlight pricing & target impressions are enforced strictly in PostgreSQL
+    // by the single server-authoritative `create_spotlight_campaign_atomic` RPC (migration 0010).
+    // Client-supplied cost/impression parameters are intentionally omitted.
     const { data: campaign, error: atomicErr } = await supabase.rpc(
       "create_spotlight_campaign_atomic",
       {
-        _venture_name: data.ventureName,
-        _pitch: data.pitch,
+        _venture_name: data.ventureName.trim(),
+        _pitch: data.pitch.trim(),
         _package_type: data.packageType,
-        _cost_dot: cost,
-        _target_impressions: targetImpressions[data.packageType],
       },
     );
 
@@ -99,18 +85,14 @@ export const getAdminCampaigns = createServerFn({ method: "GET" })
 
     if (error) throw new Error(error.message);
 
-    const userIds = Array.from(
-      new Set((campaigns ?? []).map((c) => c.user_id).filter(Boolean)),
-    );
+    const userIds = Array.from(new Set((campaigns ?? []).map((c) => c.user_id).filter(Boolean)));
     let profileMap = new Map<string, { name: string | null; email: string | null }>();
     if (userIds.length > 0) {
       const { data: profiles } = await supabaseAdmin
         .from("profiles")
         .select("id, name, email")
         .in("id", userIds);
-      profileMap = new Map(
-        (profiles ?? []).map((p) => [p.id, { name: p.name, email: p.email }]),
-      );
+      profileMap = new Map((profiles ?? []).map((p) => [p.id, { name: p.name, email: p.email }]));
     }
 
     return (campaigns ?? []).map((c) => ({
@@ -121,8 +103,9 @@ export const getAdminCampaigns = createServerFn({ method: "GET" })
 
 export const updateCampaignStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
+  .inputValidator((data: unknown) => {
+    const payload =
+      data && typeof data === "object" && "data" in data ? (data as { data: unknown }).data : data;
     return updateCampaignInput.parse(payload);
   })
   .handler(async ({ data, context }) => {

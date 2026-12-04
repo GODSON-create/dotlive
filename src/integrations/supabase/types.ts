@@ -2969,10 +2969,8 @@ export type Database = {
       }
       create_spotlight_campaign_atomic: {
         Args: {
-          _cost_dot: number
           _package_type: string
           _pitch: string
-          _target_impressions: number
           _venture_name: string
         }
         Returns: Database["public"]["Tables"]["spotlight_campaigns"]["Row"]

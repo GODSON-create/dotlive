@@ -3,7 +3,10 @@
 
 BEGIN;
 
+DROP TRIGGER IF EXISTS trg_dot_build_audit_log_no_truncate ON public.dot_build_audit_log;
+DROP TRIGGER IF EXISTS trg_dot_build_audit_log_no_update_delete ON public.dot_build_audit_log;
 DROP TABLE IF EXISTS public.dot_build_audit_log CASCADE;
+DROP FUNCTION IF EXISTS public.dot_build_audit_log_block_mutation();
 DROP TABLE IF EXISTS public.dot_build_investment_records CASCADE;
 DROP TABLE IF EXISTS public.dot_build_evaluations CASCADE;
 DROP TABLE IF EXISTS public.dot_build_resource_entitlements CASCADE;

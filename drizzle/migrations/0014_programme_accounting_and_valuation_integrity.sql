@@ -322,8 +322,11 @@ CREATE INDEX IF NOT EXISTS idx_dot_prog_fin_ledger_cat
   ON public.dot_programme_financial_ledger (programme_id, entry_category, accounting_period);
 
 -- ---------------------------------------------------------------------------
--- 7. Reporting View: Unique vs Overlap Counts (security_invoker = true)
+-- 7. Reporting Views: Programme Totals (Zero Join Fan-Out) & Independent Unique Reach
 -- ---------------------------------------------------------------------------
+-- Pre-aggregate enrollments and entitlements independently per programme_id before
+-- joining to dot_programmes so 1:N enrollments x 1:N entitlements can never produce
+-- a Cartesian join fan-out or multiply delivered values / entitlement counts.
 CREATE OR REPLACE VIEW public.dot_programme_accounting_summary
 WITH (security_invoker = true) AS
 SELECT
@@ -333,33 +336,107 @@ SELECT
   p.target_participants,
   p.stated_package_value_usd,
   p.total_stated_allocation_usd,
-  COUNT(DISTINCT e.user_id) FILTER (
-    WHERE e.enrollment_status IN ('admitted', 'active', 'completed')
-  ) AS active_participant_count,
-  COUNT(DISTINCT e.user_id) FILTER (
-    WHERE e.enrollment_status IN ('waitlisted', 'applied')
-  ) AS pipeline_applicant_count,
-  COALESCE(SUM(ent.stated_value_snapshot_usd) FILTER (
-    WHERE ent.entitlement_status = 'delivered'
-  ), 0) AS delivered_stated_value_usd,
-  COUNT(ent.id) FILTER (WHERE ent.entitlement_status = 'allocated') AS entitlements_allocated,
-  COUNT(ent.id) FILTER (WHERE ent.entitlement_status = 'activated') AS entitlements_activated,
-  COUNT(ent.id) FILTER (WHERE ent.entitlement_status = 'delivered') AS entitlements_delivered,
-  COUNT(ent.id) FILTER (WHERE ent.entitlement_status IN ('suspended', 'revoked')) AS entitlements_suspended_or_revoked
+  COALESCE(e_agg.active_participant_count, 0)::bigint AS active_participant_count,
+  COALESCE(e_agg.pipeline_applicant_count, 0)::bigint AS pipeline_applicant_count,
+  COALESCE(ent_agg.delivered_stated_value_usd, 0)::bigint AS delivered_stated_value_usd,
+  COALESCE(ent_agg.entitlements_allocated, 0)::bigint AS entitlements_allocated,
+  COALESCE(ent_agg.entitlements_activated, 0)::bigint AS entitlements_activated,
+  COALESCE(ent_agg.entitlements_delivered, 0)::bigint AS entitlements_delivered,
+  COALESCE(ent_agg.entitlements_suspended_or_revoked, 0)::bigint AS entitlements_suspended_or_revoked
 FROM public.dot_programmes p
-LEFT JOIN public.dot_programme_enrollments e ON e.programme_id = p.id
-LEFT JOIN public.dot_programme_entitlements ent ON ent.programme_id = p.id
-GROUP BY p.id;
+LEFT JOIN (
+  SELECT
+    e.programme_id,
+    COUNT(DISTINCT e.user_id) FILTER (
+      WHERE e.enrollment_status IN ('admitted', 'active', 'completed')
+    ) AS active_participant_count,
+    COUNT(DISTINCT e.user_id) FILTER (
+      WHERE e.enrollment_status IN ('waitlisted', 'applied')
+    ) AS pipeline_applicant_count
+  FROM public.dot_programme_enrollments e
+  GROUP BY e.programme_id
+) e_agg ON e_agg.programme_id = p.id
+LEFT JOIN (
+  SELECT
+    ent.programme_id,
+    COALESCE(SUM(ent.stated_value_snapshot_usd) FILTER (
+      WHERE ent.entitlement_status = 'delivered'
+    ), 0) AS delivered_stated_value_usd,
+    COUNT(ent.id) FILTER (WHERE ent.entitlement_status = 'allocated') AS entitlements_allocated,
+    COUNT(ent.id) FILTER (WHERE ent.entitlement_status = 'activated') AS entitlements_activated,
+    COUNT(ent.id) FILTER (WHERE ent.entitlement_status = 'delivered') AS entitlements_delivered,
+    COUNT(ent.id) FILTER (WHERE ent.entitlement_status IN ('suspended', 'revoked')) AS entitlements_suspended_or_revoked
+  FROM public.dot_programme_entitlements ent
+  GROUP BY ent.programme_id
+) ent_agg ON ent_agg.programme_id = p.id;
+
+-- Independent cross-programme unique-person reach & aggregate delivered value summary
+-- (deduplicates overlapping individuals enrolled across multiple DOT programmes).
+CREATE OR REPLACE VIEW public.dot_programme_unique_participant_summary
+WITH (security_invoker = true) AS
+SELECT
+  COALESCE(e_tot.gross_active_enrollments, 0)::bigint AS gross_active_enrollments,
+  COALESCE(e_tot.unique_active_individuals, 0)::bigint AS unique_active_individuals,
+  COALESCE(e_overlap.overlap_active_individuals, 0)::bigint AS overlap_active_individuals,
+  COALESCE(e_tot.unique_pipeline_applicants, 0)::bigint AS unique_pipeline_applicants,
+  COALESCE(ent_tot.total_delivered_stated_value_usd, 0)::bigint AS total_delivered_stated_value_usd,
+  COALESCE(ent_tot.total_entitlements_delivered, 0)::bigint AS total_entitlements_delivered
+FROM (
+  SELECT
+    COUNT(*) FILTER (
+      WHERE enrollment_status IN ('admitted', 'active', 'completed')
+    ) AS gross_active_enrollments,
+    COUNT(DISTINCT user_id) FILTER (
+      WHERE enrollment_status IN ('admitted', 'active', 'completed')
+    ) AS unique_active_individuals,
+    COUNT(DISTINCT user_id) FILTER (
+      WHERE enrollment_status IN ('waitlisted', 'applied')
+    ) AS unique_pipeline_applicants
+  FROM public.dot_programme_enrollments
+) e_tot
+CROSS JOIN (
+  SELECT COUNT(*) AS overlap_active_individuals
+  FROM (
+    SELECT user_id
+    FROM public.dot_programme_enrollments
+    WHERE enrollment_status IN ('admitted', 'active', 'completed')
+    GROUP BY user_id
+    HAVING COUNT(DISTINCT programme_id) > 1
+  ) multi_prog
+) e_overlap
+CROSS JOIN (
+  SELECT
+    COALESCE(SUM(stated_value_snapshot_usd) FILTER (
+      WHERE entitlement_status = 'delivered'
+    ), 0) AS total_delivered_stated_value_usd,
+    COUNT(id) FILTER (WHERE entitlement_status = 'delivered') AS total_entitlements_delivered
+  FROM public.dot_programme_entitlements
+) ent_tot;
 
 -- ---------------------------------------------------------------------------
--- 8. Grants & Row-Level Security
+-- 8. Grants & Row-Level Security (Least Privilege)
 -- ---------------------------------------------------------------------------
+REVOKE ALL ON
+  public.dot_programmes,
+  public.dot_programme_package_components,
+  public.dot_programme_enrollments,
+  public.dot_programme_entitlements,
+  public.dot_programme_financial_ledger,
+  public.dot_programme_accounting_summary,
+  public.dot_programme_unique_participant_summary
+FROM PUBLIC, anon, authenticated;
+
 GRANT ALL ON
   public.dot_programmes,
   public.dot_programme_package_components,
   public.dot_programme_enrollments,
   public.dot_programme_entitlements,
   public.dot_programme_financial_ledger
+TO service_role;
+
+GRANT SELECT ON
+  public.dot_programme_accounting_summary,
+  public.dot_programme_unique_participant_summary
 TO service_role;
 
 GRANT SELECT ON
@@ -371,7 +448,8 @@ GRANT SELECT ON
   public.dot_programme_enrollments,
   public.dot_programme_entitlements,
   public.dot_programme_financial_ledger,
-  public.dot_programme_accounting_summary
+  public.dot_programme_accounting_summary,
+  public.dot_programme_unique_participant_summary
 TO authenticated;
 
 ALTER TABLE public.dot_programmes ENABLE ROW LEVEL SECURITY;

@@ -443,12 +443,14 @@ CREATE INDEX IF NOT EXISTS idx_dot_build_investments_status
   ON public.dot_build_investment_records (cohort, readiness_status, decision_status);
 
 -- ---------------------------------------------------------------------------
--- 11. Append-Only Programme Audit Log
+-- 11. Append-Only Programme Audit Log (Strictly Immutable)
 -- ---------------------------------------------------------------------------
+-- actor_user_id is stored as an immutable historical UUID (no ON DELETE SET NULL cascade)
+-- so user deletion can neither fail against the immutability trigger nor erase forensic history.
 CREATE TABLE IF NOT EXISTS public.dot_build_audit_log (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   cohort text NOT NULL DEFAULT 'dot_build_2027',
-  actor_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  actor_user_id uuid,
   action text NOT NULL CHECK (length(trim(action)) BETWEEN 3 AND 100),
   entity_type text NOT NULL CHECK (length(trim(entity_type)) BETWEEN 2 AND 60),
   entity_id uuid,
@@ -461,10 +463,35 @@ CREATE TABLE IF NOT EXISTS public.dot_build_audit_log (
 CREATE INDEX IF NOT EXISTS idx_dot_build_audit_created
   ON public.dot_build_audit_log (cohort, created_at DESC);
 
+CREATE OR REPLACE FUNCTION public.dot_build_audit_log_block_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  RAISE EXCEPTION 'dot_build_audit_log is append-only; % operations are forbidden', TG_OP
+    USING ERRCODE = '42501';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.dot_build_audit_log_block_mutation() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_dot_build_audit_log_no_update_delete ON public.dot_build_audit_log;
+CREATE TRIGGER trg_dot_build_audit_log_no_update_delete
+  BEFORE UPDATE OR DELETE ON public.dot_build_audit_log
+  FOR EACH ROW
+  EXECUTE FUNCTION public.dot_build_audit_log_block_mutation();
+
+DROP TRIGGER IF EXISTS trg_dot_build_audit_log_no_truncate ON public.dot_build_audit_log;
+CREATE TRIGGER trg_dot_build_audit_log_no_truncate
+  BEFORE TRUNCATE ON public.dot_build_audit_log
+  FOR EACH STATEMENT
+  EXECUTE FUNCTION public.dot_build_audit_log_block_mutation();
+
 -- ---------------------------------------------------------------------------
--- 12. Grants & Row-Level Security (Strict Server-First Protection)
+-- 12. Grants & Row-Level Security (Strict Server-First Least Privilege)
 -- ---------------------------------------------------------------------------
-GRANT ALL ON
+REVOKE ALL ON
   public.dot_build_package_config,
   public.dot_build_builder_profiles,
   public.dot_build_applications,
@@ -475,7 +502,24 @@ GRANT ALL ON
   public.dot_build_evaluations,
   public.dot_build_investment_records,
   public.dot_build_audit_log
+FROM PUBLIC, anon, authenticated;
+
+REVOKE ALL ON public.dot_build_audit_log FROM service_role;
+
+GRANT ALL ON
+  public.dot_build_package_config,
+  public.dot_build_builder_profiles,
+  public.dot_build_applications,
+  public.dot_build_application_payments,
+  public.dot_build_team_match_requests,
+  public.dot_build_cohort_deliverables,
+  public.dot_build_resource_entitlements,
+  public.dot_build_evaluations,
+  public.dot_build_investment_records
 TO service_role;
+
+-- Audit log is strictly append-only even for service_role (no UPDATE, DELETE, TRUNCATE).
+GRANT SELECT, INSERT ON public.dot_build_audit_log TO service_role;
 
 GRANT SELECT ON public.dot_build_package_config TO anon, authenticated;
 GRANT SELECT ON

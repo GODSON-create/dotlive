@@ -1,6 +1,7 @@
 -- Rollback for 0014_programme_accounting_and_valuation_integrity.sql
 BEGIN;
 
+DROP VIEW IF EXISTS public.dot_programme_unique_participant_summary;
 DROP VIEW IF EXISTS public.dot_programme_accounting_summary;
 DROP TABLE IF EXISTS public.dot_programme_financial_ledger;
 DROP TABLE IF EXISTS public.dot_programme_entitlements;
