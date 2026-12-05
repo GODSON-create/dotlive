@@ -267,3 +267,30 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+/**
+ * Finance-admin read of server-held `wallet_settings` (direct client reads are revoked by migration 0006).
+ */
+export const getAdminWalletSettingsFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: callerProfile }, { data: callerRolesRow }] = await Promise.all([
+      supabaseAdmin.from("profiles").select("suspended").eq("id", context.userId).maybeSingle(),
+      supabaseAdmin.from("user_roles").select("role").eq("user_id", context.userId),
+    ]);
+
+    const roles = (callerRolesRow ?? []).map((r) => r.role);
+    const isAdmin = roles.includes("admin") || roles.includes("super_admin");
+    if (!isAdmin || callerProfile?.suspended) {
+      throw new Error("Active finance admins only");
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("wallet_settings")
+      .select("key, value, updated_at")
+      .order("key", { ascending: true });
+
+    if (error) throw new Error(error.message);
+    return { settings: data ?? [] };
+  });

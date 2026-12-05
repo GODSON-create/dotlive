@@ -191,8 +191,10 @@ function ServiceCard({ service, onOrder }: { service: Service; onOrder: () => vo
       </div>
       <div className="mt-4 flex items-center justify-between">
         <div>
-          <p className="font-display text-lg font-bold text-primary">{formatDot(service.price_dot)} DOT</p>
-          <p className="text-xs text-muted-foreground">{formatNaira(dotToNaira(service.price_dot))}</p>
+          <p className="font-display text-lg font-bold text-primary">
+            {formatDot(service.price_dot)} DOT
+          </p>
+          <p className="text-[11px] text-muted-foreground">DOT platform credits</p>
         </div>
         <Button variant="hero" onClick={onOrder}>
           Order

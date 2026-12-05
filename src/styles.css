@@ -358,8 +358,17 @@
   border-radius: var(--dot-radius-hero-inner);
 }
 
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Shared authenticated workspace ergonomics */
-.dot-workspace {
+.dot-workspace,
+.dot-wallet-workspace {
   letter-spacing: 0;
 }
 .dot-workspace h1 {

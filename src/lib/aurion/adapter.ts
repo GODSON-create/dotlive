@@ -15,7 +15,9 @@ export interface AurionServerAdapter {
   getSupportedAssetCatalog(): readonly AurionSupportedAssetSpec[];
   getWalletSnapshot(dotUserId: string): Promise<AurionAdapterResult<AurionWalletSnapshot>>;
   getInvestorPositions(dotUserId: string): Promise<AurionAdapterResult<AurionAssetPosition[]>>;
-  getInvestorEligibility(dotUserId: string): Promise<AurionAdapterResult<AurionInvestorEligibility>>;
+  getInvestorEligibility(
+    dotUserId: string,
+  ): Promise<AurionAdapterResult<AurionInvestorEligibility>>;
   getPublishedOfferingForVenture(
     ventureId: string,
   ): Promise<AurionAdapterResult<AurionPublishedOfferingRef | null>>;
@@ -48,20 +50,20 @@ export function createAurionServerAdapter(
       return {
         ok: false,
         reason: "disabled",
-        message: "AURION live financial rails are awaiting Phase 3 endpoint verification.",
+        message: "AURION multi-asset financial rails are not yet enabled in this workspace.",
       };
     }
     if (status.state === "configured_awaiting_contract") {
       return {
         ok: false,
         reason: "contract_unverified",
-        message: "AURION API & custody endpoints must be verified before live balances or transfers can run.",
+        message: "AURION custody and settlement verification is currently in progress.",
       };
     }
     return {
       ok: false,
       reason: "not_configured",
-      message: "AURION server credentials are not configured in this environment.",
+      message: "AURION financial services are not connected in this environment yet.",
     };
   }
 

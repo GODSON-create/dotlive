@@ -56,6 +56,7 @@ import { toast } from "sonner";
 import { PingAdminPanel } from "@/components/ping/PingStatus";
 import { AdminVentureReviewPanel } from "@/components/app/AdminVentureReviewPanel";
 import { AdminDotBuildPanel } from "@/components/app/AdminDotBuildPanel";
+import { AdminWalletFinanceControls } from "@/components/app/AdminWalletFinanceControls";
 
 const POOL_ENGINE_AVAILABLE: boolean = false;
 
@@ -206,42 +207,42 @@ function OverviewTab() {
   return (
     <div className="mt-4 space-y-8">
       <MetricGroup title="People & ecosystem" icon={Users}>
-        <Stat label="Total Users" value={String(data.users.total)} />
-        <Stat label="Active Users" value={String(data.users.active)} />
-        <Stat label="Founders" value={String(data.users.founders)} />
-        <Stat label="Builders" value={String(data.users.builders)} />
-        <Stat label="Vendors" value={String(data.users.vendors)} />
-        <Stat label="Community Leaders" value={String(data.users.leaders)} />
-        <Stat label="Investors" value={String(data.users.investors)} />
-        <Stat label="Capital Partners" value={String(data.users.partners)} />
+        <Stat label="Total Users" value={String(data.users?.total ?? 0)} />
+        <Stat label="Active Users" value={String(data.users?.active ?? 0)} />
+        <Stat label="Founders" value={String(data.users?.founders ?? 0)} />
+        <Stat label="Builders" value={String(data.users?.builders ?? 0)} />
+        <Stat label="Vendors" value={String(data.users?.vendors ?? 0)} />
+        <Stat label="Community Leaders" value={String(data.users?.leaders ?? 0)} />
+        <Stat label="Investors" value={String(data.users?.investors ?? 0)} />
+        <Stat label="Capital Partners" value={String(data.users?.partners ?? 0)} />
       </MetricGroup>
 
       <MetricGroup title="Wallet & revenue" icon={WalletIcon}>
-        <Stat label="Total Wallet Deposits" value={formatNaira(data.revenue.total_deposits)} />
-        <Stat label="Total DOT Purchased" value={formatDot(data.revenue.total_purchased)} />
-        <Stat label="Total DOT Spent" value={formatDot(data.revenue.total_spent)} />
-        <Stat label="Total DOT Earned" value={formatDot(data.revenue.total_earned)} />
-        <Stat label="Monthly Revenue" value={formatNaira(data.revenue.monthly_revenue)} />
+        <Stat label="Total Wallet Deposits" value={formatNaira(data.revenue?.total_deposits ?? 0)} />
+        <Stat label="Total DOT Purchased" value={formatDot(data.revenue?.total_purchased ?? 0)} />
+        <Stat label="Total DOT Spent" value={formatDot(data.revenue?.total_spent ?? 0)} />
+        <Stat label="Total DOT Earned" value={formatDot(data.revenue?.total_earned ?? 0)} />
+        <Stat label="Monthly Revenue" value={formatNaira(data.revenue?.monthly_revenue ?? 0)} />
       </MetricGroup>
 
       <MetricGroup title="Venture intelligence" icon={TrendingUp}>
-        <Stat label="Total Ventures" value={String(data.ventures.total)} />
-        <Stat label="Average AVA Score" value={`${data.ventures.avg_vantage} pts`} />
-        <Stat label="Fundable Ventures" value={String(data.ventures.fundable)} />
-        <Stat label="Demo Qualified Ventures" value={String(data.ventures.demo_qualified)} />
+        <Stat label="Total Ventures" value={String(data.ventures?.total ?? 0)} />
+        <Stat label="Average AVA Score" value={`${data.ventures?.avg_vantage ?? 0} pts`} />
+        <Stat label="Fundable Ventures" value={String(data.ventures?.fundable ?? 0)} />
+        <Stat label="Demo Qualified Ventures" value={String(data.ventures?.demo_qualified ?? 0)} />
       </MetricGroup>
 
       <MetricGroup title="Community growth" icon={Users}>
-        <Stat label="Total Communities" value={String(data.communities.total)} />
-        <Stat label="Community Growth" value={`+${data.communities.growth} this month`} />
-        <Stat label="Referral Conversions" value={String(data.communities.referral_conversions)} />
+        <Stat label="Total Communities" value={String(data.communities?.total ?? 0)} />
+        <Stat label="Community Growth" value={`+${data.communities?.growth ?? 0} this month`} />
+        <Stat label="Referral Conversions" value={String(data.communities?.referral_conversions ?? 0)} />
       </MetricGroup>
 
       <MetricGroup title="Capital & treasury" icon={Landmark}>
-        <Stat label="Capital Committed" value={`${formatDot(data.capital.committed)} DOT`} />
-        <Stat label="Founder Scholarship Allocated" value={`${formatDot(data.capital.scholarship_allocated)} DOT`} />
-        <Stat label="Community Rewards Allocated" value={`${formatDot(data.capital.rewards_allocated)} DOT`} />
-        <Stat label="Treasury Holdings" value={`${formatDot(data.capital.treasury_holdings)} DOT`} />
+        <Stat label="Capital Committed" value={`${formatDot(data.capital?.committed ?? 0)} DOT`} />
+        <Stat label="Founder Scholarship Allocated" value={`${formatDot(data.capital?.scholarship_allocated ?? 0)} DOT`} />
+        <Stat label="Community Rewards Allocated" value={`${formatDot(data.capital?.rewards_allocated ?? 0)} DOT`} />
+        <Stat label="Treasury Holdings" value={`${formatDot(data.capital?.treasury_holdings ?? 0)} DOT`} />
       </MetricGroup>
     </div>
   );
@@ -340,8 +341,11 @@ function WalletsTab() {
   if (isLoading) return <Loader2 className="mt-6 size-6 animate-spin text-primary" />;
 
   return (
-    <div className="mt-4 space-y-4">
-      <div className="relative max-w-sm">
+    <div className="mt-4 space-y-6">
+      <AdminWalletFinanceControls />
+
+      <div className="space-y-4">
+        <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           placeholder="Search name, email or DOT ID"
@@ -448,6 +452,7 @@ function WalletsTab() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }
@@ -783,6 +788,7 @@ function ReserveTab() {
         {allocations.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">No reserve allocations found.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-muted-foreground">
@@ -803,6 +809,7 @@ function ReserveTab() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
@@ -814,6 +821,7 @@ function ReserveTab() {
         {audit.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">No admin actions recorded yet.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-muted-foreground">
@@ -834,7 +842,7 @@ function ReserveTab() {
                   <td className="p-4">
                     <div className="font-medium text-xs">{a.reason ?? "—"}</div>
                     {(a.before_value || a.after_value) && (
-                      <div className="text-[10px] text-slate-400 mt-1 font-mono bg-slate-900/40 p-2 rounded border border-border/40 max-w-sm truncate whitespace-pre-wrap">
+                      <div className="mt-1 max-w-sm truncate whitespace-pre-wrap rounded border border-border bg-muted/50 p-2 font-mono text-[10px] text-muted-foreground">
                         {(() => {
                           try {
                             const b = JSON.parse(a.before_value || "{}");
@@ -862,6 +870,7 @@ function ReserveTab() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>
@@ -945,6 +954,7 @@ function RolesTab() {
             Grant or revoke admin access. You cannot change your own role.
           </p>
         </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-muted-foreground">
@@ -1009,6 +1019,7 @@ function RolesTab() {
             })}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -1019,6 +1030,7 @@ function RolesTab() {
         {audit.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">No role changes recorded yet.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-muted-foreground">
@@ -1041,6 +1053,7 @@ function RolesTab() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>

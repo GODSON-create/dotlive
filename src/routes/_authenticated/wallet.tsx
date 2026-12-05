@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -44,6 +44,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  useMyPayments,
   useMyProfile,
   useMyTransferRequests,
   useTransactions,
@@ -56,14 +57,11 @@ import {
   initPaystackPayment,
   verifyPaystackPayment,
 } from "@/lib/paystack.functions";
-import { getUnifiedWalletContextFn, listFindrMarketplaceFn } from "@/lib/findr.functions";
+import { getUnifiedWalletContextFn, listMyFindrAssetsFn } from "@/lib/findr.functions";
 import { listMyVentures } from "@/lib/ventures.functions";
 import { TransferDialog } from "@/components/app/TransferDialog";
 import { formatDot, formatNaira } from "@/lib/constants";
-import {
-  ILLIQUID_ASSET_CLASSES,
-  type AurionSupportedAssetSpec,
-} from "@/lib/aurion/contracts";
+import { ILLIQUID_ASSET_CLASSES, type AurionSupportedAssetSpec } from "@/lib/aurion/contracts";
 import { StatusIndicator } from "@/components/dot/DotPrimitives";
 import {
   CircularActionButton,
@@ -89,15 +87,9 @@ export const Route = createFileRoute("/_authenticated/wallet")({
 });
 
 type TransactOperation =
-  | "deposit"
-  | "withdraw"
-  | "send"
-  | "receive"
-  | "transfer"
-  | "payment"
-  | "convert";
+  "deposit" | "withdraw" | "send" | "receive" | "transfer" | "payment" | "convert";
 
-type ActivityBucket = "all" | "requests" | "pending" | "settled";
+type ActivityBucket = "all" | "requests" | "pending" | "payments" | "settled";
 
 const ASSET_TONE: Record<string, string> = {
   NGN: "bg-primary/15 text-primary",
@@ -119,17 +111,59 @@ const TRANSACT_OPS: {
   icon: typeof ArrowDownToLine;
   liveForDot: boolean;
 }[] = [
-  { id: "deposit", label: "Deposit", desc: "Top up DOT credits or inspect AURION deposit rails", icon: ArrowDownToLine, liveForDot: true },
-  { id: "transfer", label: "Transfer", desc: "Request verified internal DOT credit transfers", icon: Send, liveForDot: true },
-  { id: "receive", label: "Receive", desc: "Share your DOT Member ID or AURION address status", icon: ArrowDownLeft, liveForDot: true },
-  { id: "payment", label: "Payment", desc: "Pay for DOT utilities (AVA, Spotlight, Events)", icon: CreditCard, liveForDot: true },
-  { id: "send", label: "Send", desc: "External on-chain & fiat payouts (AURION)", icon: ArrowUpRight, liveForDot: false },
-  { id: "withdraw", label: "Withdraw", desc: "Fiat & crypto withdrawals (AURION only; DOT credits non-cash)", icon: ArrowUpFromLine, liveForDot: false },
-  { id: "convert", label: "Convert", desc: "Asset-to-asset conversion (Pending AURION engine)", icon: RefreshCw, liveForDot: false },
+  {
+    id: "deposit",
+    label: "Deposit",
+    desc: "Top up DOT credits or inspect AURION deposit rails",
+    icon: ArrowDownToLine,
+    liveForDot: true,
+  },
+  {
+    id: "transfer",
+    label: "Transfer",
+    desc: "Request verified internal DOT credit transfers",
+    icon: Send,
+    liveForDot: true,
+  },
+  {
+    id: "receive",
+    label: "Receive",
+    desc: "Share your DOT Member ID or AURION address status",
+    icon: ArrowDownLeft,
+    liveForDot: true,
+  },
+  {
+    id: "payment",
+    label: "Payment",
+    desc: "Pay for DOT utilities (AVA, Spotlight, Events, Work, Store)",
+    icon: CreditCard,
+    liveForDot: true,
+  },
+  {
+    id: "send",
+    label: "Send",
+    desc: "External on-chain & fiat payouts (AURION)",
+    icon: ArrowUpRight,
+    liveForDot: false,
+  },
+  {
+    id: "withdraw",
+    label: "Withdraw",
+    desc: "Fiat & crypto withdrawals (AURION only; DOT credits non-cash)",
+    icon: ArrowUpFromLine,
+    liveForDot: false,
+  },
+  {
+    id: "convert",
+    label: "Convert",
+    desc: "Asset-to-asset conversion via AURION",
+    icon: RefreshCw,
+    liveForDot: false,
+  },
 ];
 
 function WalletPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
 
@@ -142,10 +176,12 @@ function WalletPage() {
   const walletQuery = useWallet();
   const balance = walletQuery.data ?? 0;
   const transactionsQuery = useTransactions();
-  const transactions = transactionsQuery.data ?? [];
+  const transactions = useMemo(() => transactionsQuery.data ?? [], [transactionsQuery.data]);
   const { data: profile } = useMyProfile();
   const transfersQuery = useMyTransferRequests();
-  const transferRequests = transfersQuery.data ?? [];
+  const transferRequests = useMemo(() => transfersQuery.data ?? [], [transfersQuery.data]);
+  const paymentsQuery = useMyPayments();
+  const myPayments = useMemo(() => paymentsQuery.data ?? [], [paymentsQuery.data]);
 
   const getWalletCtx = useServerFn(getUnifiedWalletContextFn);
   const walletCtxQuery = useQuery({
@@ -162,10 +198,10 @@ function WalletPage() {
     enabled: !!user,
   });
 
-  const listFindr = useServerFn(listFindrMarketplaceFn);
-  const findrQuery = useQuery({
-    queryKey: ["wallet-illiquid-assets", user?.id],
-    queryFn: () => listFindr(),
+  const listMyAssets = useServerFn(listMyFindrAssetsFn);
+  const myAssetsQuery = useQuery({
+    queryKey: ["wallet-my-illiquid-assets", user?.id],
+    queryFn: () => listMyAssets(),
     enabled: !!user,
     staleTime: 60_000,
   });
@@ -175,6 +211,8 @@ function WalletPage() {
   const [showTopUpDialog, setShowTopUpDialog] = useState(false);
   const [copied, setCopied] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [failedVerifyRef, setFailedVerifyRef] = useState<string | null>(null);
+  const verifiedRefSet = useRef<Set<string>>(new Set());
   const [receipt, setReceipt] = useState<{
     dot: number;
     naira: number;
@@ -201,7 +239,12 @@ function WalletPage() {
   const quoteQuery = useQuery({
     queryKey: ["wallet-checkout-quote", Math.max(1, Math.floor(amount || 1))],
     queryFn: () => quoteFn({ data: { dotAmount: Math.max(1, Math.floor(amount || 1)) } }),
-    enabled: (showTopUpDialog || (destination === "transact" && selectedOp === "deposit" && selectedTransactAsset === "DOT")) && amount >= 1,
+    enabled:
+      (showTopUpDialog ||
+        (destination === "transact" &&
+          selectedOp === "deposit" &&
+          selectedTransactAsset === "DOT")) &&
+      amount >= 1,
     staleTime: 30_000,
   });
 
@@ -209,6 +252,7 @@ function WalletPage() {
     void qc.invalidateQueries({ queryKey: ["wallet"] });
     void qc.invalidateQueries({ queryKey: ["transactions"] });
     void qc.invalidateQueries({ queryKey: ["transfer-requests"] });
+    void qc.invalidateQueries({ queryKey: ["my-payments"] });
   }, [qc]);
 
   const cancelTransferMutation = useMutation({
@@ -224,30 +268,45 @@ function WalletPage() {
       toast.error(err instanceof Error ? err.message : "Could not cancel transfer request"),
   });
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const reference = params.get("reference") || params.get("trxref");
-    if (!reference) return;
-
-    setVerifying(true);
-    verifyFn({ data: { reference } })
-      .then((res) => {
+  const runPaystackVerify = useCallback(
+    async (reference: string) => {
+      setVerifying(true);
+      setFailedVerifyRef(null);
+      try {
+        const res = await verifyFn({ data: { reference } });
         if (res.status === "success") {
           setReceipt({ dot: res.dotAmount, naira: res.nairaAmount ?? 0, reference });
           toast.success("DOT credits settled to your account.");
           refresh();
+          void navigate({ to: "/wallet", replace: true });
         } else if (res.status === "pending") {
-          toast.info("Payment is still confirming with Paystack.");
+          toast.info("Payment is still confirming with Paystack. Check Activity shortly.");
+          refresh();
+          void navigate({ to: "/wallet", replace: true });
         } else {
           toast.error("Payment verification could not be completed.");
+          refresh();
+          void navigate({ to: "/wallet", replace: true });
         }
-      })
-      .catch((e) => toast.error(e instanceof Error ? e.message : "Verification failed"))
-      .finally(() => {
+      } catch (e) {
+        setFailedVerifyRef(reference);
+        toast.error(e instanceof Error ? e.message : "Verification failed — you can retry below.");
+      } finally {
         setVerifying(false);
-        navigate({ to: "/wallet", replace: true });
-      });
-  }, []);
+      }
+    },
+    [verifyFn, refresh, navigate],
+  );
+
+  // Wait for authenticated session hydration before verifying Paystack callback reference
+  useEffect(() => {
+    if (authLoading || !user || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference") || params.get("trxref");
+    if (!reference || verifiedRefSet.current.has(reference)) return;
+    verifiedRefSet.current.add(reference);
+    void runPaystackVerify(reference);
+  }, [authLoading, user, runPaystackVerify]);
 
   function copyDotId() {
     if (!dotId) return;
@@ -280,19 +339,24 @@ function WalletPage() {
 
   const myVentures = venturesQuery.data?.ventures ?? [];
   const myAssetListings = useMemo(
-    () =>
-      ((findrQuery.data?.assets ?? []) as Array<{
-        id: string;
-        title: string;
-        asset_category: string;
-        verification_status: string;
-        summary: string;
-        owner_id: string;
-      }>).filter((a) => a.owner_id === user?.id),
-    [findrQuery.data?.assets, user?.id],
+    () => myAssetsQuery.data?.assets ?? [],
+    [myAssetsQuery.data?.assets],
   );
+  const liveAurionPositions = aurionPositions?.ok ? aurionPositions.data : [];
 
-  const pendingTransfers = transferRequests.filter((r) => r.status === "pending");
+  const pendingTransfers = useMemo(
+    () => transferRequests.filter((r) => r.status === "pending"),
+    [transferRequests],
+  );
+  const outgoingPendingHold = useMemo(
+    () =>
+      pendingTransfers
+        .filter((r) => r.sender_id === user?.id)
+        .reduce((sum, r) => sum + Number(r.amount ?? 0), 0),
+    [pendingTransfers, user?.id],
+  );
+  const availableBalance = Math.max(0, balance - outgoingPendingHold);
+  const minPurchaseDot = quoteQuery.data?.minPurchaseDot ?? 200;
 
   const creditBalanceSeries = useMemo(() => {
     if (transactions.length < 2) return [];
@@ -318,6 +382,24 @@ function WalletPage() {
         </div>
       )}
 
+      {failedVerifyRef && !verifying && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-gold/40 bg-gold/10 p-4 text-xs text-foreground">
+          <p>
+            Payment verification for <span className="font-mono">{failedVerifyRef}</span> did not
+            complete. Retry once your connection stabilizes.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 rounded-full"
+            onClick={() => void runPaystackVerify(failedVerifyRef)}
+          >
+            <RefreshCw className="mr-1.5 size-3.5" />
+            Retry verification
+          </Button>
+        </div>
+      )}
+
       {/* =================================================================== */}
       {/* DESTINATION 1: OVERVIEW (Swipeable Summary Cards)                   */}
       {/* =================================================================== */}
@@ -333,27 +415,28 @@ function WalletPage() {
             badge={
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-gold">
                 <ShieldCheck className="size-3.5" />
-                {aurionConnected ? "AURION Connected" : "AURION Pending Verification"}
+                {aurionConnected ? "AURION Connected" : "AURION Activation Pending"}
               </span>
             }
           >
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="grid gap-4 sm:grid-cols-2 sm:gap-8">
-                <div>
+              <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-2 sm:gap-8">
+                <div className="min-w-0">
                   <p className="text-xs font-medium text-hero-ink-muted">
                     AURION Financial Holdings (Liquid &amp; Positions)
                   </p>
                   <p className="mt-1 font-display text-3xl font-bold tracking-tight text-hero-ink-foreground tabular-nums sm:text-4xl">
                     {aurionConnected && aurionWallet?.ok && aurionWallet.data.totalPortfolioUsd
                       ? aurionWallet.data.totalPortfolioUsd
-                      : "Pending Sync"}
+                      : "Not Connected"}
                   </p>
                   <p className="mt-1 text-[11px] text-hero-ink-muted">
-                    AURION is the canonical financial &amp; asset ledger · Zero simulated values
+                    AURION manages financial assets &amp; settlement · Live balances appear once
+                    connected
                   </p>
                 </div>
 
-                <div className="sm:border-l sm:border-white/10 sm:pl-6">
+                <div className="min-w-0 sm:border-l sm:border-white/10 sm:pl-6">
                   <p className="text-xs font-medium text-hero-ink-muted">
                     Non-Cash DOT Platform Credits
                   </p>
@@ -361,12 +444,14 @@ function WalletPage() {
                     {walletQuery.isPending ? "—" : `${formatDot(balance)} DOT`}
                   </p>
                   <p className="mt-1 text-[11px] text-gold">
-                    Strictly non-cash utility credits · Not withdrawable money
+                    {outgoingPendingHold > 0
+                      ? `${formatDot(availableBalance)} DOT available · ${formatDot(outgoingPendingHold)} DOT held for pending transfers`
+                      : "Non-cash platform utility credits · Not withdrawable as money"}
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-3 sm:gap-4">
+              <div className="grid shrink-0 grid-cols-4 gap-2 sm:gap-4">
                 <CircularActionButton
                   icon={ArrowDownToLine}
                   label="Deposit"
@@ -412,7 +497,7 @@ function WalletPage() {
                     <TintedBentoTile
                       label="Liquid Rails"
                       value={String(supportedLiquidAssets.length)}
-                      meta="NGN, USD, EUR, GBP, BTC, ETH, USDT, AVX"
+                      meta="NGN, USD, EUR, GBP, BTC, ETH, USDT, USDC, AVX"
                       icon={Landmark}
                       tone="emerald"
                       onClick={() => {
@@ -469,7 +554,7 @@ function WalletPage() {
                           {formatDot(balance)} DOT
                         </p>
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Button
                           size="sm"
                           className="h-9 rounded-full px-4"
@@ -478,7 +563,13 @@ function WalletPage() {
                           <Plus className="size-3.5" />
                           Buy Credits
                         </Button>
-                        <TransferDialog balance={balance} myDotId={dotId} />
+                        <TransferDialog
+                          balance={balance}
+                          pendingHold={outgoingPendingHold}
+                          myDotId={dotId}
+                          triggerSize="sm"
+                          triggerClassName="h-9 w-auto rounded-full px-4"
+                        />
                       </div>
                     </div>
                     <RealDataSparkline values={creditBalanceSeries} height={74} tone="emerald" />
@@ -487,33 +578,65 @@ function WalletPage() {
               },
               {
                 id: "aurion-boundaries",
-                label: "AURION System Status",
+                label: "AURION Account Status",
                 shortLabel: "AURION Rails",
                 icon: ShieldCheck,
                 content: (
                   <div className="rounded-[24px] border border-border bg-card p-5 space-y-3 text-xs">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-display text-base font-bold text-foreground">
-                        AURION Infrastructure Boundary Check
+                        AURION Financial Infrastructure Status
                       </p>
-                      <StatusIndicator label="Fail-Closed" tone="gold" />
+                      <StatusIndicator
+                        label={aurionConnected ? "Connected" : "Activation Pending"}
+                        tone={aurionConnected ? "emerald" : "gold"}
+                      />
                     </div>
                     <p className="text-muted-foreground">
-                      DOT does not duplicate financial ledgers, misrepresent external wallets as custody, or claim OTC requests or allocations as completed settlement.
+                      {aurionWallet && !aurionWallet.ok
+                        ? aurionWallet.message
+                        : "DOT separates non-cash utility credits from AURION financial holdings and never displays estimated or unverified balances."}
                     </p>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {[
-                        { label: "Polygon / Token Registry / AVX", status: "Adapter ready · API unverified" },
-                        { label: "Multi-Chain BTC & ETH Custody", status: "Missing provider infrastructure" },
-                        { label: "Fiat Balances (NGN/USD/EUR/GBP)", status: "Pending AURION settlement rail" },
-                        { label: "Vault Smart-Contract Locking", status: "Pending AURION custody spec" },
+                        {
+                          label: "Fiat Accounts (NGN / USD / EUR / GBP)",
+                          status: aurionConnected
+                            ? "Active via AURION"
+                            : "Available on AURION launch",
+                        },
+                        {
+                          label: "Digital Assets (BTC / ETH / USDT / USDC / AVX)",
+                          status: aurionConnected
+                            ? "Active via AURION"
+                            : "Available on AURION launch",
+                        },
+                        {
+                          label: "DOT Platform Utility Credits",
+                          status: "Live · Ledger-backed",
+                        },
+                        {
+                          label: "Protected Vault & Vesting",
+                          status: aurionConnected
+                            ? "Active via AURION"
+                            : "Available on AURION launch",
+                        },
                       ].map((row) => (
                         <div
                           key={row.label}
-                          className="flex items-center justify-between rounded-xl border border-border bg-surface-elevated/50 px-3 py-2.5"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-elevated/50 px-3 py-2.5"
                         >
                           <span className="font-medium text-foreground">{row.label}</span>
-                          <span className="text-[11px] text-gold">{row.status}</span>
+                          <span
+                            className={cn(
+                              "text-[11px]",
+                              row.status.startsWith("Live") || row.status.startsWith("Active")
+                                ? "text-primary"
+                                : "text-gold",
+                            )}
+                          >
+                            {row.status}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -532,21 +655,20 @@ function WalletPage() {
         <div className="space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-                Assets
-              </h1>
+              <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Assets</h1>
               <p className="text-sm text-muted-foreground">
-                Strictly separated liquid currencies/crypto and illiquid ventures, equity, real estate, IP, and structured ownership interests.
+                Strictly separated liquid currencies/crypto and illiquid ventures, equity, real
+                estate, IP, and structured ownership interests.
               </p>
             </div>
-            <div className="inline-flex rounded-full border border-border bg-card p-1">
+            <div className="inline-flex w-full self-start rounded-full border border-border bg-card p-1 sm:w-auto">
               {(["liquid", "illiquid"] as const).map((tab) => (
                 <button
                   key={tab}
                   type="button"
                   onClick={() => setAssetLiquidityTab(tab)}
                   className={cn(
-                    "h-9 rounded-full px-4 text-xs font-semibold capitalize transition-all",
+                    "h-9 flex-1 rounded-full px-4 text-xs font-semibold capitalize transition-all sm:flex-none",
                     assetLiquidityTab === tab
                       ? "bg-hero-ink text-hero-ink-foreground dark:bg-primary dark:text-primary-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -568,7 +690,10 @@ function WalletPage() {
                   </span>
                   <div>
                     <p className="text-sm font-bold text-foreground">
-                      DOT Platform Credits <span className="text-xs font-normal text-muted-foreground">(Non-Cash Utility)</span>
+                      DOT Platform Credits{" "}
+                      <span className="text-xs font-normal text-muted-foreground">
+                        (Non-Cash Utility)
+                      </span>
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Separate from real fiat/crypto money · Cannot be withdrawn as cash
@@ -596,58 +721,105 @@ function WalletPage() {
 
               {/* Liquid Fiat & Crypto Directory (NGN, USD, EUR, GBP, BTC, ETH, USDT, USDC, AVX) */}
               <div className="divide-y divide-border overflow-hidden rounded-[24px] border border-border bg-card">
-                {supportedLiquidAssets.map((asset) => (
-                  <button
-                    key={asset.symbol}
-                    type="button"
-                    onClick={() => setInspectLiquid(asset)}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-muted/40"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={cn(
-                          "flex size-10 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold",
-                          ASSET_TONE[asset.symbol] ?? "bg-muted text-foreground",
-                        )}
-                      >
-                        {asset.symbol}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {asset.name}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {asset.network} · {asset.bucket === "fiat" ? "Fiat Rail" : "Digital Asset"}
-                        </p>
+                {supportedLiquidAssets.map((asset) => {
+                  const liveBal = aurionWallet?.ok
+                    ? aurionWallet.data.assets.find((b) => b.symbol === asset.symbol)
+                    : undefined;
+                  return (
+                    <button
+                      key={asset.symbol}
+                      type="button"
+                      onClick={() => setInspectLiquid(asset)}
+                      className="flex w-full flex-col gap-2.5 px-4 py-3.5 text-left transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          className={cn(
+                            "flex size-10 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold",
+                            ASSET_TONE[asset.symbol] ?? "bg-muted text-foreground",
+                          )}
+                        >
+                          {asset.symbol}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {asset.name}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {asset.network} ·{" "}
+                            {asset.bucket === "fiat" ? "Fiat Rail" : "Digital Asset"}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <div className="text-right">
-                        <p className="font-mono text-xs font-semibold text-muted-foreground">—</p>
-                        <StatusIndicator
-                          label={
-                            asset.custodyModel === "external_wallet_non_custodial_pending"
-                              ? "Non-Custodial · Pending"
-                              : "AURION Pending"
-                          }
-                          tone="gold"
-                        />
+                      <div className="flex items-center justify-between gap-3 pl-13 sm:shrink-0 sm:justify-end sm:pl-0">
+                        <div className="sm:text-right">
+                          <p className="font-mono text-xs font-semibold text-foreground tabular-nums">
+                            {liveBal ? `${liveBal.availableBalance} ${asset.symbol}` : "—"}
+                          </p>
+                          <StatusIndicator
+                            label={
+                              liveBal
+                                ? "AURION Connected"
+                                : asset.custodyModel === "external_wallet_non_custodial_pending"
+                                  ? "External Wallet · Soon"
+                                  : "AURION Activation Pending"
+                            }
+                            tone={liveBal ? "emerald" : "gold"}
+                          />
+                        </div>
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                       </div>
-                      <ChevronRight className="size-4 text-muted-foreground" />
-                    </div>
-                  </button>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : (
             <div className="space-y-5">
-              {/* User's Actual Recorded Ventures & Asset Dossiers */}
-              {(myVentures.length > 0 || myAssetListings.length > 0) && (
+              {/* User's Actual Recorded Ventures, Asset Dossiers & Live AURION Positions */}
+              {(myVentures.length > 0 ||
+                myAssetListings.length > 0 ||
+                liveAurionPositions.length > 0) && (
                 <section className="space-y-2.5">
                   <h2 className="font-display text-sm font-bold text-foreground">
                     Your Recorded Venture &amp; Asset Ownership Interests
                   </h2>
                   <div className="divide-y divide-border overflow-hidden rounded-[22px] border border-border bg-card">
+                    {liveAurionPositions.map((pos) => (
+                      <button
+                        key={pos.positionId}
+                        type="button"
+                        onClick={() =>
+                          setInspectIlliquid({
+                            title: pos.title,
+                            category: pos.category.replace(/_/g, " "),
+                            status: pos.status,
+                            owner: "AURION Verified Position",
+                            detail: `${pos.instrumentType} · Units held: ${pos.unitsHeld}${pos.costBasisUsd ? ` · Cost basis: ${pos.costBasisUsd} USD` : ""}`,
+                            manageTo: "/findr",
+                            verificationNote:
+                              "Synced directly from AURION investor position records.",
+                          })
+                        }
+                        className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-muted/40"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                            <ShieldCheck className="size-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-foreground">
+                              {pos.title}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground capitalize">
+                              {pos.category.replace(/_/g, " ")} · {pos.unitsHeld} units ·{" "}
+                              {pos.status.replace(/_/g, " ")}
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                      </button>
+                    ))}
                     {myVentures.map((v) => (
                       <button
                         key={v.id}
@@ -657,7 +829,7 @@ function WalletPage() {
                             title: v.name,
                             category: "Venture Equity / Operating Record",
                             status: v.lifecycle_status,
-                            owner: "DOT Venture Registry (AURION verification pending)",
+                            owner: "DOT Venture Registry",
                             detail: `${v.sector} · ${v.stage}${v.country ? ` · ${v.country}` : ""}`,
                             manageTo: `/build/ventures/${v.id}`,
                             verificationNote:
@@ -671,13 +843,16 @@ function WalletPage() {
                             <Layers className="size-4" />
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-foreground">{v.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              Venture · {v.sector} · {v.stage}
+                            <p className="truncate text-sm font-semibold text-foreground">
+                              {v.name}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground capitalize">
+                              Venture · {v.sector} · {v.stage} ·{" "}
+                              {v.lifecycle_status.replace(/_/g, " ")}
                             </p>
                           </div>
                         </div>
-                        <ChevronRight className="size-4 text-muted-foreground" />
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                       </button>
                     ))}
                     {myAssetListings.map((a) => (
@@ -688,12 +863,12 @@ function WalletPage() {
                           setInspectIlliquid({
                             title: a.title,
                             category: a.asset_category.replace(/_/g, " "),
-                            status: a.verification_status,
-                            owner: "DOT FINDR Asset Dossier (AURION canonical sync pending)",
+                            status: `${a.lifecycle_status.replace(/_/g, " ")} · ${a.verification_status.replace(/_/g, " ")}`,
+                            owner: "DOT FINDR Asset Dossier",
                             detail: a.summary,
                             manageTo: "/findr",
                             verificationNote:
-                              "Declared asset values are strictly unverified until independently attested in AURION.",
+                              "Declared asset values remain unverified until independently attested through AURION.",
                           })
                         }
                         className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-muted/40"
@@ -703,13 +878,17 @@ function WalletPage() {
                             <Building2 className="size-4" />
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-foreground">{a.title}</p>
+                            <p className="truncate text-sm font-semibold text-foreground">
+                              {a.title}
+                            </p>
                             <p className="truncate text-xs text-muted-foreground capitalize">
-                              {a.asset_category.replace(/_/g, " ")} · {a.verification_status.replace(/_/g, " ")}
+                              {a.asset_category.replace(/_/g, " ")} ·{" "}
+                              {a.lifecycle_status.replace(/_/g, " ")} ·{" "}
+                              {a.verification_status.replace(/_/g, " ")}
                             </p>
                           </div>
                         </div>
-                        <ChevronRight className="size-4 text-muted-foreground" />
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                       </button>
                     ))}
                   </div>
@@ -735,7 +914,9 @@ function WalletPage() {
                         setInspectIlliquid({
                           title: cls.label,
                           category: "Illiquid Asset Class",
-                          status: aurionPositions?.ok ? "AURION Connected" : "Awaiting AURION Registry",
+                          status: aurionPositions?.ok
+                            ? "AURION Connected"
+                            : "Awaiting AURION Registry",
                           owner: "AURION Canonical Asset Registry",
                           detail: cls.description,
                           manageTo: cls.id === "ventures" ? "/build" : "/findr",
@@ -765,16 +946,15 @@ function WalletPage() {
       {destination === "transact" && (
         <div className="space-y-5">
           <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              Transact
-            </h1>
+            <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Transact</h1>
             <p className="text-sm text-muted-foreground">
-              Choose an operation and asset. Live DOT credit operations run immediately; AURION fiat/crypto execution activates only after verified custody integration.
+              Choose an operation and asset. Live DOT credit operations run immediately; AURION
+              fiat/crypto execution activates only after verified custody integration.
             </p>
           </div>
 
           {/* Operation Selection Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
             {TRANSACT_OPS.map((op) => {
               const active = selectedOp === op.id;
               return (
@@ -799,7 +979,7 @@ function WalletPage() {
           {/* Asset Selector Strip */}
           <div className="space-y-2">
             <Label className="text-xs text-muted-foreground">Select Asset</Label>
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
               {["DOT", ...supportedLiquidAssets.map((a) => a.symbol)].map((sym) => (
                 <button
                   key={sym}
@@ -822,13 +1002,14 @@ function WalletPage() {
           <div className="rounded-[24px] border border-border bg-card p-5 sm:p-6 space-y-4">
             {selectedTransactAsset === "DOT" && selectedOp === "deposit" ? (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="font-display text-lg font-bold">
                       Purchase DOT Platform Credits (NGN via Paystack)
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                      Non-cash platform credits priced server-side. Separate from AURION balances and scholarships.
+                      Non-cash platform credits priced server-side. Separate from AURION balances
+                      and programme packages.
                     </p>
                   </div>
                   <StatusIndicator label="Live DOT Rail" tone="emerald" />
@@ -836,11 +1017,13 @@ function WalletPage() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="tx-dot-qty">Credit quantity (DOT)</Label>
+                    <Label htmlFor="tx-dot-qty">
+                      Credit quantity (min {formatDot(minPurchaseDot)} DOT)
+                    </Label>
                     <Input
                       id="tx-dot-qty"
                       type="number"
-                      min={200}
+                      min={minPurchaseDot}
                       step={50}
                       value={amount}
                       onChange={(e) => setAmount(Math.max(1, Number(e.target.value)))}
@@ -871,13 +1054,23 @@ function WalletPage() {
                       <p className="text-muted-foreground">Calculating…</p>
                     ) : quoteQuery.data?.ok ? (
                       <>
-                        <Row label="Unit price" value={`$${quoteQuery.data.priceUsdPerDot} / DOT`} />
-                        <Row label="Admin FX" value={`₦${quoteQuery.data.ngnPerUsd.toLocaleString()} / USD`} />
-                        <Row label="Paystack total" value={formatNaira(quoteQuery.data.nairaAmount)} />
+                        <Row
+                          label="Unit price"
+                          value={`$${quoteQuery.data.priceUsdPerDot} / DOT`}
+                        />
+                        <Row
+                          label="Admin FX"
+                          value={`₦${quoteQuery.data.ngnPerUsd.toLocaleString()} / USD`}
+                        />
+                        <Row
+                          label="Paystack total"
+                          value={formatNaira(quoteQuery.data.nairaAmount)}
+                        />
                       </>
                     ) : (
                       <p className="text-gold">
-                        {quoteQuery.data?.reason || "Checkout paused pending Paystack key & fresh FX rate."}
+                        {quoteQuery.data?.reason ||
+                          "Checkout paused pending Paystack key & fresh FX rate."}
                       </p>
                     )}
                   </div>
@@ -895,24 +1088,33 @@ function WalletPage() {
               </div>
             ) : selectedTransactAsset === "DOT" && selectedOp === "transfer" ? (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="font-display text-lg font-bold">
                       Internal DOT Credit Transfer Request
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                      Available balance: {formatDot(balance)} DOT · Requires verified recipient &amp; finance-admin approval.
+                      Available balance: {formatDot(availableBalance)} DOT
+                      {outgoingPendingHold > 0
+                        ? ` (${formatDot(outgoingPendingHold)} DOT held for pending requests)`
+                        : ""}{" "}
+                      · Verified recipient &amp; finance review required.
                     </p>
                   </div>
                   <StatusIndicator label="Live Audited Flow" tone="emerald" />
                 </div>
-                <TransferDialog balance={balance} myDotId={dotId} />
+                <TransferDialog
+                  balance={balance}
+                  pendingHold={outgoingPendingHold}
+                  myDotId={dotId}
+                />
               </div>
             ) : selectedTransactAsset === "DOT" && selectedOp === "receive" ? (
               <div className="space-y-4">
                 <h2 className="font-display text-lg font-bold">Receive DOT Platform Credits</h2>
                 <p className="text-xs text-muted-foreground">
-                  Share your verified DOT Member ID with another verified DOT member to receive an internal credit transfer request.
+                  Share your verified DOT Member ID with another verified DOT member to receive an
+                  internal credit transfer request.
                 </p>
                 <div className="flex items-center justify-between rounded-[18px] border border-border bg-surface-elevated/50 p-4">
                   <div>
@@ -920,7 +1122,11 @@ function WalletPage() {
                     <p className="font-mono text-lg font-bold text-foreground">{dotId || "—"}</p>
                   </div>
                   <Button variant="outline" size="sm" className="rounded-full" onClick={copyDotId}>
-                    {copied ? <Check className="size-4 text-primary" /> : <Copy className="size-4" />}
+                    {copied ? (
+                      <Check className="size-4 text-primary" />
+                    ) : (
+                      <Copy className="size-4" />
+                    )}
                     Copy ID
                   </Button>
                 </div>
@@ -931,11 +1137,17 @@ function WalletPage() {
                 <p className="text-xs text-muted-foreground">
                   Use your non-cash DOT credits across supported platform utilities:
                 </p>
-                <div className="grid gap-2.5 sm:grid-cols-3">
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {[
-                    { label: "AVA Reassessment", to: "/vantage", meta: "100 DOT after 2 free runs" },
+                    {
+                      label: "AVA Reassessment",
+                      to: "/vantage",
+                      meta: "100 DOT after 2 free runs",
+                    },
                     { label: "DOT Spotlight", to: "/spotlight", meta: "Ecosystem visibility" },
-                    { label: "Founder Events", to: "/sessions", meta: "Workshop registrations" },
+                    { label: "Founder Sessions", to: "/sessions", meta: "Workshop registrations" },
+                    { label: "DOT Work", to: "/work", meta: "Builder & operator services" },
+                    { label: "DOT Store", to: "/store", meta: "Templates & founder toolkits" },
                   ].map((u) => (
                     <Link
                       key={u.to}
@@ -956,7 +1168,8 @@ function WalletPage() {
                     Non-cash DOT platform credits cannot be withdrawn as money
                   </p>
                   <p className="text-muted-foreground">
-                    DOT credits are strictly platform utility credits. Fiat and cryptocurrency withdrawals belong exclusively to verified AURION rails.
+                    DOT credits are strictly platform utility credits. Fiat and cryptocurrency
+                    withdrawals belong exclusively to verified AURION rails.
                   </p>
                 </div>
               </div>
@@ -965,12 +1178,13 @@ function WalletPage() {
                 <AlertCircle className="mt-0.5 size-4 shrink-0 text-gold" />
                 <div className="space-y-1">
                   <p className="font-semibold text-foreground">
-                    {selectedOp.toUpperCase()} for {selectedTransactAsset} — Awaiting Verified AURION Backend
+                    {selectedOp.toUpperCase()} for {selectedTransactAsset} — Available once AURION
+                    is connected
                   </p>
                   <p className="text-muted-foreground">
                     {selectedOp === "convert"
-                      ? "Asset conversion requires a verified AURION pricing & settlement liquidity engine."
-                      : "AURION custody, address generation, confirmation monitoring, network fees, and withdrawal signing are not yet live in this environment. DOT never simulates financial or blockchain operations."}
+                      ? "Asset conversion operates through AURION settlement liquidity once enabled for your account."
+                      : "Fiat and digital asset custody, deposits, conversions, and payouts are provided by AURION once activated in your region."}
                   </p>
                 </div>
               </div>
@@ -1002,25 +1216,29 @@ function WalletPage() {
                 Protected Vault
               </h1>
               <p className="max-w-xl text-sm text-hero-ink-muted">
-                Designed for time-locked reserves, milestone vesting schedules, and multi-signatory asset protection governed by AURION custody and smart-contract verification.
+                Designed for time-locked reserves, milestone vesting schedules, and multi-signatory
+                asset protection governed by AURION custody and smart-contract verification.
               </p>
             </div>
           </ObsidianCommandHero>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-[22px] border border-border bg-card p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="font-display text-base font-bold">Active DOT Account Safeguards</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-display text-base font-bold">Active Account Safeguards</p>
                 <StatusIndicator label="Active Now" tone="emerald" />
               </div>
               <div className="divide-y divide-border text-xs">
                 {[
-                  { label: "Immutable DOT Credit Ledger", val: "Append-only SQL trigger" },
-                  { label: "Peer Transfer Review Gate", val: "Finance-admin dual approval" },
-                  { label: "Wallet Freeze Protection", val: "Enforced on debits & checkout" },
-                  { label: "Zero Private Keys in DOT", val: "Keys never stored in browser/DOT" },
+                  { label: "Append-Only Credit Ledger", val: "Immutable transaction log" },
+                  { label: "Peer Transfer Review Gate", val: "Finance-admin approval & hold" },
+                  { label: "Account Freeze Protection", val: "Blocks debits & checkout" },
+                  { label: "Custody Key Isolation", val: "No private keys stored in DOT" },
                 ].map((s) => (
-                  <div key={s.label} className="flex items-center justify-between py-2.5">
+                  <div
+                    key={s.label}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                  >
                     <span className="font-medium text-foreground">{s.label}</span>
                     <span className="text-muted-foreground">{s.val}</span>
                   </div>
@@ -1029,18 +1247,34 @@ function WalletPage() {
             </div>
 
             <div className="rounded-[22px] border border-border bg-card p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="font-display text-base font-bold">AURION Vault Locking Policies</p>
-                <StatusIndicator label="Pending AURION Contract" tone="gold" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-display text-base font-bold">AURION Vault Protection</p>
+                <StatusIndicator
+                  label={aurionConnected ? "Connected" : "Activation Pending"}
+                  tone={aurionConnected ? "emerald" : "gold"}
+                />
               </div>
               <p className="text-xs text-muted-foreground">
-                DOT does not claim unsupported custody or smart-contract locking. The following Vault capabilities activate only after AURION custody and smart-contract audits are verified:
+                Protected asset-locking, vesting schedules, and multi-signatory custody controls
+                activate once AURION vault services are connected for your account.
               </p>
               <div className="space-y-2 text-xs">
                 {[
-                  { icon: Lock, title: "Time-Locked Reserves", desc: "Fixed-term asset locks for BTC, ETH, USDT, or AVX." },
-                  { icon: KeyRound, title: "Multi-Signatory Approval", desc: "Co-founder or institutional threshold release." },
-                  { icon: ShieldCheck, title: "Allocation & Vesting Vaults", desc: "Synced directly from AURION vesting schedules." },
+                  {
+                    icon: Lock,
+                    title: "Time-Locked Reserves",
+                    desc: "Fixed-term asset locks for BTC, ETH, USDT, or AVX.",
+                  },
+                  {
+                    icon: KeyRound,
+                    title: "Multi-Signatory Approval",
+                    desc: "Co-founder or institutional threshold release.",
+                  },
+                  {
+                    icon: ShieldCheck,
+                    title: "Allocation & Vesting Vaults",
+                    desc: "Synced directly from AURION vesting schedules.",
+                  },
                 ].map((item) => (
                   <div
                     key={item.title}
@@ -1070,15 +1304,17 @@ function WalletPage() {
                 Activity
               </h1>
               <p className="text-sm text-muted-foreground">
-                Authoritative separation between unexecuted requests, pending operations, and completed ledger settlement.
+                Authoritative separation between unexecuted requests, pending operations, and
+                completed ledger settlement.
               </p>
             </div>
-            <div className="flex items-center gap-1.5 overflow-x-auto">
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
               {(
                 [
                   { id: "all", label: "All" },
-                  { id: "requests", label: `Requests (${transferRequests.length})` },
+                  { id: "requests", label: `Transfers (${transferRequests.length})` },
                   { id: "pending", label: `Pending (${pendingTransfers.length})` },
+                  { id: "payments", label: `Payments (${myPayments.length})` },
                   { id: "settled", label: `Settled (${transactions.length})` },
                 ] as const
               ).map((f) => (
@@ -1100,20 +1336,21 @@ function WalletPage() {
           </div>
 
           {/* Requests & Pending Operations Section */}
-          {(activityFilter === "all" || activityFilter === "requests" || activityFilter === "pending") && (
+          {(activityFilter === "all" ||
+            activityFilter === "requests" ||
+            activityFilter === "pending") && (
             <section className="space-y-2.5">
               <h2 className="font-display text-sm font-bold text-foreground">
                 {activityFilter === "pending"
-                  ? "Pending Operations"
-                  : "Transfer & Settlement Requests (Not Yet Settled)"}
+                  ? "Pending Transfer Requests"
+                  : "Transfer Requests (Pending & Reviewed)"}
               </h2>
               {(() => {
-                const rows =
-                  activityFilter === "pending" ? pendingTransfers : transferRequests;
+                const rows = activityFilter === "pending" ? pendingTransfers : transferRequests;
                 if (rows.length === 0) {
                   return (
                     <div className="rounded-[20px] border border-border bg-card p-6 text-center text-xs text-muted-foreground">
-                      No transfer or settlement requests in this state.
+                      No transfer requests in this state.
                     </div>
                   );
                 }
@@ -1127,7 +1364,7 @@ function WalletPage() {
                           className="flex flex-wrap items-center justify-between gap-3 p-4"
                         >
                           <div className="min-w-0 space-y-0.5">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <p className="text-sm font-semibold tabular-nums">
                                 {isSender ? "Outgoing Request" : "Incoming Request"} ·{" "}
                                 {formatDot(Number(req.amount))} DOT
@@ -1169,6 +1406,67 @@ function WalletPage() {
             </section>
           )}
 
+          {/* Paystack Checkout & Payment Attempts Section */}
+          {(activityFilter === "all" || activityFilter === "payments") && (
+            <section className="space-y-2.5">
+              <h2 className="font-display text-sm font-bold text-foreground">
+                Credit Purchase Payments (Paystack)
+              </h2>
+              {myPayments.length === 0 ? (
+                <div className="rounded-[20px] border border-border bg-card p-6 text-center text-xs text-muted-foreground">
+                  No Paystack credit purchase attempts yet.
+                </div>
+              ) : (
+                <div className="divide-y divide-border overflow-hidden rounded-[22px] border border-border bg-card">
+                  {myPayments.map((p) => {
+                    const isCredited = Boolean(p.credited_at);
+                    const statusLabel = isCredited ? "credited" : p.status;
+                    return (
+                      <div
+                        key={p.id}
+                        className="flex flex-wrap items-center justify-between gap-3 p-4"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold tabular-nums">
+                              {formatDot(Number(p.dot_amount))} DOT ·{" "}
+                              {formatNaira(Number(p.naira_amount))}
+                            </p>
+                            <StatusIndicator
+                              label={statusLabel}
+                              tone={
+                                isCredited
+                                  ? "emerald"
+                                  : p.status === "pending"
+                                    ? "gold"
+                                    : "destructive"
+                              }
+                            />
+                          </div>
+                          <p className="break-all font-mono text-[11px] text-muted-foreground">
+                            {p.reference} · {new Date(p.created_at).toLocaleString()}
+                          </p>
+                        </div>
+                        {!isCredited && p.status === "pending" && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 rounded-full text-xs"
+                            disabled={verifying}
+                            onClick={() => void runPaystackVerify(p.reference)}
+                          >
+                            <RefreshCw className="mr-1 size-3" />
+                            Check status
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+
           {/* Completed Settlement Section */}
           {(activityFilter === "all" || activityFilter === "settled") && (
             <section className="space-y-2.5">
@@ -1194,9 +1492,7 @@ function WalletPage() {
                         <span
                           className={cn(
                             "flex size-10 shrink-0 items-center justify-center rounded-full",
-                            positive
-                              ? "bg-primary/12 text-primary"
-                              : "bg-muted text-foreground",
+                            positive ? "bg-primary/12 text-primary" : "bg-muted text-foreground",
                           )}
                         >
                           {positive ? (
@@ -1255,12 +1551,23 @@ function WalletPage() {
                   value={
                     inspectLiquid.custodyModel === "external_wallet_non_custodial_pending"
                       ? "External wallet (non-custodial)"
-                      : "Pending AURION custody contract"
+                      : aurionConnected
+                        ? "AURION Managed Rail"
+                        : "AURION Activation Pending"
                   }
                 />
-                <Row label="Deposit / Monitoring" value="Pending AURION" />
-                <Row label="Withdraw / Signing" value="Pending AURION" />
-                <Row label="Convert Engine" value="Pending AURION" />
+                <Row
+                  label="Deposits & Tracking"
+                  value={aurionConnected ? "Active via AURION" : "Available on AURION launch"}
+                />
+                <Row
+                  label="Withdrawals & Transfers"
+                  value={aurionConnected ? "Active via AURION" : "Available on AURION launch"}
+                />
+                <Row
+                  label="Conversions"
+                  value={aurionConnected ? "Active via AURION" : "Available on AURION launch"}
+                />
               </div>
               <DialogFooter className="gap-2">
                 <Button
@@ -1342,7 +1649,7 @@ function WalletPage() {
           <div className="space-y-4">
             <Input
               type="number"
-              min={200}
+              min={minPurchaseDot}
               step={50}
               value={amount}
               onChange={(e) => setAmount(Math.max(1, Number(e.target.value)))}
@@ -1356,7 +1663,8 @@ function WalletPage() {
                 </>
               ) : (
                 <p className="text-gold">
-                  {quoteQuery.data?.reason || "Checkout paused until server Paystack keys & FX rate are configured."}
+                  {quoteQuery.data?.reason ||
+                    "Checkout paused until server Paystack keys & FX rate are configured."}
                 </p>
               )}
             </div>
@@ -1439,9 +1747,14 @@ function WalletPage() {
 
 function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={cn("text-right font-medium text-foreground", mono && "font-mono text-[11px]")}>
+    <div className="flex items-start justify-between gap-4">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span
+        className={cn(
+          "min-w-0 break-words text-right font-medium text-foreground",
+          mono && "break-all font-mono text-[11px]",
+        )}
+      >
         {value}
       </span>
     </div>

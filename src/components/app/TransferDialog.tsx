@@ -16,7 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { formatDot } from "@/lib/constants";
-import { useTransactions } from "@/hooks/use-dot-data";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 type Step = "details" | "confirm" | "done";
@@ -26,45 +26,48 @@ interface SavedRecipient {
   name: string;
 }
 
-export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?: string | null }) {
+export function TransferDialog({
+  balance,
+  pendingHold = 0,
+  myDotId,
+  triggerClassName,
+  triggerSize = "default",
+}: {
+  balance: number;
+  pendingHold?: number;
+  myDotId?: string | null;
+  triggerClassName?: string;
+  triggerSize?: "default" | "sm" | "lg";
+}) {
   const qc = useQueryClient();
-  const { data: transactions = [] } = useTransactions();
+  const availableBalance = Math.max(0, balance - pendingHold);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>("details");
   const [recipientId, setRecipientId] = useState("");
   const [recipientName, setRecipientName] = useState<string | null>(null);
-  const [amount, setAmount] = useState<number>(0);
+  const [amountInput, setAmountInput] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [saveContact, setSaveContact] = useState(true);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
 
-  // Load saved recipients from localStorage
   const [savedRecipients, setSavedRecipients] = useState<SavedRecipient[]>(() => {
     if (typeof window === "undefined") return [];
     try {
       const data = localStorage.getItem("dot-saved-recipients");
-      return data ? JSON.parse(data) : [];
+      return data ? (JSON.parse(data) as SavedRecipient[]) : [];
     } catch {
       return [];
     }
   });
 
-  // Calculate total sent via Transfer today for limits enforcement
-  const todaySent = transactions
-    .filter((t) => {
-      if (t.type !== "Transfer" || t.amount >= 0) return false;
-      const tDate = new Date(t.created_at).toDateString();
-      const todayDate = new Date().toDateString();
-      return tDate === todayDate;
-    })
-    .reduce((sum, t) => sum + Math.abs(Number(t.amount)), 0);
+  const parsedAmount = Math.floor(Number(amountInput) || 0);
 
   function reset() {
     setStep("details");
     setRecipientId("");
     setRecipientName(null);
-    setAmount(0);
+    setAmountInput("");
     setNote("");
     setBusy(false);
     setSaveContact(true);
@@ -76,8 +79,7 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
     if (!o) setTimeout(reset, 200);
   }
 
-  function deleteContact(dotIdToDelete: string, e: React.MouseEvent) {
-    e.stopPropagation();
+  function deleteContact(dotIdToDelete: string) {
     const updated = savedRecipients.filter((r) => r.dotId !== dotIdToDelete);
     setSavedRecipients(updated);
     localStorage.setItem("dot-saved-recipients", JSON.stringify(updated));
@@ -94,16 +96,18 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
       toast.error("You cannot transfer to yourself");
       return;
     }
-    if (amount <= 0) {
-      toast.error("Enter an amount to send");
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      toast.error("Enter a whole-number DOT amount greater than 0");
       return;
     }
-    if (amount > balance) {
-      toast.error("Amount exceeds your balance");
+    if (parsedAmount > availableBalance) {
+      toast.error(
+        pendingHold > 0
+          ? `Amount exceeds available balance (${formatDot(availableBalance)} DOT after ${formatDot(pendingHold)} DOT on hold)`
+          : "Amount exceeds your available balance",
+      );
       return;
     }
-
-    // Limit Enforcements (Removed for now by user request)
 
     setBusy(true);
     try {
@@ -128,13 +132,12 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
     try {
       const { error } = await supabase.rpc("request_dot_transfer", {
         _recipient_dot_id: code,
-        _amount: Math.floor(amount),
+        _amount: parsedAmount,
         _note: note.trim(),
         _idempotency_key: requestKey,
       });
       if (error) throw error;
 
-      // Save contact if selected
       if (saveContact) {
         setSavedRecipients((prev) => {
           if (prev.some((r) => r.dotId.toUpperCase() === code)) return prev;
@@ -144,8 +147,8 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
         });
       }
 
-      qc.invalidateQueries({ queryKey: ["wallet"] });
-      qc.invalidateQueries({ queryKey: ["transfer-requests"] });
+      void qc.invalidateQueries({ queryKey: ["wallet"] });
+      void qc.invalidateQueries({ queryKey: ["transfer-requests"] });
       setStep("done");
       toast.success("Transfer request submitted for review");
     } catch (e) {
@@ -158,17 +161,19 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogTrigger asChild>
-        <Button variant="gold" className="w-full">
-          <Send className="size-4" /> Send DOT
+        <Button variant="gold" size={triggerSize} className={cn(triggerClassName ?? "w-full")}>
+          <Send className="size-3.5" /> Send DOT
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         {step === "details" && (
           <>
             <DialogHeader>
-              <DialogTitle>Send DOT</DialogTitle>
+              <DialogTitle>Send DOT Credits</DialogTitle>
               <DialogDescription>
-                Request a credit transfer to another verified member. An admin reviews it before any DOT moves. DOT credits are not cash.
+                Request an internal credit transfer to another verified member. A finance admin
+                reviews the request before credits move. DOT credits are non-cash platform utility
+                credits.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
@@ -184,25 +189,33 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
                 />
               </div>
 
-              {/* Saved Recipients selector */}
               {savedRecipients.length > 0 && (
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Saved Contacts</Label>
-                  <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto rounded-lg border border-border bg-muted/40 p-2">
+                  <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-border bg-muted/40 p-2">
                     {savedRecipients.map((contact) => (
                       <div
                         key={contact.dotId}
-                        onClick={() => setRecipientId(contact.dotId)}
-                        className="flex items-center gap-1.5 cursor-pointer rounded-full bg-card border border-border px-2.5 py-1 text-xs hover:border-primary/50 transition-colors"
+                        className="inline-flex items-center overflow-hidden rounded-full border border-border bg-card text-xs transition-colors hover:border-primary/50"
                       >
-                        <User className="size-3 text-muted-foreground" />
-                        <span className="text-foreground font-medium">{contact.name}</span>
-                        <span className="text-[10px] text-muted-foreground font-mono">({contact.dotId})</span>
                         <button
-                          onClick={(e) => deleteContact(contact.dotId, e)}
-                          className="text-muted-foreground hover:text-destructive transition-colors pl-1"
+                          type="button"
+                          onClick={() => setRecipientId(contact.dotId)}
+                          className="inline-flex h-8 items-center gap-1.5 pl-2.5 pr-1.5 text-left"
                         >
-                          <Trash2 className="size-3" />
+                          <User className="size-3 shrink-0 text-muted-foreground" />
+                          <span className="font-medium text-foreground">{contact.name}</span>
+                          <span className="font-mono text-[10px] text-muted-foreground">
+                            ({contact.dotId})
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${contact.name}`}
+                          onClick={() => deleteContact(contact.dotId)}
+                          className="inline-flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" />
                         </button>
                       </div>
                     ))}
@@ -211,18 +224,24 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
               )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="t-amount">Amount (DOT)</Label>
+                <Label htmlFor="t-amount">Amount (whole DOT)</Label>
                 <Input
                   id="t-amount"
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   step={1}
-                  value={amount || ""}
-                  onChange={(e) => setAmount(Number(e.target.value))}
+                  value={amountInput}
+                  onChange={(e) => setAmountInput(e.target.value.replace(/[^\d]/g, ""))}
+                  placeholder="100"
                 />
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Available: {formatDot(balance)} DOT</span>
-                  <span>Reviewed before settlement</span>
+                <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                  <span>Available: {formatDot(availableBalance)} DOT</span>
+                  <span>
+                    {pendingHold > 0
+                      ? `${formatDot(pendingHold)} DOT on hold`
+                      : "Reviewed before settlement"}
+                  </span>
                 </div>
               </div>
               <div className="space-y-1.5">
@@ -238,7 +257,11 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
             </div>
             <DialogFooter>
               <Button variant="hero" onClick={handleLookup} disabled={busy}>
-                {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
+                {busy ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <ArrowRight className="size-4" />
+                )}
                 Continue
               </Button>
             </DialogFooter>
@@ -248,26 +271,32 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
         {step === "confirm" && (
           <>
             <DialogHeader>
-              <DialogTitle>Confirm transfer</DialogTitle>
-              <DialogDescription>Your balance is not debited until an admin approves this request.</DialogDescription>
+              <DialogTitle>Confirm transfer request</DialogTitle>
+              <DialogDescription>
+                Your balance is reserved upon submission and settled only after admin approval.
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-4 text-sm">
                 <Row label="To" value={recipientName ?? recipientId} />
                 <Row label="DOT ID" value={recipientId.toUpperCase()} mono />
-                <Row label="Amount" value={`${formatDot(amount)} DOT`} />
+                <Row label="Amount" value={`${formatDot(parsedAmount)} DOT`} />
                 {note.trim() && <Row label="Note" value={note.trim()} />}
               </div>
 
-              {/* Save contact checkbox */}
-              {!savedRecipients.some((r) => r.dotId.toUpperCase() === recipientId.trim().toUpperCase()) && (
+              {!savedRecipients.some(
+                (r) => r.dotId.toUpperCase() === recipientId.trim().toUpperCase(),
+              ) && (
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="save-contact"
                     checked={saveContact}
                     onCheckedChange={(checked) => setSaveContact(!!checked)}
                   />
-                  <Label htmlFor="save-contact" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
+                  <Label
+                    htmlFor="save-contact"
+                    className="flex cursor-pointer items-center gap-1 text-xs text-muted-foreground"
+                  >
                     <UserPlus className="size-3.5" /> Save contact for future transfers
                   </Label>
                 </div>
@@ -279,7 +308,7 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
               </Button>
               <Button variant="hero" onClick={handleTransfer} disabled={busy}>
                 {busy && <Loader2 className="size-4 animate-spin" />}
-                Request {formatDot(amount)} DOT transfer
+                Request {formatDot(parsedAmount)} DOT transfer
               </Button>
             </DialogFooter>
           </>
@@ -293,7 +322,7 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
               </div>
               <DialogTitle className="text-center">Request submitted</DialogTitle>
               <DialogDescription className="text-center">
-                {formatDot(amount)} DOT to {recipientName} is pending admin review.
+                {formatDot(parsedAmount)} DOT to {recipientName} is pending finance review.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -311,8 +340,14 @@ export function TransferDialog({ balance, myDotId }: { balance: number; myDotId?
 function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={mono ? "font-mono text-xs font-medium" : "font-medium"}>{value}</span>
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span
+        className={
+          mono ? "break-all text-right font-mono text-xs font-medium" : "text-right font-medium"
+        }
+      >
+        {value}
+      </span>
     </div>
   );
 }

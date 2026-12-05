@@ -111,7 +111,9 @@ export function useMyMemberships() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("community_members")
-        .select("*, communities(id,name,description,region,category,community_type,city,country,university_name)")
+        .select(
+          "*, communities(id,name,description,region,category,community_type,city,country,university_name)",
+        )
         .eq("founder_id", user!.id)
         .order("joined_at", { ascending: false });
       if (error) throw error;
@@ -132,7 +134,9 @@ export function useMyMembership() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("community_members")
-        .select("*, communities(id,name,description,region,category,community_type,city,country,university_name)")
+        .select(
+          "*, communities(id,name,description,region,category,community_type,city,country,university_name)",
+        )
         .eq("founder_id", user!.id)
         .order("joined_at", { ascending: false })
         .limit(1);
@@ -151,7 +155,9 @@ export function useMyAcademyProgress() {
       const [enrollmentsRes, progressRes, certificatesRes] = await Promise.all([
         supabase
           .from("academy_enrollments")
-          .select("id, program_id, status, started_at, completed_at, academy_programs(id, name, code)")
+          .select(
+            "id, program_id, status, started_at, completed_at, academy_programs(id, name, code)",
+          )
           .eq("user_id", user!.id),
         supabase
           .from("academy_module_progress")
@@ -183,7 +189,27 @@ export function useMyTransferRequests() {
         .select("*")
         .or(`sender_id.eq.${user!.id},recipient_id.eq.${user!.id}`)
         .order("created_at", { ascending: false })
-        .limit(20);
+        .limit(40);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useMyPayments() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["my-payments", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("payments")
+        .select(
+          "id, reference, dot_amount, naira_amount, usd_amount, status, channel, credited_at, paid_at, created_at",
+        )
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false })
+        .limit(30);
       if (error) throw error;
       return data ?? [];
     },
@@ -308,4 +334,3 @@ export function useBuilderStats(builderId?: string) {
     },
   });
 }
-
