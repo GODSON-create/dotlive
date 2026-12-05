@@ -1,19 +1,16 @@
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Sparkles,
-  Gauge,
-  TrendingUp,
-  Share2,
-  Copy,
   ArrowRight,
-  TrendingDown,
-  Globe,
   Award,
-  ChevronRight,
   ChevronLeft,
+  ChevronRight,
+  Copy,
   Download,
+  Gauge,
+  Sparkles,
+  TrendingUp,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,10 +19,10 @@ import { toast } from "sonner";
 import { Logo } from "@/components/site/Logo";
 
 export const Route = createFileRoute("/result/$id")({
-  head: ({ params }) => ({
+  head: () => ({
     meta: [
-      { title: "DOT Wrapped Valuation Recap" },
-      { name: "description", content: "Check out this venture valuation on DOT!" },
+      { title: "DOT Venture Intelligence Recap — DOT" },
+      { name: "description", content: "View this AVA operational readiness recap on DOT." },
     ],
   }),
   component: ResultPage,
@@ -33,10 +30,20 @@ export const Route = createFileRoute("/result/$id")({
 
 type ShareFormat = "story" | "post" | "linkedin" | "twitter";
 
+const SHARE_FORMAT_SPECS: Record<
+  ShareFormat,
+  { label: string; width: number; height: number; previewClass: string }
+> = {
+  story: { label: "IG Story", width: 1080, height: 1920, previewClass: "aspect-[9/16] max-w-[360px]" },
+  post: { label: "IG Post", width: 1080, height: 1080, previewClass: "aspect-square max-w-[400px]" },
+  linkedin: { label: "LinkedIn", width: 1200, height: 627, previewClass: "aspect-[1200/627] max-w-[480px]" },
+  twitter: { label: "X Card", width: 1200, height: 675, previewClass: "aspect-[16/9] max-w-[480px]" },
+};
+
 function ResultPage() {
   const { id } = Route.useParams();
   const [activeSlide, setActiveSlide] = useState(0);
-  const [shareFormat, setShareFormat] = useState<ShareFormat>("linkedin");
+  const [shareFormat, setShareFormat] = useState<ShareFormat>("story");
 
   const { data: assessment, isLoading } = useQuery({
     queryKey: ["public-assessment", id],
@@ -61,7 +68,7 @@ function ResultPage() {
       return {
         ...assessmentData,
         profiles: profileData || null,
-      } as any;
+      };
     },
   });
 
@@ -72,7 +79,7 @@ function ResultPage() {
       const { data, error } = await supabase
         .from("founder_profiles")
         .select("*")
-        .eq("user_id", assessment?.user_id)
+        .eq("user_id", assessment!.user_id)
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -83,12 +90,12 @@ function ResultPage() {
   const founderName = assessment?.profiles?.name || "Founder";
   const ventureName = founderProfile?.venture_name || "Venture";
   const archetype = assessment?.founder_archetype || "Venture Builder";
-  const vantagePoint = assessment?.vantage_point || 0;
-  const currentValuation = assessment?.current_valuation || 0;
-  const potentialValuation = assessment?.potential_valuation || 0;
-  const fundability = assessment?.fundability || 0;
-  const unicornPotential = assessment?.unicorn_potential || 0;
-  const industry = founderProfile?.industry || "Tech";
+  const vantagePoint = Number(assessment?.vantage_point ?? 0);
+  const currentValuation = Number(assessment?.current_valuation ?? 0);
+  const potentialValuation = Number(assessment?.potential_valuation ?? 0);
+  const fundability = Number(assessment?.fundability ?? 0);
+  const unicornPotential = Number(assessment?.unicorn_potential ?? 0);
+  const industry = founderProfile?.industry || "Technology";
 
   const slides = useMemo(() => {
     if (!assessment) return [];
@@ -96,84 +103,117 @@ function ResultPage() {
       {
         title: "FOUNDER ARCHETYPE",
         content: (
-          <div className="flex flex-col items-center justify-center py-6 text-center">
-            <div className="relative mb-6 flex size-24 items-center justify-center rounded-full bg-gradient-to-tr from-pink-500 via-red-500 to-yellow-500 p-1 shadow-lg animate-pulse">
-              <div className="flex size-full items-center justify-center rounded-full bg-slate-900">
-                <Award className="size-10 text-yellow-400" />
-              </div>
+          <div className="flex flex-col items-center justify-center py-4 text-center">
+            <div className="mb-5 flex size-20 items-center justify-center rounded-full border border-bento-volt/40 bg-bento-volt/15 shadow-lg">
+              <Award className="size-9 text-bento-volt" />
             </div>
-            <p className="text-sm font-semibold tracking-wider text-pink-400">MEET THE FOUNDER</p>
-            <h2 className="mt-2 font-display text-4xl font-extrabold text-white">{founderName}</h2>
-            <p className="mt-1 text-sm text-slate-400">Building {ventureName} ({industry})</p>
-            <div className="mt-6 rounded-2xl bg-slate-800/80 px-6 py-3 border border-pink-500/20">
-              <span className="text-xs text-slate-400 uppercase tracking-widest block font-medium">Archetype</span>
-              <span className="font-display text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-yellow-400">{archetype}</span>
-            </div>
-          </div>
-        ),
-      },
-      {
-        title: "VANTAGE SCORE",
-        content: (
-          <div className="flex flex-col items-center justify-center py-6 text-center">
-            <Gauge className="size-16 text-emerald-400 animate-bounce" />
-            <p className="mt-4 text-sm font-semibold tracking-wider text-emerald-400">MEASURABLE INTELLIGENCE</p>
-            <h2 className="mt-2 font-display text-6xl font-black text-white">{formatDot(vantagePoint)}</h2>
-            <p className="mt-1 text-sm text-slate-400">Vantage Point Score / 1000</p>
-            <div className="mt-6 max-w-xs text-xs text-slate-400">
-              Top 15% of founders in the DOT valuation network. Proven strength in venture validation and commitment.
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-bento-volt">
+              Meet the Founder
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-extrabold text-white">{founderName}</h2>
+            <p className="mt-1 text-sm text-white/70">
+              Building {ventureName} ({industry})
+            </p>
+            <div className="mt-5 rounded-2xl border border-white/15 bg-white/[0.05] px-5 py-3">
+              <span className="block font-mono text-[10px] font-medium uppercase tracking-widest text-white/60">
+                Archetype
+              </span>
+              <span className="font-display text-lg font-bold text-gold">{archetype}</span>
             </div>
           </div>
         ),
       },
       {
-        title: "VENTURE VALUATION",
+        title: "AVA READINESS SCORE",
         content: (
           <div className="flex flex-col items-center justify-center py-4 text-center">
-            <TrendingUp className="size-14 text-indigo-400" />
-            <p className="mt-4 text-sm font-semibold tracking-wider text-indigo-400">ESTIMATED VALUATION</p>
-            <h2 className="mt-2 font-display text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">
+            <Gauge className="size-14 text-bento-volt" />
+            <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-widest text-bento-volt">
+              Measurable Readiness
+            </p>
+            <h2 className="mt-2 font-display text-5xl font-black text-white tabular-nums">
+              {formatDot(vantagePoint)}
+            </h2>
+            <p className="mt-1 text-sm text-white/70">AVA Operational Score / 1,000</p>
+            <p className="mt-5 max-w-xs text-xs leading-relaxed text-white/70">
+              Computed from structured self-assessment responses across nine operational venture
+              pillars inside DOT.
+            </p>
+          </div>
+        ),
+      },
+      {
+        title: "MODELLED BENCHMARK",
+        content: (
+          <div className="flex flex-col items-center justify-center py-4 text-center">
+            <TrendingUp className="size-12 text-gold" />
+            <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-widest text-gold">
+              Model Estimate (Not a Valuation)
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-black text-white tabular-nums">
               {formatNaira(currentValuation)}
             </h2>
-            <p className="text-xs text-slate-400 mt-1">Current Base Valuation</p>
-            
-            <div className="mt-6 flex items-center justify-center gap-2">
-              <span className="h-px w-8 bg-slate-700"></span>
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Unlocking Potential</span>
-              <span className="h-px w-8 bg-slate-700"></span>
+            <p className="mt-1 text-xs text-white/65">Current baseline model output</p>
+
+            <div className="mt-5 flex items-center justify-center gap-2">
+              <span className="h-px w-8 bg-white/20" />
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-white/55">
+                Modelled Upside
+              </span>
+              <span className="h-px w-8 bg-white/20" />
             </div>
 
-            <h3 className="mt-2 font-display text-2xl font-bold text-white">
+            <h3 className="mt-2 font-display text-2xl font-bold text-bento-volt tabular-nums">
               {formatNaira(potentialValuation)}
             </h3>
-            <p className="text-xs text-indigo-400">Estimated Valuation potential after full validation</p>
+            <p className="text-xs text-white/65">Indicative scenario after full validation</p>
           </div>
         ),
       },
       {
         title: "FUNDABILITY PROFILE",
         content: (
-          <div className="flex flex-col items-center justify-center py-6 text-center">
-            <div className="grid grid-cols-2 gap-8 w-full max-w-xs">
-              <div className="rounded-xl bg-slate-800/50 p-4 border border-slate-700/50">
-                <span className="text-[10px] text-slate-400 block tracking-widest font-semibold uppercase">Fundability</span>
-                <span className="font-display text-2xl font-extrabold text-white mt-1 block">{fundability}%</span>
+          <div className="flex flex-col items-center justify-center py-4 text-center">
+            <div className="grid w-full max-w-xs grid-cols-2 gap-4">
+              <div className="rounded-xl border border-white/15 bg-white/[0.05] p-4">
+                <span className="block font-mono text-[10px] font-semibold uppercase tracking-widest text-white/60">
+                  Fundability
+                </span>
+                <span className="mt-1 block font-display text-2xl font-extrabold text-white tabular-nums">
+                  {fundability}%
+                </span>
               </div>
-              <div className="rounded-xl bg-slate-800/50 p-4 border border-slate-700/50">
-                <span className="text-[10px] text-slate-400 block tracking-widest font-semibold uppercase">Unicorn Potential</span>
-                <span className="font-display text-2xl font-extrabold text-pink-400 mt-1 block">{unicornPotential.toFixed(1)}%</span>
+              <div className="rounded-xl border border-white/15 bg-white/[0.05] p-4">
+                <span className="block font-mono text-[10px] font-semibold uppercase tracking-widest text-white/60">
+                  Scale Signal
+                </span>
+                <span className="mt-1 block font-display text-2xl font-extrabold text-bento-volt tabular-nums">
+                  {Number.isFinite(unicornPotential) ? unicornPotential.toFixed(1) : "0.0"}%
+                </span>
               </div>
             </div>
-            <div className="mt-8 text-xs text-slate-400 bg-slate-800/30 p-4 rounded-xl max-w-xs">
-              💡 <span className="font-semibold text-white">Advice:</span> Validate {industry} scalability parameters to push valuation to {formatNaira(potentialValuation)}.
+            <div className="mt-6 max-w-xs rounded-xl border border-white/10 bg-white/[0.04] p-4 text-xs leading-relaxed text-white/75">
+              Strengthen {industry} validation evidence and complete your canonical DOT venture
+              dossier before investor outreach.
             </div>
           </div>
         ),
       },
     ];
-  }, [assessment, founderProfile]);
+  }, [
+    assessment,
+    founderName,
+    ventureName,
+    industry,
+    archetype,
+    vantagePoint,
+    currentValuation,
+    potentialValuation,
+    fundability,
+    unicornPotential,
+  ]);
 
-  const shareText = `Check out my startup ${ventureName}'s Venture Valuation on DOT! Vantage: ${formatDot(vantagePoint)}, Est. Valuation: ${formatNaira(currentValuation)}. View my Wrapped recap:`;
+  const shareText = `Check out ${ventureName}'s AVA Readiness Recap on DOT — AVA Score: ${formatDot(vantagePoint)} / 1,000 (${archetype}).`;
 
   function copyLink() {
     navigator.clipboard.writeText(shareUrl);
@@ -181,179 +221,190 @@ function ResultPage() {
   }
 
   function shareWhatsApp() {
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText + " " + shareUrl)}`, "_blank");
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   }
 
   function shareTwitter() {
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`, "_blank");
+    window.open(
+      `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   }
 
   function shareLinkedIn() {
-    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`, "_blank");
+    window.open(
+      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   }
 
   function downloadCardAsImage() {
+    const spec = SHARE_FORMAT_SPECS[shareFormat];
     const canvas = document.createElement("canvas");
-    canvas.width = 1080;
-    canvas.height = 1920;
+    canvas.width = spec.width;
+    canvas.height = spec.height;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // 1. Background Gradient
-    ctx.fillStyle = "#020617"; // slate-950
-    ctx.fillRect(0, 0, 1080, 1920);
+    const w = spec.width;
+    const h = spec.height;
+    const isLandscape = w > h;
+    const pad = Math.round(w * 0.065);
 
-    // 2. Neon Glow Circles
-    // Top-Right Pink Glow
-    const pinkGlow = ctx.createRadialGradient(900, 200, 50, 900, 200, 600);
-    pinkGlow.addColorStop(0, "rgba(219, 39, 119, 0.15)");
-    pinkGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = pinkGlow;
-    ctx.beginPath();
-    ctx.arc(900, 200, 600, 0, Math.PI * 2);
-    ctx.fill();
+    // Obsidian canvas background
+    ctx.fillStyle = "#0e1513";
+    ctx.fillRect(0, 0, w, h);
 
-    // Bottom-Left Indigo Glow
-    const indigoGlow = ctx.createRadialGradient(100, 1700, 50, 100, 1700, 600);
-    indigoGlow.addColorStop(0, "rgba(99, 102, 241, 0.12)");
-    indigoGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = indigoGlow;
-    ctx.beginPath();
-    ctx.arc(100, 1700, 600, 0, Math.PI * 2);
-    ctx.fill();
+    // Subtle volt & gold radial glows
+    const g1 = ctx.createRadialGradient(w * 0.85, h * 0.15, 20, w * 0.85, h * 0.15, w * 0.55);
+    g1.addColorStop(0, "rgba(181, 241, 78, 0.14)");
+    g1.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, w, h);
 
-    // 3. Grid overlay lines (subtle tech look)
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.02)";
-    ctx.lineWidth = 1;
-    for (let x = 120; x < 1080; x += 120) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, 1920);
-      ctx.stroke();
-    }
-    for (let y = 120; y < 1920; y += 120) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(1080, y);
-      ctx.stroke();
-    }
+    const g2 = ctx.createRadialGradient(w * 0.15, h * 0.88, 20, w * 0.15, h * 0.88, w * 0.5);
+    g2.addColorStop(0, "rgba(218, 179, 89, 0.12)");
+    g2.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, w, h);
 
-    // 4. Header branding
-    ctx.fillStyle = "#64748b"; // slate-500
-    ctx.font = "bold 26px sans-serif";
-    ctx.letterSpacing = "6px";
-    ctx.fillText("DOT WRAPPED", 80, 150);
-
-    ctx.fillStyle = "#ec4899"; // pink-500
-    ctx.font = "bold 32px sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText(`#${assessment?.profiles?.dot_id || "FOUNDER"}`, 1000, 150);
-
-    // 5. Title info
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "800 68px sans-serif";
-    ctx.fillText(founderName, 80, 340);
-
-    ctx.fillStyle = "#94a3b8"; // slate-400
-    ctx.font = "500 36px sans-serif";
-    ctx.fillText(`Building ${ventureName} (${industry})`, 80, 400);
-
-    // Rounded rectangle helper
-    const drawRoundRect = (x: number, y: number, w: number, h: number, r: number, fill: string, stroke: string | null = null, strokeW = 1) => {
+    const drawRoundRect = (
+      x: number,
+      y: number,
+      rw: number,
+      rh: number,
+      r: number,
+      fill: string,
+      stroke: string,
+    ) => {
       ctx.fillStyle = fill;
       ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
+      ctx.roundRect(x, y, rw, rh, r);
       ctx.fill();
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = strokeW;
-        ctx.stroke();
-      }
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     };
 
-    // SECTION 1: Archetype Card
-    drawRoundRect(80, 480, 920, 200, 28, "#0f172a", "rgba(219, 39, 119, 0.2)", 2);
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 24px sans-serif";
-    ctx.fillText("FOUNDER ARCHETYPE", 120, 545);
+    // Header row
+    ctx.fillStyle = "#b5f14e";
+    ctx.font = `700 ${isLandscape ? 20 : 24}px sans-serif`;
+    ctx.textAlign = "left";
+    ctx.fillText("DOT · VENTURE INTELLIGENCE RECAP", pad, pad + 18);
 
-    const archGrad = ctx.createLinearGradient(120, 0, 800, 0);
-    archGrad.addColorStop(0, "#ec4899"); // pink-500
-    archGrad.addColorStop(1, "#eab308"); // yellow-500
-    ctx.fillStyle = archGrad;
-    ctx.font = "bold 52px sans-serif";
-    ctx.fillText(archetype, 120, 625);
-
-    // SECTION 2: Valuation Card
-    drawRoundRect(80, 720, 920, 260, 28, "#0f172a", "rgba(99, 102, 241, 0.2)", 2);
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 24px sans-serif";
-    ctx.fillText("ESTIMATED STARTUP VALUE", 120, 785);
-
-    const valGrad = ctx.createLinearGradient(120, 0, 800, 0);
-    valGrad.addColorStop(0, "#818cf8"); // indigo-400
-    valGrad.addColorStop(0.5, "#c084fc"); // purple-400
-    valGrad.addColorStop(1, "#f472b6"); // pink-400
-    ctx.fillStyle = valGrad;
-    ctx.font = "800 84px sans-serif";
-    ctx.fillText(formatNaira(currentValuation), 120, 895);
-
-    // SECTION 3: Score & Potential
-    drawRoundRect(80, 1020, 440, 240, 28, "#0f172a", "rgba(255, 255, 255, 0.05)", 1.5);
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 24px sans-serif";
-    ctx.fillText("DOT SCORE", 120, 1080);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "800 76px sans-serif";
-    ctx.fillText(`${vantagePoint}`, 120, 1180);
-    const scoreWidth = ctx.measureText(`${vantagePoint}`).width;
-    ctx.fillStyle = "#475569"; // slate-600
-    ctx.font = "600 32px sans-serif";
-    ctx.fillText("/ 1000", 120 + scoreWidth + 10, 1180);
-
-    drawRoundRect(560, 1020, 440, 240, 28, "#0f172a", "rgba(255, 255, 255, 0.05)", 1.5);
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 24px sans-serif";
-    ctx.fillText("VALUATION POTENTIAL", 600, 1080);
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "800 48px sans-serif";
-    ctx.fillText(formatNaira(potentialValuation), 600, 1180);
-
-    // SECTION 4: Rank Badge
-    drawRoundRect(80, 1300, 920, 150, 28, "#1e1b4b", "rgba(99, 102, 241, 0.3)", 2);
-    ctx.fillStyle = "#eab308";
-    ctx.font = "bold 34px sans-serif";
-    ctx.fillText("🏆", 120, 1390);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 36px sans-serif";
-    ctx.fillText(`Top ${assessment.rankPercent || 15}% of African Founders`, 190, 1390);
-
-    // SECTION 5: Scan Box
-    drawRoundRect(80, 1490, 920, 210, 28, "rgba(15, 23, 42, 0.6)", "rgba(255, 255, 255, 0.03)", 1.5);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 32px sans-serif";
-    ctx.fillText("Find out what your startup is worth.", 120, 1560);
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "500 26px sans-serif";
-    ctx.fillText("Discover your DOT Score and join the network at", 120, 1615);
-    ctx.fillStyle = "#ec4899";
-    ctx.font = "bold 30px sans-serif";
-    ctx.fillText("dotlive.cv", 120, 1665);
-
-    // 6. Footer branding
-    ctx.fillStyle = "#64748b";
-    ctx.font = "500 24px sans-serif";
-    ctx.fillText(`dotlive.cv/result/${id}`, 80, 1830);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 32px sans-serif";
+    ctx.fillStyle = "#dab359";
     ctx.textAlign = "right";
-    ctx.fillText("DOT.", 1000, 1830);
+    ctx.fillText(`#${assessment?.profiles?.dot_id || "MEMBER"}`, w - pad, pad + 18);
 
-    // 7. Trigger download
+    // Title block
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 ${isLandscape ? 48 : 62}px sans-serif`;
+    ctx.fillText(founderName, pad, pad + (isLandscape ? 92 : 135));
+
+    ctx.fillStyle = "#a3b5ad";
+    ctx.font = `500 ${isLandscape ? 24 : 32}px sans-serif`;
+    ctx.fillText(`Building ${ventureName} · ${industry}`, pad, pad + (isLandscape ? 132 : 185));
+
+    if (isLandscape) {
+      const cardY = pad + 170;
+      const cardH = h - cardY - pad - 56;
+      const colW = Math.floor((w - pad * 2 - 48) / 3);
+
+      drawRoundRect(pad, cardY, colW, cardH, 24, "#15211d", "rgba(181, 241, 78, 0.28)");
+      ctx.fillStyle = "#a3b5ad";
+      ctx.font = "600 18px sans-serif";
+      ctx.fillText("AVA SCORE", pad + 26, cardY + 52);
+      ctx.fillStyle = "#b5f14e";
+      ctx.font = "800 58px sans-serif";
+      ctx.fillText(`${vantagePoint}`, pad + 26, cardY + 128);
+      ctx.fillStyle = "#8a9d95";
+      ctx.font = "600 20px sans-serif";
+      ctx.fillText("out of 1,000", pad + 26, cardY + 168);
+
+      const col2X = pad + colW + 24;
+      drawRoundRect(col2X, cardY, colW, cardH, 24, "#15211d", "rgba(218, 179, 89, 0.28)");
+      ctx.fillStyle = "#a3b5ad";
+      ctx.font = "600 18px sans-serif";
+      ctx.fillText("ARCHETYPE", col2X + 26, cardY + 52);
+      ctx.fillStyle = "#dab359";
+      ctx.font = "700 32px sans-serif";
+      ctx.fillText(archetype, col2X + 26, cardY + 115);
+      ctx.fillStyle = "#a3b5ad";
+      ctx.font = "600 20px sans-serif";
+      ctx.fillText(`Fundability: ${fundability}%`, col2X + 26, cardY + 168);
+
+      const col3X = col2X + colW + 24;
+      drawRoundRect(col3X, cardY, colW, cardH, 24, "#15211d", "rgba(255, 255, 255, 0.14)");
+      ctx.fillStyle = "#a3b5ad";
+      ctx.font = "600 18px sans-serif";
+      ctx.fillText("MODEL ESTIMATE", col3X + 26, cardY + 52);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 34px sans-serif";
+      ctx.fillText(formatNaira(currentValuation), col3X + 26, cardY + 118);
+      ctx.fillStyle = "#8a9d95";
+      ctx.font = "500 16px sans-serif";
+      ctx.fillText("Model output · not a formal valuation", col3X + 26, cardY + 168);
+    } else {
+      const boxW = w - pad * 2;
+      const halfW = Math.floor((boxW - 28) / 2);
+      const y1 = pad + 240;
+      const boxH = h > 1400 ? 230 : 175;
+
+      drawRoundRect(pad, y1, boxW, boxH, 28, "#15211d", "rgba(181, 241, 78, 0.3)");
+      ctx.fillStyle = "#a3b5ad";
+      ctx.font = "600 22px sans-serif";
+      ctx.fillText("FOUNDER ARCHETYPE", pad + 36, y1 + 58);
+      ctx.fillStyle = "#dab359";
+      ctx.font = "800 46px sans-serif";
+      ctx.fillText(archetype, pad + 36, y1 + 132);
+
+      const y2 = y1 + boxH + 28;
+      drawRoundRect(pad, y2, halfW, boxH, 28, "#15211d", "rgba(255, 255, 255, 0.12)");
+      ctx.fillStyle = "#a3b5ad";
+      ctx.font = "600 20px sans-serif";
+      ctx.fillText("AVA SCORE", pad + 32, y2 + 56);
+      ctx.fillStyle = "#b5f14e";
+      ctx.font = "800 66px sans-serif";
+      ctx.fillText(`${vantagePoint}`, pad + 32, y2 + 138);
+
+      drawRoundRect(pad + halfW + 28, y2, halfW, boxH, 28, "#15211d", "rgba(255, 255, 255, 0.12)");
+      ctx.fillStyle = "#a3b5ad";
+      ctx.font = "600 20px sans-serif";
+      ctx.fillText("FUNDABILITY", pad + halfW + 60, y2 + 56);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 66px sans-serif";
+      ctx.fillText(`${fundability}%`, pad + halfW + 60, y2 + 138);
+
+      const y3 = y2 + boxH + 28;
+      drawRoundRect(pad, y3, boxW, boxH, 28, "#15211d", "rgba(218, 179, 89, 0.25)");
+      ctx.fillStyle = "#a3b5ad";
+      ctx.font = "600 20px sans-serif";
+      ctx.fillText("MODEL ESTIMATE (NOT A FORMAL VALUATION)", pad + 36, y3 + 56);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 54px sans-serif";
+      ctx.fillText(formatNaira(currentValuation), pad + 36, y3 + 132);
+    }
+
+    // Footer
+    ctx.fillStyle = "#8a9d95";
+    ctx.font = `500 ${isLandscape ? 18 : 22}px sans-serif`;
+    ctx.textAlign = "left";
+    ctx.fillText(`dotlive.cv/result/${id}`, pad, h - pad + 4);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 ${isLandscape ? 24 : 30}px sans-serif`;
+    ctx.textAlign = "right";
+    ctx.fillText("DOT.", w - pad, h - pad + 4);
+
     const link = document.createElement("a");
-    link.download = `${ventureName.toLowerCase().replace(/[^a-z0-9]/g, "-")}-valuation-card.png`;
+    link.download = `${ventureName.toLowerCase().replace(/[^a-z0-9]/g, "-")}-${shareFormat}-recap.png`;
     link.href = canvas.toDataURL("image/png");
     link.click();
   }
@@ -363,7 +414,9 @@ function ResultPage() {
       <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
         <div className="flex flex-col items-center gap-2">
           <Sparkles className="size-8 animate-spin text-primary" />
-          <p className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">Generating Wrapped Recap...</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+            Loading Venture Recap...
+          </p>
         </div>
       </div>
     );
@@ -373,8 +426,10 @@ function ResultPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 text-center text-foreground">
         <Logo />
-        <h1 className="mt-8 text-2xl font-bold font-display">Recap Not Found</h1>
-        <p className="mt-2 text-sm text-muted-foreground">This assessment recap may have been removed or does not exist.</p>
+        <h1 className="mt-8 font-display text-2xl font-bold">Recap Not Found</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          This assessment recap may have been removed or requires workspace authentication.
+        </p>
         <Button variant="hero" className="mt-6" asChild>
           <Link to="/">Go Home</Link>
         </Button>
@@ -382,66 +437,63 @@ function ResultPage() {
     );
   }
 
+  const activeFormatSpec = SHARE_FORMAT_SPECS[shareFormat];
+
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/20">
-      {/* Header */}
-      <header className="mx-auto max-w-7xl px-4 py-4 flex items-center justify-between border-b border-border">
-        <Link to="/">
-          <Logo />
-        </Link>
-        <span className="rounded-full bg-muted border border-border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary">
-          V2 Valuation Network
+      <header className="mx-auto flex max-w-7xl items-center justify-between border-b border-border px-4 py-4">
+        <Logo />
+        <span className="rounded-full border border-border bg-muted px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary">
+          DOT Venture Intelligence
         </span>
       </header>
 
-      {/* Main Container */}
-      <div className="mx-auto max-w-6xl px-4 py-8 md:py-16 grid gap-12 lg:grid-cols-12 items-center">
-        {/* Left Side: Spotify Wrapped Slider */}
-        <div className="lg:col-span-6 flex flex-col items-center">
-          <div className="w-full max-w-[380px] rounded-[32px] overflow-hidden bg-card border-4 border-border shadow-2xl relative">
-            {/* Slide indicators */}
-            <div className="absolute top-4 left-4 right-4 flex gap-1.5 z-10">
+      <main className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-8 md:py-16 lg:grid-cols-12">
+        {/* Preview Card */}
+        <div className="flex flex-col items-center lg:col-span-6">
+          <div
+            className={`relative w-full overflow-hidden rounded-[28px] border-2 border-border bg-bento-dark shadow-2xl ${activeFormatSpec.previewClass}`}
+          >
+            <div className="absolute left-4 right-4 top-4 z-10 flex gap-1.5">
               {slides.map((_, i) => (
                 <div
                   key={i}
                   className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
-                    i === activeSlide ? "bg-pink-500" : "bg-slate-700"
+                    i === activeSlide ? "bg-bento-volt" : "bg-white/20"
                   }`}
                 />
               ))}
             </div>
 
-            {/* Custom styled card layout for Spotify Wrapped vibe */}
-            <div className="aspect-[9/16] bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 p-8 flex flex-col justify-between relative overflow-hidden">
-              {/* background neon circles */}
-              <div className="absolute -top-24 -left-24 size-48 rounded-full bg-pink-500/10 blur-3xl"></div>
-              <div className="absolute -bottom-24 -right-24 size-48 rounded-full bg-indigo-500/10 blur-3xl"></div>
-
-              {/* Card Header branding */}
-              <div className="flex items-center justify-between mt-4">
-                <span className="text-[10px] font-bold tracking-widest text-slate-500 uppercase">DOT WRAPPED</span>
-                <span className="text-[10px] font-semibold text-pink-500">#{assessment.profiles?.dot_id}</span>
+            <div className="relative flex h-full flex-col justify-between overflow-hidden bg-bento-dark p-6 sm:p-8">
+              <div className="mt-4 flex items-center justify-between">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-white/55">
+                  DOT RECAP
+                </span>
+                <span className="font-mono text-[10px] font-semibold text-bento-volt">
+                  #{assessment.profiles?.dot_id || "MEMBER"}
+                </span>
               </div>
 
-              {/* Slider Content */}
-              <div className="my-auto transition-opacity duration-300">
-                {slides[activeSlide]?.content}
-              </div>
+              <div className="my-auto">{slides[activeSlide]?.content}</div>
 
-              {/* Card Footer branding */}
-              <div className="border-t border-slate-800/40 pt-4 flex items-center justify-between">
-                <span className="text-[9px] font-semibold text-slate-500">dotlive.cv/result/{id}</span>
-                <span className="text-[10px] font-black tracking-tighter text-white">DOT.</span>
+              <div className="flex items-center justify-between border-t border-white/10 pt-3">
+                <span className="font-mono text-[9px] font-semibold text-white/50">
+                  dotlive.cv/result/{id}
+                </span>
+                <span className="font-display text-[11px] font-black tracking-tight text-white">
+                  DOT.
+                </span>
               </div>
             </div>
           </div>
- 
-          {/* Slider controls */}
+
           <div className="mt-6 flex items-center gap-6">
             <Button
               variant="outline"
               size="icon"
-              className="rounded-full border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
+              aria-label="Previous slide"
+              className="rounded-full"
               onClick={() => setActiveSlide((prev) => Math.max(0, prev - 1))}
               disabled={activeSlide === 0}
             >
@@ -453,7 +505,8 @@ function ResultPage() {
             <Button
               variant="outline"
               size="icon"
-              className="rounded-full border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
+              aria-label="Next slide"
+              className="rounded-full"
               onClick={() => setActiveSlide((prev) => Math.min(slides.length - 1, prev + 1))}
               disabled={activeSlide === slides.length - 1}
             >
@@ -461,105 +514,104 @@ function ResultPage() {
             </Button>
           </div>
         </div>
- 
-        {/* Right Side: Virality Sharing controls & CTA */}
-        <div className="lg:col-span-6 space-y-8">
+
+        {/* Share controls */}
+        <div className="space-y-8 lg:col-span-6">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3 py-1 text-xs font-medium text-primary">
-              <Sparkles className="size-3 animate-pulse" />
-              Startups go viral
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+              <Sparkles className="size-3" />
+              Shareable Readiness Card
             </span>
-            <h1 className="mt-4 font-display text-4xl font-black leading-tight sm:text-5xl text-foreground">
-              Share Your <span className="text-gradient">Venture Wrapped.</span>
+            <h1 className="mt-4 font-display text-4xl font-black leading-tight text-foreground sm:text-5xl">
+              Share Your <span className="text-primary">DOT Recap.</span>
             </h1>
-            <p className="mt-3 text-sm text-muted-foreground max-w-lg">
-              Let the community know your score! Copy your custom link or share directly to your preferred platforms in one click.
+            <p className="mt-3 max-w-lg text-sm text-muted-foreground">
+              Export a cleanly sized PNG card for your preferred channel or share your recap link
+              directly.
             </p>
           </div>
- 
-          {/* Share Format Selector */}
+
           <div className="space-y-3">
-            <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Share Card Format</label>
-            <div className="grid grid-cols-4 gap-2 max-w-md">
-              {[
-                { id: "story", label: "IG Story" },
-                { id: "post", label: "IG Post" },
-                { id: "linkedin", label: "LinkedIn" },
-                { id: "twitter", label: "X Card" },
-              ].map((f) => (
+            <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              Export Format ({activeFormatSpec.width}×{activeFormatSpec.height})
+            </label>
+            <div className="grid max-w-md grid-cols-2 gap-2 sm:grid-cols-4">
+              {(Object.keys(SHARE_FORMAT_SPECS) as ShareFormat[]).map((key) => (
                 <button
-                  key={f.id}
-                  onClick={() => setShareFormat(f.id as ShareFormat)}
+                  key={key}
+                  type="button"
+                  onClick={() => setShareFormat(key)}
                   className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-                    shareFormat === f.id
+                    shareFormat === key
                       ? "border-primary bg-primary/10 text-primary"
                       : "border-border bg-card text-muted-foreground hover:border-primary/50"
                   }`}
                 >
-                  {f.label}
+                  {SHARE_FORMAT_SPECS[key].label}
                 </button>
               ))}
             </div>
           </div>
- 
-          {/* Viral CTA Buttons */}
-          <div className="grid gap-3 max-w-md">
+
+          <div className="grid max-w-md gap-3">
             <Button
               onClick={downloadCardAsImage}
               variant="hero"
-              className="w-full font-bold py-6 text-sm shadow-soft"
+              className="w-full py-6 text-sm font-bold shadow-soft"
             >
-              <Download className="mr-2 size-4.5" /> Download Share Card (PNG)
+              <Download className="mr-2 size-4" /> Download {activeFormatSpec.label} PNG
             </Button>
-            
+
             <div className="grid grid-cols-2 gap-2">
               <Button
                 onClick={shareWhatsApp}
-                className="w-full bg-[#128C7E] hover:bg-[#075E54] text-white font-bold text-xs py-5"
+                className="w-full bg-[#128C7E] py-5 text-xs font-bold text-white hover:bg-[#075E54]"
               >
                 WhatsApp
               </Button>
               <Button
                 onClick={shareLinkedIn}
-                className="w-full bg-[#0A66C2] hover:bg-[#004182] text-white font-bold text-xs py-5"
+                className="w-full bg-[#0A66C2] py-5 text-xs font-bold text-white hover:bg-[#004182]"
               >
                 LinkedIn
               </Button>
             </div>
- 
+
             <div className="grid grid-cols-2 gap-2">
               <Button
                 onClick={shareTwitter}
-                className="w-full bg-foreground hover:bg-foreground/90 text-background font-bold text-xs py-5"
+                className="w-full bg-foreground py-5 text-xs font-bold text-background hover:bg-foreground/90"
               >
                 Twitter / X
               </Button>
               <Button
                 onClick={copyLink}
                 variant="outline"
-                className="w-full border-border bg-card text-muted-foreground hover:text-foreground text-xs py-5"
+                className="w-full py-5 text-xs"
               >
                 <Copy className="mr-1.5 size-3.5" /> Copy Link
               </Button>
             </div>
           </div>
- 
-          <div className="h-px bg-border max-w-md"></div>
- 
-          {/* Assess Call-To-Action Loop */}
-          <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-6 max-w-md shadow-sm">
-            <h3 className="font-display font-semibold text-foreground">How does your venture measure up?</h3>
-            <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-              Complete your assessment on Africa's Venture Valuation Network. Get your fundability score, unicorn potential, and a customized roadmap.
+
+          <div className="h-px max-w-md bg-border" />
+
+          <div className="max-w-md rounded-2xl border border-dashed border-border bg-muted/20 p-6 shadow-sm">
+            <h3 className="font-display font-semibold text-foreground">
+              Benchmark your venture on DOT
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Create your free DOT account to structure your venture dossier, run an AVA readiness
+              assessment, and explore DOT BUILD 2027.
             </p>
             <Button variant="hero" className="mt-4 w-full" asChild>
-              <Link to="/auth">
-                Evaluate My Venture Now <ArrowRight className="ml-2 size-4" />
+              <Link to="/auth" search={{ mode: "signup" }}>
+                Start on DOT <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

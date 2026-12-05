@@ -14,12 +14,14 @@ import {
 
 export function TactileHeroButton({
   to,
+  search,
   onClick,
   children,
   showCompanion = true,
   className,
 }: {
   to?: string;
+  search?: Record<string, string>;
   onClick?: () => void;
   children: ReactNode;
   showCompanion?: boolean;
@@ -40,7 +42,7 @@ export function TactileHeroButton({
     <div className={cn("group/hero relative inline-flex items-center", className)}>
       {/* Outer concentric halo ring matching the attached template's double-ring pill geometry */}
       {to ? (
-        <Link to={to} onClick={onClick} className={outerRingClass}>
+        <Link to={to} search={search} onClick={onClick} className={outerRingClass}>
           {innerPill}
         </Link>
       ) : (
@@ -64,6 +66,7 @@ export function TactileHeroButton({
 
 export function DotCapsuleButton({
   to,
+  search,
   children,
   variant = "glass",
   size = "md",
@@ -74,6 +77,7 @@ export function DotCapsuleButton({
   className,
 }: {
   to?: string;
+  search?: Record<string, string>;
   children: ReactNode;
   variant?: "glass" | "obsidian" | "volt";
   size?: "sm" | "md" | "lg";
@@ -110,7 +114,7 @@ export function DotCapsuleButton({
 
   if (to) {
     return (
-      <Link to={to} onClick={onClick} className={styles}>
+      <Link to={to} search={search} onClick={onClick} className={styles}>
         {inner}
       </Link>
     );

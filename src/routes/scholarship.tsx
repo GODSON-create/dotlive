@@ -3,14 +3,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  BookOpen,
   Building2,
   CheckCircle2,
+  Compass,
   Cpu,
   Factory,
   FileCheck2,
+  Globe,
   Layers,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   Users,
   XCircle,
 } from "lucide-react";
@@ -32,10 +36,8 @@ import {
   LiveDotSign,
   SignAurion,
   SignFindr,
-  SignFoundry,
   SignPing,
   SignRegistry,
-  SignVerifySeal,
   SparkHallmark,
 } from "@/components/dot/DotSymbols";
 import {
@@ -59,23 +61,21 @@ export const Route = createFileRoute("/scholarship")({
   head: () => ({
     meta: [
       {
-        title:
-          "DOT BUILD 2027 — 10,000 Builders. 90 Days. $100,000 Builder Development Package | DOT",
+        title: "DOT BUILD 2027 — 10,000 Builders. 90 Days. Build AI-Enabled Ventures | DOT",
       },
       {
         name: "description",
         content:
-          "DOT BUILD 2027 is a 90-day programme equipping 10,000 individual builders to create AI-enabled businesses automating core industries, backed by a $100,000 stated Builder Development Package from Avantage Group.",
+          "DOT BUILD 2027 is a 90-day venture-building programme on DOT equipping 10,000 individual builders with structured courses, GRIOT AI, Ping distribution, and execution discipline.",
       },
       {
         property: "og:title",
-        content:
-          "DOT BUILD 2027 — 10,000 Builders. 90 Days. $100,000 Worth of Builder Development Value.",
+        content: "DOT BUILD 2027 — 10,000 Builders. 90 Days. Built Inside DOT.",
       },
       {
         property: "og:description",
         content:
-          "10,000 individual builders. 90 structured days. $100,000 stated development package value ($1B aggregate) — not a participation fee. Join the free waitlist.",
+          "Primarily virtual with physical partner hubs where available. Four premium founder courses, a 10-course library, GRIOT AI, Ping Builder Package, DOT DEMO, and an advanced pathway for up to 100 exceptional ventures.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -83,6 +83,39 @@ export const Route = createFileRoute("/scholarship")({
   }),
   component: DotBuild2027Page,
 });
+
+const FIVE_PILLARS = [
+  {
+    code: "01",
+    label: "Capability",
+    detail:
+      "Four premium founder courses plus a separate 10-course specialist library designed around operational execution.",
+  },
+  {
+    code: "02",
+    label: "Technology",
+    detail:
+      "GRIOT AI access inside DOT alongside Google AI Pro so builders research, architect, and ship faster.",
+  },
+  {
+    code: "03",
+    label: "Resources",
+    detail:
+      "Structured workspace tooling, venture dossiers, domain specialists, and physical partner hubs where available.",
+  },
+  {
+    code: "04",
+    label: "Execution",
+    detail:
+      "Weekly structured build sessions, graded assignments, and transparent progress tracking across 90 days.",
+  },
+  {
+    code: "05",
+    label: "Distribution",
+    detail:
+      "Ping Builder Package, live DOT DEMO showcase during the programme, and curated FINDR discovery.",
+  },
+] as const;
 
 const TARGET_INDUSTRIES = [
   {
@@ -140,43 +173,40 @@ const BUILD_SPRINTS = [
   {
     num: "01",
     window: "DAYS 1–30",
-    title: "DISCOVER AND DESIGN",
-    summary: "Validate an important operational bottleneck and architect a real solution.",
+    title: "Discover, Validate & Architect",
+    summary:
+      "Pinpoint an operational industry bottleneck, validate with real users, and lock your technical roadmap.",
     bullets: [
-      "Identify an important, high-friction industry problem",
-      "Map the current operational process end to end",
-      "Validate the pain point directly with operational customers",
-      "Quantify current inefficiencies, delays, costs & opportunities",
-      "Develop the solution concept & AI workflow design",
-      "Produce a disciplined technical and commercial roadmap",
+      "Complete core founder coursework alongside weekly structured build sessions",
+      "Map the current manual workflow and quantify real cost, error, or speed losses",
+      "Validate pain points directly with operators and prospective customers",
+      "Submit structured assignments and architecture blueprints tracked inside DOT",
     ],
   },
   {
     num: "02",
     window: "DAYS 31–60",
-    title: "BUILD AND TEST",
-    summary: "Engineer the AI-enabled product and test it with real operational stakeholders.",
+    title: "Build, Integrate & Showcase at DOT DEMO",
+    summary:
+      "Ship working AI-enabled systems, iterate on live feedback, and step onto DOT DEMO during the cycle.",
     bullets: [
-      "Develop the core software, workflow, or technical system",
-      "Integrate relevant AI capabilities cleanly into operations",
-      "Test directly with real users or operational stakeholders",
-      "Measure concrete performance, reliability & time/cost deltas",
-      "Iterate and harden the product from live field feedback",
-      "Document verified technical and commercial progress",
+      "Engineer core software and applied AI workflows using GRIOT AI & specialist clinics",
+      "Test prototypes with real operational users and measure concrete performance deltas",
+      "Showcase live progress at DOT DEMO — a major mid-programme visibility milestone",
+      "Capture evaluator, partner, and market feedback while weeks remain to strengthen execution",
     ],
   },
   {
     num: "03",
     window: "DAYS 61–90",
-    title: "DEPLOY AND DEMONSTRATE",
-    summary: "Run structured pilots, assemble verifiable evidence, and present to evaluators.",
+    title: "Pilot, Harden & Advance",
+    summary:
+      "Convert DOT DEMO feedback into field pilots, verified venture dossiers, and formal final evaluation.",
     bullets: [
-      "Conduct operational pilots where feasible for your sector",
-      "Demonstrate measurable results backed by real evidence",
-      "Prepare grounded commercialisation & deployment plans",
-      "Assemble the formal DOT venture dossier & evidence pack",
-      "Present completed work to human programme evaluators",
-      "Surface high-readiness ventures for investment consideration",
+      "Incorporate DOT DEMO feedback and run structured operational pilots where feasible",
+      "Build verifiable traction snapshots and complete your canonical DOT venture dossier",
+      "Activate distribution channels through Ping and publish reviewed profiles to FINDR",
+      "Present completed evidence to human evaluators for the selective 100-venture advanced pathway",
     ],
   },
 ] as const;
@@ -184,133 +214,65 @@ const BUILD_SPRINTS = [
 const ADMISSION_STEPS = [
   {
     step: "01",
-    title: "Free waitlist registration",
-    note: "Register as Route A (existing venture) or Route B (individual builder) at zero cost.",
+    title: "Free Waitlist",
+    note: "Register free as an existing venture team (Route A) or individual builder (Route B).",
   },
   {
     step: "02",
-    title: "Preliminary assessment",
-    note: "Evaluators review problem relevance, builder capabilities, and execution readiness.",
+    title: "Preliminary Review",
+    note: "Human reviewers evaluate problem relevance, capability, and commitment.",
   },
   {
     step: "03",
-    title: "Invitation to official application",
-    note: "Qualified waitlist candidates receive an invitation to the formal stage.",
+    title: "Formal Invitation",
+    note: "Shortlisted candidates receive invitations to complete formal onboarding.",
   },
   {
     step: "04",
-    title: "Venture application",
-    note: "Invited venture teams submit full venture dossiers ($200 / ₦300,000 per venture).",
+    title: "Cohort Admission",
+    note: "10,000 individual builders enter the cohort with optional mutual-consent team matching.",
   },
   {
     step: "05",
-    title: "Human assessment & selection",
-    note: "Human reviewers score feasibility, operational depth, and builder commitment.",
-  },
-  {
-    step: "06",
-    title: "Admission of individual builders",
-    note: "Selected builders are formally admitted into the 10,000-builder 2027 cohort.",
-  },
-  {
-    step: "07",
-    title: "Team formation where required",
-    note: "Individual builders match with ventures via skills alignment & mutual consent.",
-  },
-  {
-    step: "08",
-    title: "90-day programme participation",
-    note: "Execute across Discover & Design, Build & Test, and Deploy & Demonstrate.",
-  },
-  {
-    step: "09",
-    title: "Final venture evaluation",
-    note: "Ventures present dossiers, pilot evidence, and measurable progress to evaluators.",
-  },
-  {
-    step: "10",
-    title: "Investment consideration",
-    note: "Selected ventures advance to seed investment review, due diligence & agreements.",
-  },
-] as const;
-
-const RESOURCE_SUPPORT_CARDS = [
-  {
-    icon: SignVerifySeal,
-    title: "DOT BUILD Education",
-    tag: "Guaranteed · $10,000 Stated Value",
-    body: "Complete business creation, industry problem mapping, AI integration, product build, and commercialisation curriculum.",
-  },
-  {
-    icon: SparkHallmark,
-    title: "GRIOT AI Premium (3 Months)",
-    tag: "Guaranteed · AI Layer",
-    body: "AI-assisted research, venture planning, product build, and operational analysis inside DOT — while humans retain admission and investment decisions.",
-  },
-  {
-    icon: Cpu,
-    title: "Google AI Pro (3 Months)",
-    tag: "Guaranteed · Individual Subscription",
-    body: "Individual Google AI Pro access for eligible premium Google AI tools. Distinct from Gemini API credits and distinct from GRIOT infrastructure.",
-  },
-  {
-    icon: SignFoundry,
-    title: "Industry Experts & Avantage Support",
-    tag: "Opportunity-Based",
-    body: "Domain practitioners aligned to your industry plus structured execution support from the Avantage team.",
-  },
-  {
-    icon: SignPing,
-    title: "DOT & Ping Visibility",
-    tag: "Opportunity-Based",
-    body: "Eligible venture spotlights, distribution across DOT and Ping networks, and showcase opportunities for completed work.",
-  },
-  {
-    icon: Building2,
-    title: "Conditional Physical Hubs",
-    tag: "Conditional · Subject to Availability",
-    body: "Potential access to physical development hubs, connectivity, and shared equipment where confirmed capacity is allocated.",
+    title: "90-Day Cycle & DOT DEMO",
+    note: "Execute structured sessions, showcase at DOT DEMO, and complete final evaluation.",
   },
 ] as const;
 
 const FAQS = [
   {
-    q: "Do admitted builders pay $100,000 to participate?",
-    a: "No. The $100,000 figure is NEVER a participation fee. It is the stated value of the integrated Builder Development Package provided by Avantage Group across education, AI tooling, expert access, execution support, visibility, and conditional infrastructure. Across 10,000 admitted builders, that represents $1 billion in aggregate stated development value.",
+    q: "Is the $100,000 stated inherent value a cash grant or a fee?",
+    a: "Neither. The $100,000 figure is a programme-value proposition representing the integrated value of curriculum (four premium founder courses and a 10-course library), GRIOT AI access, Google AI Pro, Ping Builder Package, specialist sessions, execution infrastructure, and eligible partner hub resources across 90 days. It is NOT a cash grant paid to builders and NEVER a participation fee.",
   },
   {
-    q: "Why are some package components marked 'Pending Internal Valuation'?",
-    a: "Avantage Group refuses to fabricate market estimates for public display. DOT BUILD Education carries an approved intended stated value of $10,000; other components remain transparently marked Pending Internal Valuation in our configurable ledger until internal valuation sign-off is finalised.",
+    q: "How is DOT BUILD 2027 delivered — online or in person?",
+    a: "DOT BUILD 2027 is primarily virtual so 10,000 individual builders can participate regardless of location through structured live sessions, assignments, and progress tracking inside DOT. Physical partner hubs are made available in select locations where partner capacity is confirmed, rather than guaranteed in every city.",
+  },
+  {
+    q: "What is included in the learning curriculum?",
+    a: "Admitted builders receive four premium founder courses designed specifically for building AI-enabled operational ventures, plus separate access to a 10-course specialist builder library covering engineering, workflow design, commercial execution, and venture readiness.",
+  },
+  {
+    q: "When does DOT DEMO happen?",
+    a: "DOT DEMO is a major live showcase during the 90-day programme — not the end of the cycle. It gives teams structured momentum, public visibility, and direct feedback from evaluators and ecosystem partners while they still have sprint weeks left to harden pilots and complete final evaluation.",
+  },
+  {
+    q: "What is the advanced pathway for up to 100 exceptional ventures?",
+    a: "Up to 100 high-performing ventures that demonstrate strong operational execution, verified progress, and credible commercial readiness may be selected for a separate advanced pathway with a mixed-support structure. Selection is strictly merit-based and subject to formal review and agreements — never automatic upon admission.",
   },
   {
     q: "Who pays the $200 (₦300,000) venture application fee?",
-    a: "Waitlist registration is completely free for everyone. Only existing venture teams invited to the official venture application stage pay the $200 USD (or ₦300,000 in Nigeria) fee — and it is charged once per venture, NOT per individual team member. Individual builders joining the Route B contributor-matching pool are NOT charged this fee to be matched. This fee is excluded from the $100,000 package and is completely separate from Ping Builder Plus subscriptions and DOT wallet credits.",
+    a: "Joining the waitlist is 100% free for everyone. Only existing venture teams (Route A) invited to the official venture application stage pay the $200 USD (or ₦300,000 in Nigeria) fee — charged once per venture, never per individual team member. Individual builders joining Route B contributor matching are not charged this fee.",
   },
   {
-    q: "Is DOT BUILD 2027 for 10,000 companies or 10,000 individuals?",
-    a: "10,000 individual builders. Builders enter either with an existing venture team (Route A) or as individual contributors who can be matched with venture teams based on complementary skills and availability (Route B).",
-  },
-  {
-    q: "If I match with a venture team through Route B, do I automatically get equity or founder status?",
-    a: "No. Team matching always requires mutual consent from both the individual builder and the venture team lead, and team formation through DOT does NOT automatically confer founder status, equity, or ownership rights. Any equity or compensation arrangement must be agreed independently between the parties.",
-  },
-  {
-    q: "Is Google AI Pro the same as Gemini API credits or GRIOT AI?",
-    a: "No. The package includes three months of an individual Google AI Pro subscription (giving personal access to eligible Google AI Pro services) AND separately three months of GRIOT AI Premium inside DOT. An individual Google AI Pro subscription is not Gemini API credits and is not GRIOT infrastructure.",
-  },
-  {
-    q: "Is physical hub and equipment access guaranteed for every admitted builder?",
-    a: "No. Physical hub, internet, and shared equipment access is strictly conditional on confirmed hub availability, location, and allocation capacity.",
-  },
-  {
-    q: "Does every venture have to generate revenue in 90 days, and is seed investment guaranteed?",
-    a: "Neither is forced or guaranteed. Ventures in heavy industries (such as energy, healthcare, construction, or manufacturing) are evaluated on the quality of validation, technical build, and pilot evidence appropriate to their sector and stage. Seed investment is selective for ventures that pass final evaluation and due diligence — never an automatic entitlement of admission.",
+    q: "If I join as an individual builder (Route B), do I automatically receive equity?",
+    a: "No. Team matching always requires mutual consent from both the individual builder and the venture lead, and forming a team inside DOT does not automatically confer founder status, equity, or ownership rights. Any equity or compensation terms are agreed independently between team members.",
   },
 ] as const;
 
 function DotBuild2027Page() {
   const waitlistSectionRef = useRef<HTMLElement | null>(null);
-  const packageSectionRef = useRef<HTMLElement | null>(null);
+  const programmeSectionRef = useRef<HTMLElement | null>(null);
   const [activeSprint, setActiveSprint] = useState(0);
   const [selectedIndustry, setSelectedIndustry] = useState<string | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<DotBuildEntryRoute | null>(null);
@@ -329,8 +291,8 @@ function DotBuild2027Page() {
     waitlistSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function scrollToPackage() {
-    packageSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  function scrollToProgramme() {
+    programmeSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
@@ -340,7 +302,7 @@ function DotBuild2027Page() {
 
       <main className="relative z-10 flex-1">
         {/* =========================================================
-            1. HERO SECTION
+            1. HERO — CLEAR POSITIONING & VALUE PROPOSITION
            ========================================================= */}
         <section className="px-3 pb-12 pt-8 sm:px-6 sm:pt-12 lg:pb-16">
           <div className="mx-auto max-w-6xl">
@@ -361,36 +323,37 @@ function DotBuild2027Page() {
               </div>
 
               <div className="relative z-10 mx-auto max-w-4xl text-center">
-                <div className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-4 py-1.5 text-xs font-bold tracking-wider text-foreground uppercase backdrop-blur-xl">
+                <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-glass-border bg-glass-bg px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-foreground backdrop-blur-xl">
                   <LiveDotSign tone="volt" pulse />
-                  <span>DOT BUILD 2027 · Avantage Group</span>
+                  <span>DOT BUILD 2027 · 90-Day Venture-Building Programme</span>
                   <SparkHallmark className="size-3 text-gold" />
                 </div>
 
-                <h1 className="relative mx-auto mt-6 font-display text-3xl font-extrabold leading-[1.02] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[3.55rem]">
-                  <span className="block">10,000 BUILDERS. 90 DAYS.</span>
+                <h1 className="relative mx-auto mt-6 font-display text-3xl font-extrabold leading-[1.03] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[3.5rem]">
+                  <span className="block">10,000 Builders. 90 Structured Days.</span>
                   <span className="relative mt-1.5 inline-block text-primary">
-                    $100,000 WORTH OF BUILDER DEVELOPMENT VALUE.
+                    From Isolated Ideas to Operational Ventures.
                     <EditorialStamp
-                      topLine="Not a Fee"
-                      bottomLine="Stated Value"
-                      className="absolute -right-8 -top-8 hidden whitespace-nowrap xl:inline-flex"
+                      topLine="Primarily Virtual"
+                      bottomLine="+ Partner Hubs"
+                      className="absolute -right-6 -top-9 hidden whitespace-nowrap 2xl:inline-flex"
                     />
                   </span>
                 </h1>
 
                 <p className="mx-auto mt-6 max-w-3xl text-base font-medium leading-relaxed text-foreground/90 sm:text-lg">
-                  A 90-day programme identifying, equipping, and developing{" "}
-                  <strong>10,000 individual builders</strong> to create AI-enabled businesses that
-                  automate critical existing industries.
+                  DOT BUILD 2027 equips <strong>10,000 individual builders</strong> with the
+                  capability, technology, resources, execution discipline, and distribution needed
+                  to build AI-enabled businesses that solve real industry problems.
                 </p>
 
                 <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                  Every admitted builder receives access to an integrated development package from
-                  Avantage Group with a stated value of <strong>$100,000 per builder</strong> (
-                  <strong>$1 billion</strong> aggregate stated package value across 10,000
-                  builders). This is the value of development resources included —{" "}
-                  <strong className="text-foreground">never a participation fee</strong>.
+                  Backed by an integrated{" "}
+                  <strong className="text-foreground">$100,000 stated inherent programme value</strong>{" "}
+                  per participant (a programme-value proposition —{" "}
+                  <strong className="text-foreground">not a cash grant and never a fee</strong>),
+                  plus a selective advanced pathway for up to{" "}
+                  <strong className="text-foreground">100 exceptional ventures</strong>.
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -399,21 +362,21 @@ function DotBuild2027Page() {
                   </TactileHeroButton>
                   <button
                     type="button"
-                    onClick={scrollToPackage}
+                    onClick={scrollToProgramme}
                     className="inline-flex h-12 items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-6 text-sm font-semibold text-foreground backdrop-blur-xl transition-colors hover:border-primary/50 hover:text-primary"
                   >
-                    <span>Inspect the $100,000 Package</span>
+                    <span>See How the 90 Days Work</span>
                     <ArrowRight className="size-4" />
                   </button>
                 </div>
 
-                {/* Programme Telemetry Strip */}
+                {/* Telemetry Strip */}
                 <div className="mt-10 grid grid-cols-2 gap-3 border-t border-glass-border pt-7 sm:grid-cols-4">
                   {[
                     { k: DOT_BUILD_TARGET_BUILDERS.toLocaleString(), v: "Individual Builders" },
-                    { k: `${DOT_BUILD_DURATION_DAYS} Days`, v: "Structured Build Cycle" },
-                    { k: "$100,000", v: "Stated Package Value / Builder" },
-                    { k: "$1 Billion", v: "Aggregate Stated Value" },
+                    { k: `${DOT_BUILD_DURATION_DAYS} Days`, v: "Virtual + Partner Hubs" },
+                    { k: "$100,000", v: "Stated Programme Value" },
+                    { k: "Up to 100", v: "Advanced-Pathway Ventures" },
                   ].map((stat) => (
                     <div
                       key={stat.v}
@@ -435,58 +398,90 @@ function DotBuild2027Page() {
 
         <div className="mx-auto max-w-6xl space-y-16 px-4 pb-20 sm:space-y-20 sm:px-6 lg:px-8">
           {/* =========================================================
-              2. PROGRAMME OVERVIEW
+              2. PAS: PROBLEM -> AGITATION -> SOLUTION
              ========================================================= */}
           <RevealSection>
-            <div className="dot-glass-panel grid gap-8 rounded-[32px] p-6 sm:p-10 lg:grid-cols-12 lg:items-center">
-              <div className="space-y-4 lg:col-span-7">
+            <div className="space-y-6">
+              <div className="max-w-3xl space-y-2.5">
                 <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary">
                   <LiveDotSign tone="emerald" />
-                  <span>Programme Overview</span>
+                  <span>Why DOT BUILD 2027 Exists</span>
                 </span>
                 <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
-                  Built for 10,000 Individual Builders — Not 10,000 Slide Decks.
+                  Talent Alone Does Not Build Enduring Companies.
                 </h2>
-                <p className="text-sm leading-relaxed text-foreground/90 sm:text-base">
-                  DOT BUILD 2027 exists to move serious engineers, founders, domain specialists, and
-                  operators from isolated ideas into operational AI-enabled businesses solving real
-                  industry bottlenecks.
-                </p>
-                <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                  Because transformative ventures require multidisciplinary execution, admission is
-                  structured around <strong>10,000 individual builders</strong> — entering either
-                  inside existing venture teams or as individual contributors matched with ventures
-                  by complementary skills and mutual consent.
-                </p>
               </div>
 
-              <div className="grid gap-3 lg:col-span-5">
-                {[
-                  {
-                    label: "Who it admits",
-                    value:
-                      "10,000 individual builders across technical, operational & founder disciplines",
-                  },
-                  {
-                    label: "What it produces",
-                    value:
-                      "AI-enabled businesses automating core operational industries with verifiable evidence",
-                  },
-                  {
-                    label: "What backs every builder",
-                    value:
-                      "Avantage Group's $100,000 stated Builder Development Package across 90 days",
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-2xl border border-white/10 bg-bento-dark p-4 text-bento-dark-fg"
-                  >
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-gold">
-                      {item.label}
+              <div className="grid gap-5 lg:grid-cols-3">
+                {/* Problem */}
+                <article className="flex flex-col justify-between rounded-[28px] border border-border bg-card p-6">
+                  <div className="space-y-3">
+                    <span className="inline-flex rounded-full border border-border bg-muted px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      01 · The Problem
+                    </span>
+                    <h3 className="font-display text-xl font-bold text-foreground">
+                      Core industries still run on manual friction
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      Energy, logistics, agriculture, manufacturing, healthcare, construction, and
+                      business infrastructure lose massive productivity every day to manual
+                      workflows — yet thousands of capable builders never convert technical skill
+                      into real operating businesses.
                     </p>
-                    <p className="mt-1 text-sm font-medium leading-snug text-white/90">
-                      {item.value}
+                  </div>
+                </article>
+
+                {/* Agitation */}
+                <article className="flex flex-col justify-between rounded-[28px] border border-gold/30 bg-card p-6">
+                  <div className="space-y-3">
+                    <span className="inline-flex rounded-full border border-gold/35 bg-gold/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-gold">
+                      02 · Why Builders Stall
+                    </span>
+                    <h3 className="font-display text-xl font-bold text-foreground">
+                      Fragmented courses and hype leave execution stranded
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      Passive video playlists, shallow AI prompt wrappers, and isolated networking
+                      rarely survive contact with real customers. When capability, AI technology,
+                      structured execution, resources, and distribution are disconnected, strong
+                      builders burn months without shipping verifiable proof.
+                    </p>
+                  </div>
+                </article>
+
+                {/* Solution */}
+                <article className="flex flex-col justify-between rounded-[28px] border border-white/10 bg-bento-dark p-6 text-bento-dark-fg shadow-[0_20px_44px_-24px_rgba(0,0,0,0.65)]">
+                  <div className="space-y-3">
+                    <span className="inline-flex rounded-full border border-bento-volt/35 bg-bento-volt/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-bento-volt">
+                      03 · The DOT BUILD Solution
+                    </span>
+                    <h3 className="font-display text-xl font-bold text-white">
+                      Five venture pillars united inside one 90-day engine
+                    </h3>
+                    <p className="text-sm leading-relaxed text-white/80">
+                      DOT BUILD 2027 puts{" "}
+                      <strong className="text-white">
+                        capability, technology, resources, execution, and distribution
+                      </strong>{" "}
+                      in the same workspace — guiding 10,000 individual builders from validated
+                      industry bottleneck to live demonstration and verifiable venture dossier.
+                    </p>
+                  </div>
+                </article>
+              </div>
+
+              {/* Five Pillars Bar */}
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                {FIVE_PILLARS.map((pillar) => (
+                  <div
+                    key={pillar.label}
+                    className="rounded-[22px] border border-border bg-card/85 p-4"
+                  >
+                    <p className="font-mono text-[11px] font-bold text-primary">
+                      {pillar.code} · {pillar.label}
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                      {pillar.detail}
                     </p>
                   </div>
                 ))}
@@ -495,126 +490,389 @@ function DotBuild2027Page() {
           </RevealSection>
 
           {/* =========================================================
-              3 & 4. THE $100,000 BUILDER DEVELOPMENT PACKAGE & BREAKDOWN
+              3. BAB: BEFORE -> BRIDGE -> AFTER TRANSFORMATION
              ========================================================= */}
-          <section ref={packageSectionRef} id="package" className="scroll-mt-24 space-y-8">
-            <RevealSection>
-              <div className="space-y-4">
-                <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-gold">
-                  <LiveDotSign tone="volt" />
-                  <span>The $100,000 Builder Development Package</span>
+          <RevealSection>
+            <div className="dot-glass-panel rounded-[32px] p-6 sm:p-10">
+              <div className="max-w-3xl space-y-2">
+                <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary">
+                  <TrendingUp className="size-3.5" />
+                  <span>The 90-Day Builder Transformation</span>
                 </span>
-                <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
-                  <div className="space-y-3 lg:col-span-8">
-                    <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
-                      An Integrated $100,000 Development Package — Never a Fee.
-                    </h2>
-                    <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                      Every admitted builder gains access to Avantage Group&apos;s seven-pillar
-                      development package covering education, GRIOT AI Premium, Google AI Pro,
-                      industry specialists, Avantage execution support, visibility, and conditional
-                      physical hub infrastructure. Each line item below explicitly separates
-                      guaranteed, conditional, and opportunity-based access — with unapproved
-                      internal valuations marked transparently rather than invented.
+                <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
+                  Where You Start vs. What You Walk Out With.
+                </h2>
+              </div>
+
+              <div className="mt-7 grid gap-5 lg:grid-cols-3">
+                <div className="rounded-[24px] border border-border bg-card/90 p-5 space-y-3">
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Before DOT BUILD
+                  </p>
+                  <ul className="space-y-2.5 text-sm text-muted-foreground">
+                    <li className="flex items-start gap-2">
+                      <XCircle className="mt-0.5 size-4 shrink-0 text-muted-foreground/70" />
+                      <span>Strong raw skill or industry insight, but no structured execution track</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <XCircle className="mt-0.5 size-4 shrink-0 text-muted-foreground/70" />
+                      <span>Disconnected AI tools, unvalidated assumptions, and scattered drafts</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <XCircle className="mt-0.5 size-4 shrink-0 text-muted-foreground/70" />
+                      <span>No credible showcase, peer accountability, or clear distribution path</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="rounded-[24px] border border-primary/35 bg-primary/[0.06] p-5 space-y-3">
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
+                    The 90-Day DOT Bridge
+                  </p>
+                  <ul className="space-y-2.5 text-sm text-foreground">
+                    <li className="flex items-start gap-2">
+                      <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
+                      <span>Four premium founder courses + separate 10-course specialist library</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
+                      <span>Weekly structured build sessions, assignments &amp; progress tracking</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
+                      <span>GRIOT AI, Ping Builder Package, and live DOT DEMO showcase mid-cycle</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="rounded-[24px] border border-white/10 bg-bento-dark p-5 text-bento-dark-fg space-y-3">
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-bento-volt">
+                    After 90 Days
+                  </p>
+                  <ul className="space-y-2.5 text-sm text-white/85">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-bento-volt" />
+                      <span>A working AI-enabled product validated against a real industry workflow</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-bento-volt" />
+                      <span>An evidence-backed DOT venture dossier &amp; public visibility on FINDR</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-bento-volt" />
+                      <span>Eligibility for formal evaluation into the 100-venture advanced pathway</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </RevealSection>
+
+          {/* =========================================================
+              4. 90-DAY DELIVERY MODEL, CURRICULUM & DOT DEMO
+             ========================================================= */}
+          <section ref={programmeSectionRef} id="programme" className="scroll-mt-24 space-y-8">
+            <RevealSection>
+              <div className="space-y-6">
+                <div className="max-w-3xl space-y-2.5">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary">
+                    <Globe className="size-3.5" />
+                    <span>Delivery Model &amp; Structured Curriculum</span>
+                  </span>
+                  <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
+                    Primarily Virtual at Scale. Grounded by Structured Execution.
+                  </h2>
+                  <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                    Designed for 10,000 individual builders to execute simultaneously online inside
+                    DOT, supplemented by physical partner hubs where confirmed capacity is
+                    available.
+                  </p>
+                </div>
+
+                {/* Curriculum & Operating Cadence Strip */}
+                <div className="grid gap-4 md:grid-cols-3">
+                  <article className="rounded-[24px] border border-border bg-card p-5 space-y-2.5">
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-bento-dark text-bento-volt">
+                      <BookOpen className="size-5" />
+                    </span>
+                    <h3 className="font-display text-lg font-bold text-foreground">
+                      4 Premium Founder Courses + 10-Course Library
+                    </h3>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Four flagship founder courses guide the core 90-day venture build, paired
+                      with a separate 10-course specialist library builders can draw from on demand.
                     </p>
+                  </article>
+
+                  <article className="rounded-[24px] border border-border bg-card p-5 space-y-2.5">
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-bento-dark text-bento-volt">
+                      <FileCheck2 className="size-5" />
+                    </span>
+                    <h3 className="font-display text-lg font-bold text-foreground">
+                      Build Sessions, Assignments &amp; Tracking
+                    </h3>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Weekly structured build sessions, concrete sprint assignments, and milestone
+                      progress tracking inside DOT keep every builder moving toward verifiable
+                      deliverables.
+                    </p>
+                  </article>
+
+                  <article className="rounded-[24px] border border-border bg-card p-5 space-y-2.5">
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-bento-dark text-bento-volt">
+                      <Building2 className="size-5" />
+                    </span>
+                    <h3 className="font-display text-lg font-bold text-foreground">
+                      Virtual Core + Physical Partner Hubs
+                    </h3>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Participation works end-to-end virtually from anywhere. In cities with
+                      confirmed partner hub capacity, eligible builders may also access physical
+                      workspace and community sessions.
+                    </p>
+                  </article>
+                </div>
+
+                {/* Interactive 3-Phase 90-Day Arc (accessible tab strip + cards, no giant <button> cards) */}
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="font-display text-xl font-bold text-foreground">
+                      The 90-Day Execution Cycle
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="90-day phases">
+                      {BUILD_SPRINTS.map((sprint, idx) => (
+                        <button
+                          key={sprint.window}
+                          type="button"
+                          role="tab"
+                          aria-selected={activeSprint === idx}
+                          onClick={() => setActiveSprint(idx)}
+                          className={cn(
+                            "rounded-full border px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors",
+                            activeSprint === idx
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border bg-card text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {sprint.window}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="rounded-2xl border border-gold/30 bg-gold/10 p-4 text-xs leading-relaxed text-foreground lg:col-span-4">
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-gold">
-                      Clear Fee Distinction
-                    </p>
-                    <p className="mt-1">
-                      Admitted builders do <strong>not</strong> pay $100,000. The $100,000 headline
-                      is the stated value of included development resources ($1B across 10,000
-                      builders).
-                    </p>
+
+                  <div className="grid gap-5 lg:grid-cols-3">
+                    {BUILD_SPRINTS.map((sprint, idx) => {
+                      const isActive = idx === activeSprint;
+                      return (
+                        <article
+                          key={sprint.window}
+                          onClick={() => setActiveSprint(idx)}
+                          className={cn(
+                            "flex h-full cursor-pointer flex-col justify-between rounded-[28px] border p-6 transition-all duration-300",
+                            isActive
+                              ? "-translate-y-1 border-primary/50 bg-bento-dark text-bento-dark-fg shadow-[0_22px_48px_-24px_rgba(0,0,0,0.75)]"
+                              : "border-border bg-card/90 text-foreground hover:border-foreground/25",
+                          )}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={cn(
+                                  "inline-flex rounded-full border px-3 py-1 font-mono text-[11px] font-bold",
+                                  isActive
+                                    ? "border-bento-volt/35 bg-bento-volt/12 text-bento-volt"
+                                    : "border-border bg-surface-elevated text-primary",
+                                )}
+                              >
+                                {sprint.window}
+                              </span>
+                              <span
+                                className={cn(
+                                  "font-mono text-xs font-bold",
+                                  isActive ? "text-gold" : "text-muted-foreground",
+                                )}
+                              >
+                                Sprint {sprint.num}
+                              </span>
+                            </div>
+
+                            <h4 className="mt-4 font-display text-xl font-extrabold tracking-[-0.02em]">
+                              {sprint.title}
+                            </h4>
+                            <p
+                              className={cn(
+                                "mt-2 text-sm leading-relaxed",
+                                isActive ? "text-white/80" : "text-muted-foreground",
+                              )}
+                            >
+                              {sprint.summary}
+                            </p>
+
+                            <ul className="mt-4 space-y-2 border-t border-current/10 pt-4">
+                              {sprint.bullets.map((b) => (
+                                <li
+                                  key={b}
+                                  className={cn(
+                                    "flex items-start gap-2 text-xs leading-relaxed",
+                                    isActive ? "text-white/85" : "text-muted-foreground",
+                                  )}
+                                >
+                                  <CheckCircle2
+                                    className={cn(
+                                      "mt-0.5 size-3.5 shrink-0",
+                                      isActive ? "text-bento-volt" : "text-primary",
+                                    )}
+                                  />
+                                  <span>{b}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* DOT DEMO Mid-Programme Showcase Callout */}
+                <div className="rounded-[28px] border border-primary/35 bg-card p-6 sm:p-8">
+                  <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+                    <div className="space-y-2.5 lg:col-span-8">
+                      <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
+                        <LiveDotSign tone="emerald" />
+                        <span>Major Mid-Programme Milestone</span>
+                      </span>
+                      <h3 className="font-display text-2xl font-extrabold tracking-[-0.025em] text-foreground">
+                        DOT DEMO Happens During the 90 Days — Not After It Ends.
+                      </h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground">
+                        Rather than waiting until Day 90 for a single graduation pitch,{" "}
+                        <strong className="text-foreground">DOT DEMO</strong> serves as a major
+                        showcase inside the programme cycle. Builders demonstrate working products,
+                        receive real evaluator and ecosystem feedback, and use the remaining sprint
+                        weeks to strengthen pilots, evidence, and commercialisation readiness before
+                        final review.
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-border bg-surface-elevated/60 p-4 text-xs text-muted-foreground lg:col-span-4 space-y-2">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-foreground">
+                        Why Mid-Cycle Showcase Works
+                      </p>
+                      <p>
+                        • Forces working prototypes early instead of last-minute slides
+                        <br />• Generates live feedback while teams can still iterate
+                        <br />• Builds real market visibility via Ping &amp; FINDR before Day 90
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
+            </RevealSection>
+          </section>
 
-              <div className="mt-8">
+          {/* =========================================================
+              5. UNIFIED PLATFORM CAPABILITIES INSIDE DOT
+             ========================================================= */}
+          <RevealSection>
+            <div className="space-y-6">
+              <div className="max-w-3xl space-y-2">
+                <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary">
+                  <Sparkles className="size-3.5" />
+                  <span>One Unified Platform</span>
+                </span>
+                <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
+                  Built on DOT — Powered by Integrated Capabilities
+                </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  Everything builders need works inside DOT as one cohesive environment rather than
+                  disconnected subscriptions.
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  {
+                    icon: Cpu,
+                    name: "GRIOT AI",
+                    role: "Embedded Intelligence",
+                    desc: "AI-assisted industry research, workflow decomposition, product architecture, and readiness analysis connected directly to your DOT workspace.",
+                  },
+                  {
+                    icon: SignPing,
+                    name: "Ping Builder Package",
+                    role: "Communication & Distribution",
+                    desc: "Reach collaborators, share structured progress updates, and distribute eligible venture milestones across the wider ecosystem.",
+                  },
+                  {
+                    icon: SignFindr,
+                    name: "FINDR Discovery",
+                    role: "Reviewed Visibility",
+                    desc: "Surface reviewed venture dossiers and eligible opportunities to qualified partners and investors under founder-controlled visibility tiers.",
+                  },
+                  {
+                    icon: SignAurion,
+                    name: "AURION Infrastructure",
+                    role: "Wallet & Capital Rails",
+                    desc: "Dedicated financial and capital infrastructure supporting verified wallet rails and formal institutional investment workflows.",
+                  },
+                ].map((cap) => {
+                  const Icon = cap.icon;
+                  return (
+                    <article
+                      key={cap.name}
+                      className="flex flex-col justify-between rounded-[24px] border border-border bg-card/90 p-5"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex size-10 items-center justify-center rounded-xl bg-bento-dark text-bento-volt">
+                            <Icon className="size-5" />
+                          </span>
+                          <span className="rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+                            {cap.role}
+                          </span>
+                        </div>
+                        <h3 className="mt-4 font-display text-base font-bold text-foreground">
+                          {cap.name}
+                        </h3>
+                        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                          {cap.desc}
+                        </p>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </RevealSection>
+
+          {/* =========================================================
+              6. THE $100,000 PROGRAMME VALUE BREAKDOWN
+             ========================================================= */}
+          <section id="package" className="scroll-mt-24 space-y-6">
+            <RevealSection>
+              <div className="max-w-3xl space-y-2.5">
+                <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-gold">
+                  <LiveDotSign tone="volt" />
+                  <span>Programme Resource Architecture</span>
+                </span>
+                <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
+                  What Makes Up the $100,000 Programme Value
+                </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  Inspect each of the seven pillars available across the 90-day cycle, with clear
+                  distinction between core inclusions, milestone-unlocked support, and
+                  location-dependent partner hubs.
+                </p>
+              </div>
+
+              <div className="mt-6">
                 <PackageValuationBreakdown components={packageComponents} />
               </div>
             </RevealSection>
           </section>
 
           {/* =========================================================
-              5. WHAT PARTICIPANTS WILL BUILD
-             ========================================================= */}
-          <RevealSection>
-            <div className="grid gap-6 lg:grid-cols-12">
-              <article className="rounded-[28px] border border-primary/30 bg-card p-6 sm:p-8 lg:col-span-7">
-                <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                  <CheckCircle2 className="size-3.5" />
-                  <span>What DOT BUILD 2027 Builds</span>
-                </span>
-                <h2 className="mt-4 font-display text-2xl font-extrabold tracking-[-0.025em] text-foreground sm:text-3xl">
-                  AI-Enabled Businesses Solving Real Operational Problems
-                </h2>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  Builders design, engineer, and pilot software and AI workflows embedded inside
-                  high-value operational processes — targeting measurable improvements across:
-                </p>
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  {[
-                    {
-                      k: "Productivity",
-                      v: "Automating repetitive manual bottlenecks across field and office teams.",
-                    },
-                    {
-                      k: "Cost Reduction",
-                      v: "Cutting wastage, downtime, spoilage, reconciliation errors, and delays.",
-                    },
-                    {
-                      k: "Operational Output",
-                      v: "Increasing throughput, capacity utilisation, and verified quality control.",
-                    },
-                    {
-                      k: "Service Delivery",
-                      v: "Accelerating turnaround times, reliability, and customer responsiveness.",
-                    },
-                  ].map((item) => (
-                    <div
-                      key={item.k}
-                      className="rounded-2xl border border-border bg-surface-elevated/45 p-4"
-                    >
-                      <p className="font-display text-sm font-bold text-foreground">{item.k}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.v}</p>
-                    </div>
-                  ))}
-                </div>
-              </article>
-
-              <article className="flex flex-col justify-between rounded-[28px] border border-white/10 bg-bento-dark p-6 text-bento-dark-fg sm:p-8 lg:col-span-5">
-                <div className="space-y-4">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-destructive/40 bg-destructive/15 px-3 py-1 text-xs font-semibold text-destructive">
-                    <XCircle className="size-3.5" />
-                    <span>What We Avoid</span>
-                  </span>
-                  <h3 className="font-display text-2xl font-bold tracking-[-0.025em] text-white">
-                    No Shallow AI Wrappers
-                  </h3>
-                  <p className="text-sm leading-relaxed text-white/75">
-                    Generic prompt skins, repackaged chatbots, and unvalidated demo apps do not
-                    transform industries. Evaluators prioritise deep workflow understanding, real
-                    stakeholder validation, defensible technical execution, and measurable
-                    operational evidence.
-                  </p>
-                </div>
-                <div className="mt-6 rounded-2xl border border-white/12 bg-white/[0.04] p-4 text-xs leading-relaxed text-white/80">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-bento-volt">
-                    Evaluation Principle
-                  </p>
-                  <p className="mt-1">
-                    Ventures are judged on operational impact and quality of evidence appropriate to
-                    their industry — not hype or vanity downloads.
-                  </p>
-                </div>
-              </article>
-            </div>
-          </RevealSection>
-
-          {/* =========================================================
-              6. TARGET INDUSTRIES
+              7. TARGET INDUSTRIES + EXECUTION STANDARD
              ========================================================= */}
           <RevealSection>
             <div className="space-y-6">
@@ -622,14 +880,14 @@ function DotBuild2027Page() {
                 <div className="max-w-2xl space-y-2">
                   <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary">
                     <Factory className="size-3.5" />
-                    <span>Target Automation Sectors</span>
+                    <span>Target Operational Sectors</span>
                   </span>
                   <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
-                    Industries Ready for Applied AI Automation
+                    Real Industries — Never Shallow AI Wrappers
                   </h2>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Select any sector to pre-fill your waitlist profile.
+                  Select a sector below to pre-fill your waitlist profile.
                 </p>
               </div>
 
@@ -667,142 +925,7 @@ function DotBuild2027Page() {
           </RevealSection>
 
           {/* =========================================================
-              7. THE 90-DAY PROGRAMME
-             ========================================================= */}
-          <RevealSection>
-            <div className="space-y-6">
-              <div className="max-w-3xl space-y-2.5">
-                <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary">
-                  <LiveDotSign tone="emerald" />
-                  <span>90-Day Execution Architecture</span>
-                </span>
-                <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
-                  Three Structured 30-Day Execution Sprints
-                </h2>
-                <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                  Every venture progresses through disciplined milestones calibrated to its industry
-                  and stage. DOT BUILD does not force artificial revenue inside 90 days — evaluators
-                  assess the strength of operational validation, product build, and pilot evidence.
-                </p>
-              </div>
-
-              <div className="grid gap-5 lg:grid-cols-3">
-                {BUILD_SPRINTS.map((sprint, idx) => {
-                  const isActive = idx === activeSprint;
-                  return (
-                    <button
-                      key={sprint.window}
-                      type="button"
-                      onClick={() => setActiveSprint(idx)}
-                      onMouseEnter={() => setActiveSprint(idx)}
-                      className={cn(
-                        "flex h-full w-full flex-col justify-between rounded-[28px] border p-6 text-left transition-all duration-300",
-                        isActive
-                          ? "-translate-y-1 border-primary/50 bg-bento-dark text-bento-dark-fg shadow-[0_22px_48px_-24px_rgba(0,0,0,0.75)]"
-                          : "border-border bg-card/90 text-foreground hover:border-foreground/25",
-                      )}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={cn(
-                              "inline-flex rounded-full border px-3 py-1 font-mono text-[11px] font-bold",
-                              isActive
-                                ? "border-bento-volt/35 bg-bento-volt/12 text-bento-volt"
-                                : "border-border bg-surface-elevated text-primary",
-                            )}
-                          >
-                            {sprint.window}
-                          </span>
-                          <span
-                            className={cn(
-                              "font-mono text-xs font-bold",
-                              isActive ? "text-gold" : "text-muted-foreground",
-                            )}
-                          >
-                            Phase {sprint.num}
-                          </span>
-                        </div>
-
-                        <h3 className="mt-4 font-display text-xl font-extrabold tracking-[-0.02em]">
-                          {sprint.title}
-                        </h3>
-                        <p
-                          className={cn(
-                            "mt-2 text-sm leading-relaxed",
-                            isActive ? "text-white/80" : "text-muted-foreground",
-                          )}
-                        >
-                          {sprint.summary}
-                        </p>
-
-                        <ul className="mt-4 space-y-2 border-t border-current/10 pt-4">
-                          {sprint.bullets.map((b) => (
-                            <li
-                              key={b}
-                              className={cn(
-                                "flex items-start gap-2 text-xs leading-relaxed",
-                                isActive ? "text-white/85" : "text-muted-foreground",
-                              )}
-                            >
-                              <CheckCircle2
-                                className={cn(
-                                  "mt-0.5 size-3.5 shrink-0",
-                                  isActive ? "text-bento-volt" : "text-primary",
-                                )}
-                              />
-                              <span>{b}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </RevealSection>
-
-          {/* =========================================================
-              8. HOW ADMISSION WORKS
-             ========================================================= */}
-          <RevealSection>
-            <div className="rounded-[32px] border border-white/10 bg-bento-dark p-6 text-bento-dark-fg sm:p-10">
-              <div className="max-w-3xl space-y-2.5">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-bento-volt">
-                  <LiveDotSign tone="volt" />
-                  <span>Transparent 10-Stage Admission &amp; Progression Journey</span>
-                </span>
-                <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl">
-                  How Admission &amp; Evaluation Work
-                </h2>
-                <p className="text-sm leading-relaxed text-white/75">
-                  Every selection decision is made by human reviewers using structured criteria —
-                  supported by DOT infrastructure, never delegated to automated black boxes.
-                </p>
-              </div>
-
-              <ol className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                {ADMISSION_STEPS.map((item) => (
-                  <li
-                    key={item.step}
-                    className="flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-4"
-                  >
-                    <div>
-                      <span className="font-mono text-xs font-bold text-gold">{item.step}</span>
-                      <h3 className="mt-2 font-display text-sm font-bold text-white">
-                        {item.title}
-                      </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-white/70">{item.note}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </RevealSection>
-
-          {/* =========================================================
-              9. INDIVIDUAL BUILDER & EXISTING VENTURE ENTRY ROUTES
+              8. ENTRY ROUTES & TRANSPARENT FEE POLICY
              ========================================================= */}
           <RevealSection>
             <div className="space-y-6">
@@ -812,7 +935,7 @@ function DotBuild2027Page() {
                   <span>Two Structured Entry Routes</span>
                 </span>
                 <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
-                  Enter as an Existing Venture Team or as an Individual Builder
+                  Enter With an Active Venture or as an Individual Builder
                 </h2>
               </div>
 
@@ -820,13 +943,15 @@ function DotBuild2027Page() {
                 {/* Route A */}
                 <article className="flex flex-col justify-between rounded-[28px] border border-border bg-card p-6 sm:p-8">
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-xs font-bold text-primary">
                         <Layers className="size-3.5" />
                         Route A · Existing Venture Teams
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">
-                        $200 / ₦300k per venture (when invited)
+                        ${DOT_BUILD_VENTURE_APPLICATION_FEE_USD} / ₦
+                        {DOT_BUILD_VENTURE_APPLICATION_FEE_NGN.toLocaleString()} per venture when
+                        invited
                       </span>
                     </div>
                     <h3 className="font-display text-2xl font-extrabold text-foreground">
@@ -834,10 +959,9 @@ function DotBuild2027Page() {
                     </h3>
                     <ul className="space-y-2.5 text-sm text-muted-foreground">
                       {[
-                        "Existing founders and venture teams define the operational industry problem being solved.",
-                        "Identify core team members, responsibilities, and any complementary skill gaps.",
-                        "Ventures undergo human assessment across technical depth and operational impact.",
-                        "Application fee ($200 USD / ₦300,000 in Nigeria) applies once per venture if invited — never per individual member.",
+                        "Define the operational industry bottleneck and proposed AI-enabled solution.",
+                        "Outline current team roles and any complementary skills you want to add.",
+                        "Join the waitlist free; the per-venture application fee applies only if invited to the formal stage — never per individual member.",
                       ].map((line) => (
                         <li key={line} className="flex items-start gap-2.5">
                           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -860,7 +984,7 @@ function DotBuild2027Page() {
                 {/* Route B */}
                 <article className="flex flex-col justify-between rounded-[28px] border border-gold/30 bg-bento-dark p-6 text-bento-dark-fg sm:p-8">
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-bento-volt/35 bg-bento-volt/12 px-3 py-1 font-mono text-xs font-bold text-bento-volt">
                         <Users className="size-3.5" />
                         Route B · Individual Builders
@@ -874,10 +998,9 @@ function DotBuild2027Page() {
                     </h3>
                     <ul className="space-y-2.5 text-sm text-white/80">
                       {[
-                        "Register your technical/operational skills, industry interests, experience, and weekly availability.",
-                        "DOT surfaces suitable venture teams with complementary skill needs.",
-                        "Express interest and form teams strictly through mutual consent and team-lead approval.",
-                        "Not charged the per-venture application fee to join the contributor-matching pool.",
+                        "Register your technical, product, or operational skills and weekly availability.",
+                        "Match with venture teams seeking complementary capabilities strictly through mutual consent.",
+                        "Not charged the per-venture application fee to enter the contributor-matching pool.",
                       ].map((line) => (
                         <li key={line} className="flex items-start gap-2.5">
                           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-bento-volt" />
@@ -886,9 +1009,9 @@ function DotBuild2027Page() {
                       ))}
                     </ul>
                     <div className="rounded-xl border border-gold/30 bg-gold/10 p-3 text-xs leading-relaxed text-white/85">
-                      <strong>Ownership &amp; Equity Disclosure:</strong> Team matching requires
-                      mutual consent and does <strong>not</strong> automatically confer founder
-                      status, equity, or ownership rights.
+                      <strong>Ownership Boundary:</strong> Team matching requires mutual consent and
+                      does <strong>not</strong> automatically confer founder status, equity, or
+                      ownership rights.
                     </div>
                   </div>
 
@@ -906,119 +1029,7 @@ function DotBuild2027Page() {
           </RevealSection>
 
           {/* =========================================================
-              10. APPLICATION REQUIREMENTS & TRANSPARENT FEE POLICY
-             ========================================================= */}
-          <RevealSection>
-            <div className="dot-glass-panel grid gap-6 rounded-[30px] p-6 sm:p-9 lg:grid-cols-12">
-              <div className="space-y-3 lg:col-span-7">
-                <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary">
-                  <FileCheck2 className="size-3.5" />
-                  <span>Application Requirements</span>
-                </span>
-                <h2 className="font-display text-2xl font-extrabold tracking-[-0.025em] text-foreground sm:text-3xl">
-                  What You Need to Apply &amp; Transparent Fee Rules
-                </h2>
-                <div className="grid gap-3 pt-2 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-border bg-card/85 p-4">
-                    <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
-                      Route A Requirements
-                    </p>
-                    <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">
-                      <li>• Clearly defined operational industry problem</li>
-                      <li>• Current team roles &amp; execution responsibilities</li>
-                      <li>• Proposed AI-enabled solution &amp; business model</li>
-                      <li>• Honest current technical/validation evidence</li>
-                    </ul>
-                  </div>
-                  <div className="rounded-2xl border border-border bg-card/85 p-4">
-                    <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-gold">
-                      Route B Requirements
-                    </p>
-                    <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">
-                      <li>• Verified technical, product, or domain skills</li>
-                      <li>• Target industries &amp; past build/work portfolio</li>
-                      <li>• Realistic weekly hours across the 90-day sprint</li>
-                      <li>• Consent to mutual-approval team matching</li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-bento-dark p-5 text-bento-dark-fg lg:col-span-5">
-                <div className="space-y-2.5">
-                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-gold">
-                    Official Venture Application Fee
-                  </p>
-                  <div className="flex flex-wrap items-baseline gap-3">
-                    <span className="font-display text-3xl font-extrabold text-white tabular-nums">
-                      ${DOT_BUILD_VENTURE_APPLICATION_FEE_USD}
-                    </span>
-                    <span className="font-mono text-sm font-semibold text-bento-volt">
-                      / ₦{DOT_BUILD_VENTURE_APPLICATION_FEE_NGN.toLocaleString()} (Nigeria)
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed text-white/75">
-                    Charged <strong>once per venture</strong> only after invitation to the official
-                    venture application stage — never per team member and never to individual
-                    builders joining the contributor-matching pool.
-                  </p>
-                </div>
-                <p className="mt-4 border-t border-white/10 pt-3 text-[11px] leading-relaxed text-white/60">
-                  Strictly separate from Ping Builder Plus subscriptions, DOT wallet credits, and
-                  the $100,000 stated Builder Development Package.
-                </p>
-              </div>
-            </div>
-          </RevealSection>
-
-          {/* =========================================================
-              11. RESOURCES AND SUPPORT
-             ========================================================= */}
-          <RevealSection>
-            <div className="space-y-6">
-              <div className="max-w-3xl space-y-2">
-                <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary">
-                  <Sparkles className="size-3.5" />
-                  <span>Ecosystem Infrastructure &amp; Support</span>
-                </span>
-                <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
-                  Resources, Tools &amp; Operational Support
-                </h2>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {RESOURCE_SUPPORT_CARDS.map((card) => {
-                  const Icon = card.icon;
-                  return (
-                    <div
-                      key={card.title}
-                      className="flex flex-col justify-between rounded-[24px] border border-border bg-card/90 p-5"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="flex size-10 items-center justify-center rounded-xl bg-bento-dark text-bento-volt">
-                            <Icon className="size-5" />
-                          </span>
-                          <span className="rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
-                            {card.tag}
-                          </span>
-                        </div>
-                        <h3 className="mt-4 font-display text-lg font-bold text-foreground">
-                          {card.title}
-                        </h3>
-                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                          {card.body}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </RevealSection>
-
-          {/* =========================================================
-              12. INVESTMENT OPPORTUNITIES
+              9. ADVANCED PATHWAY FOR UP TO 100 EXCEPTIONAL VENTURES
              ========================================================= */}
           <RevealSection>
             <div className="rounded-[32px] border border-gold/25 bg-bento-dark p-7 text-bento-dark-fg sm:p-10">
@@ -1026,29 +1037,31 @@ function DotBuild2027Page() {
                 <div className="space-y-4 lg:col-span-7">
                   <span className="inline-flex items-center gap-2 rounded-full border border-gold/35 bg-gold/12 px-3.5 py-1 text-xs font-semibold text-gold">
                     <SignAurion className="size-3.5" />
-                    <span>Seed Investment Consideration</span>
+                    <span>Selective Advanced Pathway · Up to 100 Ventures</span>
                   </span>
                   <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl">
-                    Selective Seed Investment Pathway for Top Ventures
+                    Separate Mixed-Support Pathway for Up to 100 Exceptional Ventures
                   </h2>
                   <p className="text-sm leading-relaxed text-white/80 sm:text-base">
-                    DOT BUILD 2027 includes a pathway for selected ventures to be considered for
-                    seed investment following final evaluation, venture dossier verification, and
-                    formal investment due diligence.
+                    Beyond the core 90-day cohort, up to{" "}
+                    <strong className="text-white">100 standout ventures</strong> demonstrating
+                    exceptional technical execution, pilot evidence, and commercial discipline may
+                    be selected for an advanced pathway backed by a separate mixed-support
+                    structure.
                   </p>
                   <p className="text-xs leading-relaxed text-white/65 sm:text-sm">
-                    Investment is never an automatic entitlement of programme admission. Final
-                    cheque sizes, terms, and disbursement schedules are confirmed strictly through
-                    formal investment review and signed agreements.
+                    Advancement and any form of capital or post-programme support are strictly
+                    selective — never an automatic entitlement of cohort admission — and remain
+                    subject to formal evaluation, due diligence, and signed agreements.
                   </p>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2 lg:col-span-5">
                   {[
-                    { icon: SignRegistry, label: "Venture Dossier & Evidence" },
-                    { icon: ShieldCheck, label: "Investment Readiness Review" },
-                    { icon: SignFindr, label: "Human Reviewer & Committee Scoring" },
-                    { icon: SignAurion, label: "Formal Agreements & Disbursements" },
+                    { icon: SignRegistry, label: "Verified Venture Dossier" },
+                    { icon: ShieldCheck, label: "Human Evaluation & Readiness" },
+                    { icon: Compass, label: "Separate Mixed-Support Structure" },
+                    { icon: SignAurion, label: "Formal Due Diligence & Terms" },
                   ].map((step) => {
                     const Icon = step.icon;
                     return (
@@ -1063,11 +1076,27 @@ function DotBuild2027Page() {
                   })}
                 </div>
               </div>
+
+              {/* Concise 5-Stage Admission Overview */}
+              <ol className="mt-8 grid gap-3 border-t border-white/10 pt-7 sm:grid-cols-2 lg:grid-cols-5">
+                {ADMISSION_STEPS.map((item) => (
+                  <li
+                    key={item.step}
+                    className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+                  >
+                    <span className="font-mono text-xs font-bold text-bento-volt">{item.step}</span>
+                    <h3 className="mt-1.5 font-display text-sm font-bold text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-white/70">{item.note}</p>
+                  </li>
+                ))}
+              </ol>
             </div>
           </RevealSection>
 
           {/* =========================================================
-              13. FREQUENTLY ASKED QUESTIONS
+              10. FREQUENTLY ASKED QUESTIONS
              ========================================================= */}
           <RevealSection>
             <div className="mx-auto max-w-4xl space-y-6">
@@ -1101,7 +1130,7 @@ function DotBuild2027Page() {
           </RevealSection>
 
           {/* =========================================================
-              14. WAITLIST AND APPLICATION CTA
+              11. FREE WAITLIST REGISTRATION (WAITLIST FLOW UNTOUCHED)
              ========================================================= */}
           <section id="waitlist" ref={waitlistSectionRef} className="scroll-mt-24 space-y-8">
             <RevealSection>
@@ -1113,7 +1142,7 @@ function DotBuild2027Page() {
                   </span>
 
                   <h2 className="font-display text-3xl font-extrabold leading-[1.04] tracking-[-0.03em] text-foreground sm:text-5xl">
-                    START YOUR DOT BUILD 2027 APPLICATION JOURNEY.
+                    Reserve Your Place on the DOT BUILD 2027 Waitlist.
                   </h2>
 
                   <p className="text-sm leading-relaxed text-foreground/90 sm:text-base">
@@ -1129,7 +1158,9 @@ function DotBuild2027Page() {
                       </strong>{" "}
                       Only venture teams invited to the official venture application stage pay the{" "}
                       <strong className="text-foreground">
-                        $200 (₦300,000 in Nigeria) per-venture application fee
+                        ${DOT_BUILD_VENTURE_APPLICATION_FEE_USD} (₦
+                        {DOT_BUILD_VENTURE_APPLICATION_FEE_NGN.toLocaleString()} in Nigeria)
+                        per-venture application fee
                       </strong>
                       . Individual builders entering contributor matching are not charged this fee.
                     </p>

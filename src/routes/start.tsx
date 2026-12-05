@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Logo } from "@/components/site/Logo";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { KineticBackdrop } from "@/components/site/KineticBackdrop";
 import {
@@ -63,7 +64,7 @@ const STEPS = [
 
 function StartPage() {
   return (
-    <main className="relative flex min-h-dvh flex-col text-foreground">
+    <div className="relative flex min-h-dvh flex-col text-foreground">
       <KineticBackdrop />
 
       {/* Minimalist floating glass header */}
@@ -79,7 +80,7 @@ function StartPage() {
         </div>
       </header>
 
-      <section className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
+      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
         <div className="dot-glass-panel rounded-[36px] px-5 py-10 sm:px-10 sm:py-14">
           <div className="mx-auto max-w-2xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3.5 py-1.5 text-xs font-semibold text-foreground backdrop-blur-xl">
@@ -97,7 +98,7 @@ function StartPage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <TactileHeroButton to="/auth" showCompanion={false}>
+              <TactileHeroButton to="/auth" search={{ mode: "signup" }} showCompanion={false}>
                 Create free account
               </TactileHeroButton>
               <DotCapsuleButton to="/auth" variant="glass" size="lg" showArrow diagonal>
@@ -168,7 +169,9 @@ function StartPage() {
             })}
           </ol>
         </div>
-      </section>
-    </main>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }

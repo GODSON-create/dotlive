@@ -22,10 +22,19 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { mode?: "signin" | "signup" | "otp" | "forgot" } => {
+    const raw = search.mode;
+    if (raw === "signup" || raw === "otp" || raw === "forgot" || raw === "signin") {
+      return { mode: raw };
+    }
+    return {};
+  },
   head: () => ({
     meta: [
       { title: "Sign in — DOT" },
-      { name: "description", content: "Sign in or create your DOT founder account." },
+      { name: "description", content: "Sign in or create your DOT account." },
     ],
   }),
   component: AuthPage,
@@ -35,13 +44,21 @@ type Mode = "signin" | "signup" | "otp" | "otp-verify" | "forgot";
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { mode: searchMode } = Route.useSearch();
   const { user, loading } = useAuth();
   const [mode, setMode] = useState<Mode>(() => {
+    if (searchMode) return searchMode;
     if (typeof window === "undefined") return "signin";
     const param = new URLSearchParams(window.location.search).get("mode");
     if (param === "signup" || param === "otp" || param === "forgot") return param;
     return "signin";
   });
+
+  useEffect(() => {
+    if (searchMode) {
+      setMode(searchMode);
+    }
+  }, [searchMode]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -295,10 +312,10 @@ function AuthPage() {
                 </h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {mode === "signup"
-                    ? "Start your venture progression journey"
+                    ? "Create your unified DOT workspace identity"
                     : mode === "forgot"
                       ? "We'll email you a reset link"
-                      : "Africa's Venture Progression Network"}
+                      : "DOT Venture Building & Capital Platform"}
                 </p>
               </div>
 

@@ -6,30 +6,29 @@ const columns = [
   {
     title: "Platform",
     links: [
-      { label: "Venture Workspace", to: "/platform" },
-      { label: "Business Intelligence", to: "/platform" },
-      { label: "FINDR Discovery", to: "/investors" },
-      { label: "Foundries & Cohorts", to: "/platform" },
+      { label: "Platform Overview", to: "/platform" },
+      { label: "Venture Progression", to: "/journey" },
+      { label: "FINDR & Investors", to: "/investors" },
+      { label: "Communities & Hubs", to: "/communities" },
     ],
   },
   {
-    title: "Who It's For",
-    links: [
-      { label: "Founders & Builders", to: "/journey" },
-      { label: "Communities & Leaders", to: "/communities" },
-      { label: "Investors", to: "/investors" },
-      { label: "Institutions & Partners", to: "/investors" },
-    ],
-  },
-  {
-    title: "Get Started",
+    title: "Programmes",
     links: [
       { label: "DOT BUILD 2027", to: "/scholarship" },
       { label: "Start on DOT", to: "/start" },
-      { label: "Sign in", to: "/auth" },
+      { label: "Create Free Account", to: "/auth", search: { mode: "signup" } },
+      { label: "Sign In", to: "/auth" },
     ],
   },
-];
+  {
+    title: "Governance",
+    links: [
+      { label: "Privacy Policy", to: "/privacy" },
+      { label: "Terms of Service", to: "/terms" },
+    ],
+  },
+] as const;
 
 export function SiteFooter() {
   return (
@@ -39,7 +38,9 @@ export function SiteFooter() {
           <div className="max-w-xs space-y-4">
             <Logo />
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Build better. Build faster. Venture development, business intelligence, discovery, collaboration, and capital access in one integrated platform.
+              Build better. Build faster. Venture development, GRIOT AI intelligence, FINDR
+              discovery, Ping distribution, and AURION capital infrastructure in one unified
+              platform.
             </p>
             <div className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-medium text-muted-foreground">
               <LiveDotSign tone="emerald" />
@@ -57,6 +58,7 @@ export function SiteFooter() {
                   <li key={link.label}>
                     <Link
                       to={link.to}
+                      search={"search" in link ? link.search : undefined}
                       className="group/btn inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
                     >
                       <span>{link.label}</span>
@@ -74,11 +76,16 @@ export function SiteFooter() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-glass-border pt-6 sm:flex-row">
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} DOT. All rights reserved.
+            © {new Date().getFullYear()} DOT · Avantage Group. All rights reserved.
           </p>
-          <p className="text-xs text-muted-foreground">
-            Built for founders, investors, builders, institutions, and community leaders.
-          </p>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+            <Link to="/privacy" className="hover:text-foreground">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-foreground">
+              Terms
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

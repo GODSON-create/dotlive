@@ -60,7 +60,7 @@ export function SiteHeader() {
           <DotCapsuleButton to="/auth" variant="glass" size="sm">
             Sign in
           </DotCapsuleButton>
-          <DotCapsuleButton to="/start" variant="obsidian" size="sm" pulseDot>
+          <DotCapsuleButton to="/auth" search={{ mode: "signup" }} variant="obsidian" size="sm" pulseDot>
             Sign up
           </DotCapsuleButton>
         </div>
@@ -117,7 +117,8 @@ export function SiteHeader() {
               Sign in
             </DotCapsuleButton>
             <DotCapsuleButton
-              to="/start"
+              to="/auth"
+              search={{ mode: "signup" }}
               variant="obsidian"
               size="md"
               pulseDot

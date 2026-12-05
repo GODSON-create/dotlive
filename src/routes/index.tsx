@@ -55,10 +55,10 @@ const WORKSPACE_TABS = [
     icon: SignRegistry,
     headline: "Build a stronger business in one structured workspace.",
     summary:
-      "Capture your venture story, collaborate with co-founders and builders, document real traction, and turn raw momentum into an investor-ready record.",
+      "Capture your venture story, collaborate with co-founders and builders, leverage GRIOT AI guidance, document real traction, and turn raw momentum into an investor-ready record.",
     facts: [
       { k: "Team Workspace", v: "Owners, co-founders, editors & advisors" },
-      { k: "Business Intelligence", v: "Operational readiness & growth diagnostics" },
+      { k: "GRIOT AI & Intelligence", v: "Operational readiness & AI venture support" },
       { k: "Progress History", v: "Clear milestones & transparent change logs" },
     ],
     ctaLabel: "Start building free",
@@ -71,9 +71,9 @@ const WORKSPACE_TABS = [
     icon: SignFindr,
     headline: "Discover prepared ventures and evaluate opportunities with clarity.",
     summary:
-      "FINDR is DOT's integrated venture and investment discovery marketplace — connecting reviewed founder profiles with investors while keeping public profiles distinct from formal offerings.",
+      "FINDR is DOT's integrated venture and asset discovery marketplace — connecting reviewed founder profiles with qualified investors while keeping public discovery distinct from formal offerings.",
     facts: [
-      { k: "Curated Discovery", v: "Reviewed venture profiles & sector filters" },
+      { k: "Curated Discovery", v: "Reviewed venture & asset dossiers" },
       { k: "Controlled Access", v: "Public, verified investor & private tiers" },
       { k: "Clear Standards", v: "No implied endorsement or return promises" },
     ],
@@ -83,13 +83,13 @@ const WORKSPACE_TABS = [
   {
     id: "aurion",
     num: "№03",
-    label: "Capital · Investor Access",
+    label: "AURION · Capital & Wallet",
     icon: SignAurion,
-    headline: "Navigate capital access and investment workflows in one place.",
+    headline: "Navigate capital access and financial infrastructure in one place.",
     summary:
-      "DOT brings investor readiness, wallet tracking, portfolio visibility, and institutional participation into a disciplined capital environment — keeping non-cash DOT platform credits clearly separate from financial assets.",
+      "Powered by AURION financial infrastructure inside DOT, manage wallet rails, investor readiness, and institutional participation while keeping non-cash DOT platform credits clearly separate from financial assets.",
     facts: [
-      { k: "Capital Readiness", v: "Structured records for angels & institutions" },
+      { k: "AURION Financial Rails", v: "Wallet & institutional capital infrastructure" },
       { k: "Clear Separation", v: "Non-cash DOT credits kept distinct from cash" },
       { k: "Measured Rollout", v: "Financial features activate only when verified" },
     ],
@@ -99,14 +99,14 @@ const WORKSPACE_TABS = [
   {
     id: "ping",
     num: "№04",
-    label: "Network · Collaboration",
+    label: "Ping · Distribution & Network",
     icon: SignPing,
     headline: "Connect founders, investors, institutions, and communities directly.",
     summary:
-      "Move conversations forward faster with integrated founder-to-investor messaging, live operator sessions, execution Foundries, and active local communities.",
+      "Supported by Ping communication and distribution capabilities, move conversations forward faster with live operator sessions, execution Foundries, and active local communities.",
     facts: [
-      { k: "Direct Messaging", v: "Reach founders and investors without friction" },
-      { k: "Live Learning", v: "Operator workshops, cohorts & media sessions" },
+      { k: "Ping Communication", v: "Structured founder, builder & investor reach" },
+      { k: "Live Sessions", v: "Operator workshops, cohorts & DOT DEMO" },
       { k: "Ecosystem Hubs", v: "Campus, city, sector & Foundry communities" },
     ],
     ctaLabel: "Explore communities",
@@ -460,6 +460,36 @@ function LandingPage() {
           </div>
         </section>
 
+        {/* FLAGSHIP PROGRAMME CALLOUT: DOT BUILD 2027 */}
+        <section className="px-3 py-6 sm:px-6 lg:py-8">
+          <div className="mx-auto max-w-6xl">
+            <RevealSection>
+              <div className="dot-glass-panel grid gap-6 rounded-[32px] p-6 sm:p-9 lg:grid-cols-12 lg:items-center">
+                <div className="space-y-3 lg:col-span-8">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary">
+                    <LiveDotSign tone="volt" pulse />
+                    <span>Flagship Cohort · DOT BUILD 2027</span>
+                  </span>
+                  <h2 className="font-display text-2xl font-extrabold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-3xl">
+                    10,000 Builders. 90 Structured Days. One Integrated Venture Engine.
+                  </h2>
+                  <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                    Primarily virtual with physical partner hubs where available — combining four
+                    premium founder courses, a 10-course library, GRIOT AI, Ping Builder Package,
+                    and DOT DEMO during the cycle, plus an advanced pathway for up to 100
+                    exceptional ventures.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 lg:col-span-4 lg:justify-end">
+                  <DotCapsuleButton to="/scholarship" variant="obsidian" size="lg" showArrow>
+                    Explore DOT BUILD 2027
+                  </DotCapsuleButton>
+                </div>
+              </div>
+            </RevealSection>
+          </div>
+        </section>
+
         {/* SCULPTED CLOSING OBSIDIAN STAGE */}
         <section className="px-3 pb-8 pt-6 sm:px-6 lg:pb-12">
           <div className="mx-auto max-w-6xl">
@@ -480,7 +510,7 @@ function LandingPage() {
                     Join founders, investors, builders, institutions, and community leaders moving stronger ventures forward inside one integrated environment.
                   </p>
                   <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                    <TactileHeroButton to="/start" showCompanion={false}>
+                    <TactileHeroButton to="/auth" search={{ mode: "signup" }} showCompanion={false}>
                       Create free account
                     </TactileHeroButton>
                     <DotCapsuleButton

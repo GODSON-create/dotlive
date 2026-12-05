@@ -37,7 +37,7 @@ export const Route = createFileRoute("/founder/$dotId")({
   head: () => ({
     meta: [
       { title: "Founder Profile — DOT" },
-      { name: "description", content: "View this founder's profile and progress on the DOT Venture Valuation Network." },
+      { name: "description", content: "View this founder's profile and venture progress on DOT." },
     ],
   }),
   component: PublicFounderProfile,
@@ -215,11 +215,9 @@ function PublicFounderProfile() {
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/20">
       {/* Header */}
       <header className="mx-auto max-w-7xl px-4 py-4 flex items-center justify-between border-b border-border">
-        <Link to="/">
-          <Logo />
-        </Link>
+        <Logo />
         <Button variant="outline" size="sm" className="border-border text-muted-foreground hover:text-foreground hover:bg-muted" asChild>
-          <Link to="/auth">Join DOT Network</Link>
+          <Link to="/auth" search={{ mode: "signup" }}>Join DOT</Link>
         </Button>
       </header>
 
@@ -408,9 +406,9 @@ function PublicFounderProfile() {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
                   <XAxis dataKey="date" className="text-xs text-muted-foreground" />
                   <YAxis className="text-xs text-muted-foreground" />
-                  <Tooltip contentStyle={{ backgroundColor: "var(--color-card)", borderColor: "var(--color-border)", color: "var(--color-foreground)" }} />
-                  <Line type="monotone" dataKey="vantage" name="Vantage Score" stroke="var(--color-primary)" strokeWidth={2} dot />
-                  <Line type="monotone" dataKey="valuation" name="Valuation (Millions ₦)" stroke="var(--color-accent)" strokeWidth={2} dot />
+                  <Tooltip contentStyle={{ backgroundColor: "var(--card)", borderColor: "var(--border)", color: "var(--foreground)" }} />
+                  <Line type="monotone" dataKey="vantage" name="AVA Score" stroke="var(--primary)" strokeWidth={2} dot />
+                  <Line type="monotone" dataKey="valuation" name="Model Estimate (Millions ₦)" stroke="var(--gold)" strokeWidth={2} dot />
                 </LineChart>
               </ResponsiveContainer>
             </div>
