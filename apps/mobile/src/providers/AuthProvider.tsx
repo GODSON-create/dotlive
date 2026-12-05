@@ -4,7 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import * as Network from "expo-network";
 import type { Session, User } from "@supabase/supabase-js";
 import type { MobileBootstrapResponse } from "@dot/mobile-shared";
-import { isSupabaseConfigured } from "../lib/env";
+import { isSupabaseConfigured, MOBILE_ENV } from "../lib/env";
 import { getSupabaseClient } from "../lib/supabase";
 import { clearMobileCacheForUser, fetchMobileBootstrap } from "../lib/api";
 
@@ -137,7 +137,12 @@ export function DotAuthProvider({ children }: { children: React.ReactNode }) {
     async ({ name, email, password }: { name: string; email: string; password: string }) => {
       const supabase = getSupabaseClient();
       const redirectTo = AuthSession.makeRedirectUri({
-        scheme: "dot",
+        scheme:
+          MOBILE_ENV.appEnv === "production"
+            ? "dot"
+            : MOBILE_ENV.appEnv === "staging"
+              ? "dot-staging"
+              : "dot-dev",
         path: "auth-callback",
       });
       const { data, error } = await supabase.auth.signUp({
@@ -184,7 +189,12 @@ export function DotAuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     const supabase = getSupabaseClient();
     const redirectTo = AuthSession.makeRedirectUri({
-      scheme: "dot",
+      scheme:
+        MOBILE_ENV.appEnv === "production"
+          ? "dot"
+          : MOBILE_ENV.appEnv === "staging"
+            ? "dot-staging"
+            : "dot-dev",
       path: "auth-callback",
     });
 
@@ -231,7 +241,7 @@ export function DotAuthProvider({ children }: { children: React.ReactNode }) {
   const sendPasswordReset = useCallback(async (email: string) => {
     const supabase = getSupabaseClient();
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-      redirectTo: "https://www.dotlive.cv/reset-password",
+      redirectTo: `${MOBILE_ENV.apiBaseUrl}/reset-password`,
     });
     if (error) throw new Error(error.message);
   }, []);

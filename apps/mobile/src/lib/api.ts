@@ -57,11 +57,20 @@ async function writeOfflineCache<T>(userId: string, key: string, data: T): Promi
 }
 
 export async function clearMobileCacheForUser(userId: string): Promise<void> {
+  const prefix = `${STORAGE_NAMESPACE}_cache_${userId}_`;
+  try {
+    const allKeys = await AsyncStorage.getAllKeys();
+    const matching = allKeys.filter((k) => k.startsWith(prefix));
+    if (matching.length > 0) {
+      await AsyncStorage.multiRemove(matching);
+      return;
+    }
+  } catch {
+    // Fallback to static key list below
+  }
   const keys = ["bootstrap", "home", "ventures", "network", "learn", "profile", "griot"];
   await Promise.all(
-    keys.map((k) =>
-      AsyncStorage.removeItem(`${STORAGE_NAMESPACE}_cache_${userId}_${k}`).catch(() => undefined),
-    ),
+    keys.map((k) => AsyncStorage.removeItem(`${prefix}${k}`).catch(() => undefined)),
   );
 }
 
@@ -371,6 +380,25 @@ export async function submitMobileOnboarding(input: MobileOnboardingInput): Prom
       .eq("id", userId);
     if (profErr) throw new Error(profErr.message);
 
+    const selfAssignable = input.roles.filter((r) =>
+      ["founder", "builder", "vendor", "community_leader"].includes(r),
+    );
+    if (selfAssignable.length > 0) {
+      const { data: existingRoles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId);
+      const existingSet = new Set(
+        (existingRoles ?? []).map((row: { role: string }) => row.role),
+      );
+      const toInsert = selfAssignable
+        .filter((r) => !existingSet.has(r))
+        .map((role) => ({ user_id: userId, role }));
+      if (toInsert.length > 0) {
+        await supabase.from("user_roles").insert(toInsert);
+      }
+    }
+
     await supabase.from("builder_profiles").upsert(
       {
         id: userId,
@@ -557,7 +585,7 @@ export async function updateMobileVenture(
       const { error } = await supabase.rpc("transition_venture_lifecycle", {
         _venture_id: ventureId,
         _to_status: "submitted",
-        _reason: "Submitted for DOT review from DOT Native Mobile",
+        _feedback: "Submitted for DOT review from DOT Native Mobile",
       });
       if (error) throw new Error(error.message);
       return;

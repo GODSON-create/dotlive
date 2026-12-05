@@ -1,26 +1,65 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { resolveNativeDeepLinkPath } from "@dot/mobile-shared";
 import { useDotAuth } from "./AuthProvider";
+import { getSupabaseClient } from "../lib/supabase";
+import { isSupabaseConfigured } from "../lib/env";
 
 /**
  * Listens for universal links (`https://www.dotlive.cv/*`), Ping handoffs,
- * and custom scheme links (`dot://`, `cv.dotlive.app://`) and navigates cleanly
- * inside Expo Router without ever accepting unvalidated external destinations.
+ * OAuth / email-verification cold-launch callbacks (`dot://auth-callback?code=...`),
+ * and environment-specific custom schemes, navigating safely inside Expo Router.
  */
 export function DeepLinkBridge() {
   const router = useRouter();
-  const { session, loading } = useDotAuth();
+  const { session, loading, refreshBootstrap } = useDotAuth();
+  const handledUrlsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (loading) return;
 
-    const handleUrl = (url: string | null) => {
-      if (!url) return;
+    const handleUrl = async (url: string | null) => {
+      if (!url || handledUrlsRef.current.has(url)) return;
+      handledUrlsRef.current.add(url);
+
+      let hasActiveSession = Boolean(session);
+
+      // Exchange PKCE code or session hash tokens on cold-start auth callbacks
+      if (isSupabaseConfigured() && url.includes("auth-callback")) {
+        try {
+          const parsed = new URL(url);
+          const supabase = getSupabaseClient();
+          const code = parsed.searchParams.get("code");
+          if (code) {
+            const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+            if (!error && data.session) {
+              hasActiveSession = true;
+              await refreshBootstrap();
+            }
+          } else if (parsed.hash) {
+            const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ""));
+            const accessToken = hashParams.get("access_token");
+            const refreshToken = hashParams.get("refresh_token");
+            if (accessToken && refreshToken) {
+              const { data, error } = await supabase.auth.setSession({
+                access_token: accessToken,
+                refresh_token: refreshToken,
+              });
+              if (!error && data.session) {
+                hasActiveSession = true;
+                await refreshBootstrap();
+              }
+            }
+          }
+        } catch {
+          // Ignore malformed auth callback params
+        }
+      }
+
       const target = resolveNativeDeepLinkPath(url);
       if (!target) return;
-      if (!session && !target.startsWith("/(auth)")) {
+      if (!hasActiveSession && !target.startsWith("/(auth)")) {
         router.replace("/(auth)/sign-in");
         return;
       }
@@ -28,15 +67,15 @@ export function DeepLinkBridge() {
     };
 
     Linking.getInitialURL()
-      .then((initial) => handleUrl(initial))
+      .then((initial) => void handleUrl(initial))
       .catch(() => undefined);
 
     const sub = Linking.addEventListener("url", (event) => {
-      handleUrl(event.url);
+      void handleUrl(event.url);
     });
 
     return () => sub.remove();
-  }, [loading, router, session]);
+  }, [loading, refreshBootstrap, router, session]);
 
   return null;
 }

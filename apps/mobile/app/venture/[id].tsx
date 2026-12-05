@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, Linking, Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
@@ -50,6 +50,42 @@ export default function VentureWorkspaceDetailScreen() {
   const [description, setDescription] = useState("");
   const [businessModel, setBusinessModel] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null);
+
+  async function handleOpenDocument(doc: {
+    id: string;
+    storagePath: string | null;
+    externalUrl: string | null;
+  }) {
+    setOpeningDocId(doc.id);
+    try {
+      if (doc.storagePath) {
+        const supabase = getSupabaseClient();
+        const bucket = doc.storagePath.startsWith("ventures/") ? "venture-documents" : "documents";
+        const cleanPath = doc.storagePath.replace(/^storage:\/\/[^/]+\//, "");
+        const { data: signed, error } = await supabase.storage
+          .from(bucket)
+          .createSignedUrl(cleanPath, 300);
+        if (error || !signed?.signedUrl) {
+          throw new Error(error?.message || "Could not generate download link.");
+        }
+        await Linking.openURL(signed.signedUrl);
+        return;
+      }
+      if (doc.externalUrl && /^https:\/\//i.test(doc.externalUrl)) {
+        await Linking.openURL(doc.externalUrl);
+        return;
+      }
+      Alert.alert("Unavailable", "No downloadable file or HTTPS link is attached to this record.");
+    } catch (err) {
+      Alert.alert(
+        "Unable to open document",
+        err instanceof Error ? err.message : "Could not open attached document.",
+      );
+    } finally {
+      setOpeningDocId(null);
+    }
+  }
 
   const updateMutation = useMutation({
     mutationFn: (payload: Parameters<typeof updateMobileVenture>[1]) =>
@@ -442,22 +478,39 @@ export default function VentureWorkspaceDetailScreen() {
                   </DotCard>
                 ) : (
                   data!.documents.map((doc) => (
-                    <DotCard
+                    <Pressable
                       key={doc.id}
-                      variant="surface"
-                      padding="md"
-                      style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}
+                      disabled={openingDocId === doc.id}
+                      onPress={() => void handleOpenDocument(doc)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open ${doc.title}`}
                     >
-                      <View style={{ flex: 1 }}>
-                        <DotText variant="h3" numberOfLines={1}>
-                          {doc.title}
-                        </DotText>
-                        <DotText variant="caption" tone="muted">
-                          {doc.docType.replace("_", " ")} · {doc.visibility}
-                        </DotText>
-                      </View>
-                      <Ionicons name="document-text-outline" size={18} color={palette.emerald} />
-                    </DotCard>
+                      <DotCard
+                        variant="surface"
+                        padding="md"
+                        style={{
+                          flexDirection: "row",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 8,
+                          opacity: openingDocId === doc.id ? 0.6 : 1,
+                        }}
+                      >
+                        <View style={{ flex: 1 }}>
+                          <DotText variant="h3" numberOfLines={1}>
+                            {doc.title}
+                          </DotText>
+                          <DotText variant="caption" tone="muted">
+                            {doc.docType.replace("_", " ")} · {doc.visibility} · Tap to open
+                          </DotText>
+                        </View>
+                        <Ionicons
+                          name={doc.storagePath ? "download-outline" : "open-outline"}
+                          size={18}
+                          color={palette.emerald}
+                        />
+                      </DotCard>
+                    </Pressable>
                   ))
                 )}
               </View>

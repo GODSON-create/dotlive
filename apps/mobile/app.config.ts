@@ -24,6 +24,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     development: "DOT Dev",
   };
 
+  const schemesByEnv: Record<DotAppEnv, string[]> = {
+    production: ["dot", "cv.dotlive.app", "dotmobile"],
+    staging: ["dot-staging", "cv.dotlive.app.staging"],
+    development: ["dot-dev", "cv.dotlive.app.dev"],
+  };
+
   const defaultApiUrlByEnv: Record<DotAppEnv, string> = {
     production: "https://www.dotlive.cv",
     staging: "https://dotlive-git-feat-dot-unified-platform-godson-createdotlive.vercel.app",
@@ -41,14 +47,19 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: "dot-mobile",
     version: "1.0.0",
     orientation: "portrait",
-    scheme: ["dot", "cv.dotlive.app", "dotmobile"],
+    scheme: schemesByEnv[appEnv],
     userInterfaceStyle: "automatic",
     icon: "./assets/icon.png",
     ios: {
       supportsTablet: true,
       bundleIdentifier: bundleId,
-      associatedDomains: ["applinks:dotlive.cv", "applinks:www.dotlive.cv"],
+      buildNumber: "1",
+      associatedDomains:
+        appEnv === "production"
+          ? ["applinks:dotlive.cv", "applinks:www.dotlive.cv"]
+          : [],
       infoPlist: {
+        ITSAppUsesNonExemptEncryption: false,
         NSCameraUsageDescription:
           "DOT uses your camera to capture venture media, product demos, and builder profile photos.",
         NSPhotoLibraryUsageDescription:
@@ -58,6 +69,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       package: bundleId,
       versionCode: 1,
+      allowBackup: false,
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
         backgroundColor: "#07120E",
@@ -68,17 +80,26 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.POST_NOTIFICATIONS",
       ],
-      intentFilters: [
-        {
-          action: "VIEW",
-          autoVerify: true,
-          data: [
-            { scheme: "https", host: "dotlive.cv", pathPrefix: "/" },
-            { scheme: "https", host: "www.dotlive.cv", pathPrefix: "/" },
-          ],
-          category: ["BROWSABLE", "DEFAULT"],
-        },
+      blockedPermissions: [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
       ],
+      intentFilters:
+        appEnv === "production"
+          ? [
+              {
+                action: "VIEW",
+                autoVerify: true,
+                data: [
+                  { scheme: "https", host: "dotlive.cv", pathPrefix: "/" },
+                  { scheme: "https", host: "www.dotlive.cv", pathPrefix: "/" },
+                ],
+                category: ["BROWSABLE", "DEFAULT"],
+              },
+            ]
+          : [],
     },
     plugins: [
       "expo-router",

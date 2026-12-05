@@ -102,6 +102,17 @@ describe("DOT Mobile native deep-link route mapper", () => {
     );
     expect(resolveNativeDeepLinkPath("https://www.dotlive.cv/findr")).toBe("/(tabs)/network");
     expect(resolveNativeDeepLinkPath("dot://auth-callback?next=/build")).toBe("/(tabs)/build");
+    expect(
+      resolveNativeDeepLinkPath(
+        "https://www.dotlive.cv/build/ventures/11111111-2222-4333-8444-555555555555",
+      ),
+    ).toBe("/venture/11111111-2222-4333-8444-555555555555");
+    expect(resolveNativeDeepLinkPath("dot-staging://auth-callback?code=abc&next=/griot")).toBe(
+      "/griot",
+    );
+    expect(resolveNativeDeepLinkPath("https://www.dotlive.cv/reset-password")).toBe(
+      "/(auth)/sign-in",
+    );
   });
 
   it("rejects untrusted external origins and unknown schemes", () => {

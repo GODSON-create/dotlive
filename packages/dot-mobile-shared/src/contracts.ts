@@ -535,8 +535,18 @@ const NATIVE_DEEP_LINK_MAP: Array<{ match: RegExp; target: string }> = [
   { match: /^\/?(profile|settings)$/i, target: "/(tabs)/profile" },
   { match: /^\/?griot$/i, target: "/griot" },
   { match: /^\/?onboarding$/i, target: "/(onboarding)" },
-  { match: /^\/?auth$/i, target: "/(auth)/sign-in" },
+  { match: /^\/?(auth|reset-password)$/i, target: "/(auth)/sign-in" },
 ];
+
+const ALLOWED_CUSTOM_SCHEMES = new Set([
+  "dot:",
+  "dot-staging:",
+  "dot-dev:",
+  "cv.dotlive.app:",
+  "cv.dotlive.app.staging:",
+  "cv.dotlive.app.dev:",
+  "dotmobile:",
+]);
 
 /**
  * Safely converts an incoming URL (`dot://...`, `cv.dotlive.app://...`, or
@@ -564,7 +574,7 @@ export function resolveNativeDeepLinkPath(rawUrl: string | null | undefined): st
           return null;
         }
         pathname = parsed.pathname;
-      } else if (scheme === "dot:" || scheme === "cv.dotlive.app:" || scheme === "dotmobile:") {
+      } else if (ALLOWED_CUSTOM_SCHEMES.has(scheme)) {
         const combined = `/${parsed.host}${parsed.pathname}`.replace(/\/+/g, "/");
         if (combined.startsWith("/auth-callback")) {
           const nextParam = parsed.searchParams.get("next");
@@ -577,6 +587,15 @@ export function resolveNativeDeepLinkPath(rawUrl: string | null | undefined): st
     }
 
     const cleaned = pathname.split("?")[0].replace(/\/+$/, "") || "/";
+
+    // Support direct venture workspace links: /build/ventures/<uuid> or /venture/<uuid>
+    const ventureDetailMatch = cleaned.match(
+      /^\/?(?:build\/ventures|venture)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
+    );
+    if (ventureDetailMatch) {
+      return `/venture/${ventureDetailMatch[1]}`;
+    }
+
     for (const entry of NATIVE_DEEP_LINK_MAP) {
       if (entry.match.test(cleaned)) {
         return entry.target;

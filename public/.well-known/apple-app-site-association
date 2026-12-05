@@ -1,0 +1,20 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "REPLACE_WITH_APPLE_TEAM_ID.cv.dotlive.app"
+        ],
+        "components": [
+          { "/": "/dashboard", "comment": "Home workspace" },
+          { "/": "/build/*", "comment": "Venture workspaces" },
+          { "/": "/venture/*", "comment": "Published venture profiles" },
+          { "/": "/dot-build-programme", "comment": "DOT BUILD 2027 workspace" },
+          { "/": "/scholarship", "comment": "DOT BUILD 2027 overview" },
+          { "/": "/findr", "comment": "FINDR discovery" },
+          { "/": "/reset-password", "comment": "Password reset" }
+        ]
+      }
+    ]
+  }
+}

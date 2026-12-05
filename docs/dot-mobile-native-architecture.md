@@ -163,3 +163,25 @@ Derived directly from DOT's OKLCH web system (`src/styles.css`), translated to p
 - **Phase B (Completed now):** Full mobile design system primitives, Dark/Light theme engine, 5-destination native tab navigation + GRIOT modal, genuinely native Onboarding & Auth (Email/Password, Email OTP, Google PKCE, SecureStore), live Home Command Centre, and functioning Build, Network, Learn, Profile, Create Venture, and DOT BUILD 2027 native screens.
 - **Phase C–E (Next iterations):** Deep Venture Workspace (milestones, team invites, native camera/document uploads to Supabase Storage), full Network collaboration requests & Ping OAuth link, interactive Learn module player, push notification token registration (FCM/APNs), and offline-first query persistence.
 - **Phase F (Release):** Physical Android/iOS QA, EAS/Gradle signed APK + Play Store AAB, TestFlight/App Store submission, and official DOT website download page.
+
+---
+
+## 7. Store-Readiness & Release Gate Matrix (Honest Status)
+
+### Completed in Repository (Verified)
+- **Opaque RGB iOS App Icon (`apps/mobile/assets/icon.png`):** Re-encoded as 1024×1024 24-bit RGB (PNG `colorType = 2`, zero alpha channel) via `apps/mobile/scripts/generate-assets.mjs`, eliminating Apple App Store Connect `ITMS-90717` / `ITMS-90705` rejection.
+- **Environment-Isolated App Identity & URL Schemes (`apps/mobile/app.config.ts`):** Separate package/bundle IDs (`cv.dotlive.app`, `.staging`, `.dev`), separate SecureStore namespaces, and environment-distinct custom schemes (`dot`, `dot-staging`, `dot-dev`) preventing intent collisions on multi-env test devices.
+- **Android Manifest & Permission Hardening:** `allowBackup: false`, explicit `blockedPermissions` (`RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`), and production-only `autoVerify` App Links intent filters.
+- **iOS Compliance Metadata:** Explicit `ios.buildNumber`, `ITSAppUsesNonExemptEncryption: false`, camera & photo-library usage strings, and production-only `associatedDomains`.
+- **Cold-Launch Auth & Deep-Link Hardening:** `DeepLinkBridge.tsx` exchanges PKCE `?code=` / `#access_token` tokens on cold-start `auth-callback` links; `resolveNativeDeepLinkPath` supports `/build/ventures/<uuid>`, `/reset-password`, and all environment schemes; `AuthProvider` uses `MOBILE_ENV.apiBaseUrl` for password resets.
+- **Offline Cache & Storage Isolation:** `clearMobileCacheForUser` purges all dynamic per-user cache keys (including `venture_*`) via `AsyncStorage.getAllKeys()` on sign-out; mobile venture uploads target canonical `venture-documents/ventures/<ventureId>/...` backed by migration `0015` RLS policies, and attached documents open via short-lived signed URLs.
+- **Universal Links & App Links Templates:** `public/.well-known/assetlinks.json` and `public/.well-known/apple-app-site-association` templates added in `public/.well-known/`.
+- **Public Legal Routes:** `/privacy` (`https://dotlive.cv/privacy`) and `/terms` (`https://dotlive.cv/terms`) published for Google Play & App Store Connect metadata requirements.
+
+### External Owner / Store-Account Blockers (Not Claimed as Complete)
+The following require owner-controlled store accounts, signing credentials, or macOS/EAS cloud infrastructure outside this repository:
+1. **Google Play Console & Release Signing:** Owner Play Console account, upload keystore, Play App Signing enrollment, and replacing `REPLACE_WITH_GOOGLE_PLAY_APP_SIGNING_SHA256_FINGERPRINT` in `public/.well-known/assetlinks.json`.
+2. **Apple Developer Program & iOS Build Toolchain:** Owner Apple Developer Team ID (replacing `REPLACE_WITH_APPLE_TEAM_ID` in `public/.well-known/apple-app-site-association`), App Store Connect app record, and macOS + Xcode or EAS Build (`EAS_PROJECT_ID`) to compile and upload an `.ipa` to TestFlight.
+3. **Push Notification Credentials:** Owner Firebase project (`google-services.json` for FCM) and Apple APNs key for remote push delivery.
+4. **Supabase Auth Redirect Allowlist:** Add `dot://auth-callback`, `dot-staging://auth-callback`, and `dot-dev://auth-callback` in each Supabase environment's Auth → URL Configuration → Redirect URLs.
+5. **Physical Device QA & Store Assets:** End-to-end verification on physical Android and iOS devices plus App Store / Play Store screenshots, Data Safety form, and Privacy Nutrition Labels before public submission.
