@@ -156,7 +156,7 @@ const SECONDARY_NAV: NavItem[] = [
   { label: "Admin Control", to: "/admin", icon: Shield, roles: ["admin", "super_admin"] },
 ];
 
-const COMING_SOON_NAV: NavItem[] = [
+const MARKETPLACE_NAV: NavItem[] = [
   { label: "Store", to: "/store", icon: Store },
   { label: "Work", to: "/work", icon: Hammer },
 ];
@@ -299,7 +299,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   const initial = (profile?.name || profile?.email || "?").charAt(0).toUpperCase();
   const activePrimary = PRIMARY_NAV.find((item) => isNavActive(pathname, item));
-  const activeSecondary = [...visibleSecondary, ...COMING_SOON_NAV].find(
+  const activeSecondary = [...visibleSecondary, ...MARKETPLACE_NAV].find(
     (item) => pathname === item.to || pathname.startsWith(`${item.to}/`),
   );
   const pageContextLabel = activeSecondary?.label ?? activePrimary?.label ?? "Workspace";
@@ -363,20 +363,29 @@ export function AppShell({ children }: { children: ReactNode }) {
         {!compact && (
           <details className="border-t border-sidebar-border pt-3">
             <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">
-              <span>Planned modules</span>
+              <span>Marketplace &amp; Services</span>
               <ChevronDown className="size-3.5" strokeWidth={1.75} />
             </summary>
             <div className="mt-1 space-y-1">
-              {COMING_SOON_NAV.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <item.icon className="size-4 shrink-0" strokeWidth={1.75} />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              ))}
+              {MARKETPLACE_NAV.map((item) => {
+                const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+                      active
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    <item.icon className="size-4 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
             </div>
           </details>
         )}
@@ -659,7 +668,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Workspaces &amp; Programmes
               </p>
               <div className="grid grid-cols-2 gap-2">
-                {visibleSecondary.map((item) => {
+                {[...visibleSecondary, ...MARKETPLACE_NAV].map((item) => {
                   const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
                   return (
                     <Link
@@ -749,8 +758,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Ping messaging connection pending
               </p>
               <p className="text-sm text-muted-foreground">
-                DOT does not store private messages. Your inbox activates once Ping identity linking
-                and server-to-server messaging credentials are configured in Phase 4.
+                DOT does not store private messages. Your inbox activates once your Ping identity is
+                linked and direct messaging credentials are enabled.
               </p>
             </div>
             <div className="rounded-[16px] border border-border bg-card p-4 space-y-1.5">
@@ -758,20 +767,20 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Live voice and video calls
               </p>
               <p className="text-sm text-muted-foreground">
-                Disabled until a real WebRTC media provider is configured in Ping.
+                Available through Ping once live calling is enabled for your workspace.
               </p>
             </div>
           </div>
         </SheetContent>
       </Sheet>
 
-      {/* GRIOT Assistant Drawer (feature-flagged, honest Phase 1 status) */}
+      {/* GRIOT Assistant Drawer */}
       <Sheet open={showGriotDrawer} onOpenChange={setShowGriotDrawer}>
         <SheetContent side="right" className="w-full sm:max-w-md bg-card p-5 overflow-y-auto">
           <SheetHeader className="text-left border-b border-border pb-4">
             <div className="flex items-center justify-between gap-2 pr-6">
               <SheetTitle className="font-display text-lg font-semibold">GRIOT AI</SheetTitle>
-              <StatusIndicator label="Staged" tone="gold" />
+              <StatusIndicator label="Coming Soon" tone="gold" />
             </div>
             <SheetDescription>
               AI guidance grounded in your venture records and AVA assessments.
@@ -779,10 +788,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </SheetHeader>
           <div className="mt-6 space-y-4">
             <div className="rounded-[16px] border border-border bg-surface-elevated/60 p-4 space-y-2">
-              <p className="text-sm font-medium text-foreground">Assistant surface ready</p>
+              <p className="text-sm font-medium text-foreground">GRIOT workspace activation</p>
               <p className="text-sm text-muted-foreground">
-                GRIOT orchestration is gated behind server credentials. No synthetic projections or
-                ungrounded claims are generated while offline.
+                GRIOT connects directly to your venture records, milestones, and AVA evaluations.
+                Interactive assistant sessions activate when your workspace entitlement is enabled.
               </p>
             </div>
           </div>
@@ -983,6 +992,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                     type="button"
                     onClick={() => {
                       if (!n.read_at) markReadMutation.mutate(n.id);
+                      if (
+                        typeof n.action_url === "string" &&
+                        n.action_url.startsWith("/") &&
+                        !n.action_url.startsWith("//")
+                      ) {
+                        setShowNotificationsDrawer(false);
+                        void navigate({ to: n.action_url as never });
+                      }
                     }}
                     className={cn(
                       "flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-muted/40",
@@ -1140,8 +1157,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               />
               <SettingsRow
                 icon={GraduationCap}
-                label="Learning & progression"
-                subtitle="DOT Academy & Builders Challenge"
+                label="Builders Challenge & DOT BUILD"
+                subtitle="Structured build progression and cohort workspace"
                 to="/challenge"
               />
             </SettingsGroupCard>

@@ -564,7 +564,7 @@ export function resolveMatchConsentTransition(params: {
   if (params.builderUserId === params.teamLeadUserId) {
     return { ok: false, error: "A user cannot team-match with themselves." };
   }
-  if (!params.equityNoticeAcknowledged) {
+  if (params.decision !== "declined" && !params.equityNoticeAcknowledged) {
     return {
       ok: false,
       error:
@@ -824,15 +824,18 @@ export const proposeTeamMatchSchema = z.object({
   }),
 });
 
-export const respondTeamMatchSchema = z.object({
-  matchId: z.string().uuid(),
-  decision: z.enum(["accepted", "declined"]),
-  decisionNote: z.string().trim().max(1000).optional().or(z.literal("")),
-  equityNoticeAcknowledged: z.boolean().refine((v) => v === true, {
+export const respondTeamMatchSchema = z
+  .object({
+    matchId: z.string().uuid(),
+    decision: z.enum(["accepted", "declined"]),
+    decisionNote: z.string().trim().max(1000).optional().or(z.literal("")),
+    equityNoticeAcknowledged: z.boolean().default(false),
+  })
+  .refine((d) => d.decision === "declined" || d.equityNoticeAcknowledged === true, {
     message:
       "Confirm that team matching does not automatically confer founder status, equity, or ownership rights.",
-  }),
-});
+    path: ["equityNoticeAcknowledged"],
+  });
 
 export const upsertDeliverableSchema = z.object({
   id: z.string().uuid().optional(),

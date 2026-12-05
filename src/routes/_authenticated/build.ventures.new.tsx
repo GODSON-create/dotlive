@@ -75,15 +75,17 @@ const STAGE_OPTIONS: SelectionOption<VentureStage>[] = VENTURE_STAGES.map((s) =>
   label: s,
   description:
     s === "Idea"
-      ? "Problem validated, structuring founding team & MVP."
-      : s === "MVP"
-        ? "Working prototype or early pilot live with initial users."
-        : s === "Early Traction"
-          ? "Active customers and measurable early revenue."
-          : s === "Growth"
-            ? "Repeatable acquisition and expanding market footprint."
-            : "Multi-market scale and institutional readiness.",
-  icon: s === "Idea" ? Sparkles : s === "MVP" ? Rocket : TrendingUp,
+      ? "Problem validated, structuring founding team & initial architecture."
+      : s === "Prototype"
+        ? "Clickable demo, hardware rig, or technical proof-of-concept under test."
+        : s === "MVP"
+          ? "Working product or early pilot live with initial users."
+          : s === "Early Traction"
+            ? "Active customers and measurable early revenue."
+            : s === "Growth"
+              ? "Repeatable acquisition and expanding market footprint."
+              : "Multi-market scale and institutional readiness.",
+  icon: s === "Idea" ? Sparkles : s === "Prototype" || s === "MVP" ? Rocket : TrendingUp,
 }));
 
 function NewVentureDraftPage() {

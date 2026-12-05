@@ -1,15 +1,20 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft,
   CheckCircle2,
+  Download,
   ExternalLink,
   FileText,
   Globe,
+  Loader2,
   Mail,
   ShieldCheck,
+  Users,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Logo } from "@/components/site/Logo";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { KineticBackdrop } from "@/components/site/KineticBackdrop";
@@ -17,9 +22,18 @@ import { DotCapsuleButton } from "@/components/dot/DotButtons";
 import { SignRegistry } from "@/components/dot/DotSymbols";
 import { Button } from "@/components/ui/button";
 import { formatUsdCompact } from "@/lib/constants";
-import { getPublicVentureBySlugFn } from "@/lib/ventures.functions";
-import { VENTURE_DOC_TYPE_LABELS, type VentureDocType } from "@/lib/ventures";
+import {
+  getPublicVentureBySlugFn,
+  getPublicVentureDocumentSignedUrlFn,
+} from "@/lib/ventures.functions";
+import {
+  VENTURE_DOC_TYPE_LABELS,
+  VENTURE_ROLE_LABELS,
+  type VentureDocType,
+  type VentureMemberRole,
+} from "@/lib/ventures";
 import { CardSkeleton, StatusIndicator } from "@/components/dot/DotPrimitives";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/venture/$slug")({
   head: () => ({
@@ -36,12 +50,27 @@ export const Route = createFileRoute("/venture/$slug")({
 
 function PublicVentureProfile() {
   const { slug } = Route.useParams();
+  const { user } = useAuth();
   const fetchVenture = useServerFn(getPublicVentureBySlugFn);
+  const fetchDocUrl = useServerFn(getPublicVentureDocumentSignedUrlFn);
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null);
 
   const query = useQuery({
-    queryKey: ["public-venture-by-slug", slug],
+    queryKey: ["public-venture-by-slug", slug, user?.id ?? "anon"],
     queryFn: () => fetchVenture({ data: { slug } }),
   });
+
+  async function openDocument(documentId: string) {
+    setOpeningDocId(documentId);
+    try {
+      const res = await fetchDocUrl({ data: { documentId } });
+      window.open(res.url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not open document");
+    } finally {
+      setOpeningDocId(null);
+    }
+  }
 
   if (query.isPending) {
     return (
@@ -64,8 +93,8 @@ function PublicVentureProfile() {
             <Logo />
             <div className="flex items-center gap-2">
               <ThemeToggle />
-              <DotCapsuleButton to="/auth" variant="obsidian" size="sm">
-                Sign in
+              <DotCapsuleButton to={user ? "/dashboard" : "/auth"} variant="obsidian" size="sm">
+                {user ? "Workspace" : "Sign in"}
               </DotCapsuleButton>
             </div>
           </div>
@@ -95,7 +124,7 @@ function PublicVentureProfile() {
     );
   }
 
-  const { venture, owner, contact, metrics, documents } = query.data;
+  const { venture, owner, contact, metrics, documents, members, audience } = query.data;
 
   return (
     <div className="relative min-h-dvh text-foreground">
@@ -104,9 +133,9 @@ function PublicVentureProfile() {
         <div className="dot-glass mx-auto flex h-14 max-w-4xl items-center justify-between rounded-full px-4">
           <div className="flex items-center gap-2.5">
             <Link
-              to="/findr"
+              to={user ? "/findr" : "/"}
               className="flex size-8 items-center justify-center rounded-full border border-glass-border bg-glass-bg text-muted-foreground transition-colors hover:text-foreground"
-              aria-label="Back to FINDR"
+              aria-label={user ? "Back to FINDR" : "Back to home"}
             >
               <ArrowLeft className="size-4" strokeWidth={1.75} />
             </Link>
@@ -114,8 +143,8 @@ function PublicVentureProfile() {
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <DotCapsuleButton to="/auth" variant="obsidian" size="sm">
-              Sign in
+            <DotCapsuleButton to={user ? "/dashboard" : "/auth"} variant="obsidian" size="sm">
+              {user ? "Workspace" : "Sign in"}
             </DotCapsuleButton>
           </div>
         </div>
@@ -187,14 +216,64 @@ function PublicVentureProfile() {
                 <p className="font-mono text-xs text-muted-foreground">{owner.dot_id}</p>
               </div>
             </div>
-            {contact.email && (
-              <Button variant="outline" size="sm" asChild>
-                <a href={`mailto:${contact.email}`}>
-                  <Mail className="size-4" strokeWidth={1.75} />
-                  Contact
-                </a>
-              </Button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {contact.email && (
+                <Button variant="outline" size="sm" asChild>
+                  <a href={`mailto:${contact.email}`}>
+                    <Mail className="size-4" strokeWidth={1.75} />
+                    Contact
+                  </a>
+                </Button>
+              )}
+              {contact.website && contact.website.startsWith("https://") && (
+                <Button variant="outline" size="sm" asChild>
+                  <a href={contact.website} target="_blank" rel="noopener noreferrer">
+                    <Globe className="size-4" strokeWidth={1.75} />
+                    Site
+                  </a>
+                </Button>
+              )}
+              {contact.linkedin && contact.linkedin.startsWith("https://") && (
+                <Button variant="outline" size="sm" asChild>
+                  <a href={contact.linkedin} target="_blank" rel="noopener noreferrer">
+                    LinkedIn
+                    <ExternalLink className="size-3.5" strokeWidth={1.75} />
+                  </a>
+                </Button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Team Roster (visibility-enforced server-side) */}
+        {members && members.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-foreground">
+              <Users className="size-4 text-primary" strokeWidth={1.75} />
+              Venture team ({members.length})
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {members.map((m) => (
+                <div
+                  key={m.user_id}
+                  className="flex items-center gap-3 rounded-[18px] border border-border bg-card p-3.5"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-elevated font-display text-xs font-semibold text-foreground">
+                    {(m.name || "M").charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {m.name || "DOT Member"}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {m.title
+                        ? `${m.title} · ${VENTURE_ROLE_LABELS[m.role as VentureMemberRole] ?? m.role}`
+                        : VENTURE_ROLE_LABELS[m.role as VentureMemberRole] ?? m.role}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </section>
         )}
 
@@ -222,11 +301,11 @@ function PublicVentureProfile() {
           </section>
         )}
 
-        {/* Public Traction Metrics (only public-tier rows returned by server) */}
+        {/* Traction Metrics (tier-filtered server-side by caller audience) */}
         {metrics.length > 0 && (
           <section className="space-y-3">
             <h2 className="font-display text-base font-semibold text-foreground">
-              Public traction snapshots
+              {audience === "public" ? "Public traction snapshots" : "Traction & operating snapshots"}
             </h2>
             <div className="divide-y divide-border rounded-[20px] border border-border bg-card px-5">
               {metrics.map((m) => (
@@ -265,11 +344,11 @@ function PublicVentureProfile() {
           </section>
         )}
 
-        {/* Public Documents (only public-tier rows returned by server) */}
+        {/* Documents (tier-filtered server-side by caller audience) */}
         {documents.length > 0 && (
           <section className="space-y-3">
             <h2 className="font-display text-base font-semibold text-foreground">
-              Public documents
+              {audience === "public" ? "Public documents" : "Authorized venture documents"}
             </h2>
             <div className="divide-y divide-border rounded-[20px] border border-border bg-card px-5">
               {documents.map((doc) => (
@@ -286,14 +365,31 @@ function PublicVentureProfile() {
                       </p>
                     </div>
                   </div>
-                  {doc.external_url && (
-                    <Button variant="ghost" size="sm" asChild>
-                      <a href={doc.external_url} target="_blank" rel="noopener noreferrer">
-                        Open
-                        <ExternalLink className="size-3.5" strokeWidth={1.75} />
-                      </a>
-                    </Button>
-                  )}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {doc.storage_path && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={openingDocId === doc.id}
+                        onClick={() => void openDocument(doc.id)}
+                      >
+                        {openingDocId === doc.id ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Download className="size-3.5" strokeWidth={1.75} />
+                        )}
+                        Download
+                      </Button>
+                    )}
+                    {doc.external_url && doc.external_url.startsWith("https://") && (
+                      <Button variant="ghost" size="sm" asChild>
+                        <a href={doc.external_url} target="_blank" rel="noopener noreferrer">
+                          Open
+                          <ExternalLink className="size-3.5" strokeWidth={1.75} />
+                        </a>
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

@@ -773,7 +773,16 @@ function DotBuildProgrammeWorkspace() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Current Operational Process &amp; Measurable Target Metrics</Label>
+                    <Label>Current Operational Process</Label>
+                    <Textarea
+                      rows={2}
+                      placeholder="Describe how teams currently handle this workflow manually or with legacy tools…"
+                      value={currentProcess}
+                      onChange={(e) => setCurrentProcess(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Measurable Target Impact Metrics</Label>
                     <Textarea
                       rows={2}
                       placeholder="e.g. Cuts customs document clearance time from 48 hrs to 2 hrs…"
@@ -781,7 +790,7 @@ function DotBuildProgrammeWorkspace() {
                       onChange={(e) => setTargetImpact(e.target.value)}
                     />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 md:col-span-2">
                     <Label>Business Model &amp; Commercialisation Path</Label>
                     <Textarea
                       rows={2}
@@ -1000,7 +1009,7 @@ function DotBuildProgrammeWorkspace() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                disabled={!equityAck || respondMatchMutation.isPending}
+                                disabled={respondMatchMutation.isPending}
                                 onClick={() =>
                                   respondMatchMutation.mutate({
                                     matchId: m.id,
@@ -1018,6 +1027,18 @@ function DotBuildProgrammeWorkspace() {
                   </div>
                 )}
               </section>
+
+              {matchingFeed.data?.restricted && (
+                <div className="rounded-2xl border border-border bg-card p-5 text-xs text-muted-foreground">
+                  <p className="font-semibold text-foreground">
+                    Save your Builder Profile or Venture Application to unlock Team Matching
+                  </p>
+                  <p className="mt-1">
+                    The DOT BUILD 2027 matching directory is restricted to registered cohort
+                    participants and programme reviewers to protect builder privacy.
+                  </p>
+                </div>
+              )}
 
               {/* Proposal inputs + Discovery Grids */}
               <div className="grid gap-4 sm:grid-cols-2">

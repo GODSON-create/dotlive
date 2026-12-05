@@ -5,16 +5,19 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft,
   CheckCircle2,
+  Download,
   ExternalLink,
   FileText,
   Globe,
   History,
   Loader2,
   Lock,
+  Pencil,
   Plus,
   Save,
   Send,
   Trash2,
+  Upload,
   Users,
   AlertTriangle,
 } from "lucide-react";
@@ -26,12 +29,21 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
 import { AFRICAN_COUNTRIES, INDUSTRIES, VENTURE_STAGES, formatUsdCompact, type VentureStage } from "@/lib/constants";
 import {
   VENTURE_DOC_TYPE_LABELS,
@@ -53,6 +65,7 @@ import {
   deleteVentureDocumentFn,
   deleteVentureMetricFn,
   getMyVentureDetail,
+  getVentureDocumentSignedUrlFn,
   removeVentureMemberFn,
   transitionVentureLifecycleFn,
   updateVentureFn,
@@ -110,6 +123,7 @@ function ManageVenturePage() {
   const deleteMetric = useServerFn(deleteVentureMetricFn);
   const addDocument = useServerFn(addVentureDocumentFn);
   const deleteDocument = useServerFn(deleteVentureDocumentFn);
+  const getDocSignedUrl = useServerFn(getVentureDocumentSignedUrlFn);
   const transitionLifecycle = useServerFn(transitionVentureLifecycleFn);
   const listMilestones = useServerFn(listVentureMilestonesFn);
   const upsertMilestone = useServerFn(upsertVentureMilestoneFn);
@@ -128,11 +142,20 @@ function ManageVenturePage() {
   ];
   const currentSlideIdx = Math.max(0, slideOrder.indexOf(tab));
 
-  // Keyboard arrow slide navigation (ignored while typing inside form controls)
+  // Keyboard arrow slide navigation (ignored while typing inside inputs, selects, or open menus/dialogs)
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        el?.isContentEditable ||
+        el?.closest("[role='combobox'], [role='listbox'], [role='dialog'], [role='menu']")
+      ) {
+        return;
+      }
       if (e.key === "ArrowRight" && currentSlideIdx < slideOrder.length - 1) {
         setTab(slideOrder[currentSlideIdx + 1]);
       } else if (e.key === "ArrowLeft" && currentSlideIdx > 0) {
@@ -155,6 +178,7 @@ function ManageVenturePage() {
   });
 
   // Milestone form state
+  const [editingMilestoneId, setEditingMilestoneId] = useState<string | null>(null);
   const [msTitle, setMsTitle] = useState("");
   const [msCategory, setMsCategory] = useState<
     "product" | "traction" | "revenue" | "legal" | "hiring" | "fundraising" | "other"
@@ -209,10 +233,14 @@ function ManageVenturePage() {
   const [metricVisibility, setMetricVisibility] = useState<VentureVisibilityTier>("investor");
 
   // Document form
+  const [docMode, setDocMode] = useState<"link" | "upload">("link");
   const [docType, setDocType] = useState<VentureDocType>("pitch_deck");
   const [docTitle, setDocTitle] = useState("");
   const [docUrl, setDocUrl] = useState("");
+  const [docFile, setDocFile] = useState<File | null>(null);
   const [docVisibility, setDocVisibility] = useState<VentureVisibilityTier>("investor");
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null);
+  const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
 
   useEffect(() => {
     const v = detailQuery.data?.venture;
@@ -354,8 +382,34 @@ function ManageVenturePage() {
   });
 
   const addDocMutation = useMutation({
-    mutationFn: () =>
-      addDocument({
+    mutationFn: async () => {
+      if (docMode === "upload") {
+        if (!docFile) throw new Error("Choose a file to upload.");
+        if (docFile.size > 15 * 1024 * 1024) {
+          throw new Error("File must be 15 MB or smaller.");
+        }
+        const safeName = docFile.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
+        const storagePath = `ventures/${id}/${Date.now()}_${safeName}`;
+        const { error: upErr } = await supabase.storage
+          .from("venture-documents")
+          .upload(storagePath, docFile, {
+            contentType: docFile.type || "application/octet-stream",
+            upsert: false,
+          });
+        if (upErr) throw new Error(upErr.message || "Could not upload document file.");
+        return addDocument({
+          data: {
+            ventureId: id,
+            docType,
+            title: docTitle || docFile.name,
+            storagePath,
+            mimeType: docFile.type || "application/octet-stream",
+            sizeBytes: docFile.size,
+            visibility: docVisibility,
+          },
+        });
+      }
+      return addDocument({
         data: {
           ventureId: id,
           docType,
@@ -363,15 +417,29 @@ function ManageVenturePage() {
           externalUrl: docUrl,
           visibility: docVisibility,
         },
-      }),
+      });
+    },
     onSuccess: () => {
-      toast.success("Document attached.");
+      toast.success(docMode === "upload" ? "Document uploaded & attached." : "Document attached.");
       setDocTitle("");
       setDocUrl("");
+      setDocFile(null);
       invalidate();
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Could not attach document"),
   });
+
+  async function openStoredDocument(documentId: string) {
+    setOpeningDocId(documentId);
+    try {
+      const res = await getDocSignedUrl({ data: { documentId } });
+      window.open(res.url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not open document");
+    } finally {
+      setOpeningDocId(null);
+    }
+  }
 
   const deleteDocMutation = useMutation({
     mutationFn: (documentId: string) => deleteDocument({ data: { documentId } }),
@@ -387,6 +455,7 @@ function ManageVenturePage() {
       upsertMilestone({
         data: {
           ventureId: id,
+          milestoneId: editingMilestoneId ?? undefined,
           title: msTitle,
           category: msCategory,
           status: msStatus,
@@ -397,8 +466,10 @@ function ManageVenturePage() {
         },
       }),
     onSuccess: () => {
-      toast.success("Milestone saved.");
+      toast.success(editingMilestoneId ? "Milestone updated." : "Milestone saved.");
+      setEditingMilestoneId(null);
       setMsTitle("");
+      setMsStatus("planned");
       setMsTargetDate("");
       setMsEvidenceUrl("");
       setMsEvidenceNote("");
@@ -406,6 +477,38 @@ function ManageVenturePage() {
     },
     onError: (err) =>
       toast.error(err instanceof Error ? err.message : "Could not save milestone"),
+  });
+
+  const quickToggleMilestoneMutation = useMutation({
+    mutationFn: (m: {
+      id: string;
+      title: string;
+      category: string;
+      status: string;
+      target_date: string | null;
+      evidence_url: string | null;
+      evidence_note: string | null;
+      visibility: string;
+    }) =>
+      upsertMilestone({
+        data: {
+          ventureId: id,
+          milestoneId: m.id,
+          title: m.title,
+          category: m.category as typeof msCategory,
+          status: m.status === "completed" ? "in_progress" : "completed",
+          targetDate: m.target_date,
+          evidenceUrl: m.evidence_url,
+          evidenceNote: m.evidence_note,
+          visibility: m.visibility as VentureVisibilityTier,
+        },
+      }),
+    onSuccess: () => {
+      toast.success("Milestone status updated.");
+      void qc.invalidateQueries({ queryKey: ["venture-milestones", id] });
+    },
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : "Could not update milestone"),
   });
 
   const deleteMilestoneMutation = useMutation({
@@ -680,7 +783,7 @@ function ManageVenturePage() {
               { value: "overview", label: "1. Overview" },
               { value: "traction", label: "2. Traction", count: metrics.length },
               { value: "milestones", label: "3. Milestones", count: milestones.length },
-              { value: "visibility", label: "4. Financials & Privacy" },
+              { value: "visibility", label: "4. Privacy & Contact" },
               { value: "team", label: "5. Team", count: members.filter((m) => m.status === "active").length },
               { value: "documents", label: "6. Documents", count: documents.length },
               { value: "lifecycle", label: "7. Lifecycle" },
@@ -791,15 +894,55 @@ function ManageVenturePage() {
                       )}
                     </div>
                     {editable && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Delete ${m.title}`}
-                        onClick={() => deleteMilestoneMutation.mutate(m.id)}
-                        className="shrink-0 text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="size-4" strokeWidth={1.75} />
-                      </Button>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={
+                            m.status === "completed"
+                              ? `Mark ${m.title} in progress`
+                              : `Mark ${m.title} completed`
+                          }
+                          title={
+                            m.status === "completed" ? "Mark in progress" : "Mark completed"
+                          }
+                          disabled={quickToggleMilestoneMutation.isPending}
+                          onClick={() => quickToggleMilestoneMutation.mutate(m)}
+                          className={cn(
+                            "text-muted-foreground hover:text-primary",
+                            m.status === "completed" && "text-primary",
+                          )}
+                        >
+                          <CheckCircle2 className="size-4" strokeWidth={1.75} />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Edit ${m.title}`}
+                          onClick={() => {
+                            setEditingMilestoneId(m.id);
+                            setMsTitle(m.title);
+                            setMsCategory(m.category as typeof msCategory);
+                            setMsStatus(m.status as typeof msStatus);
+                            setMsTargetDate(m.target_date ?? "");
+                            setMsEvidenceUrl(m.evidence_url ?? "");
+                            setMsEvidenceNote(m.evidence_note ?? "");
+                            setMsVisibility(m.visibility as VentureVisibilityTier);
+                          }}
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <Pencil className="size-4" strokeWidth={1.75} />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete ${m.title}`}
+                          onClick={() => deleteMilestoneMutation.mutate(m.id)}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="size-4" strokeWidth={1.75} />
+                        </Button>
+                      </div>
                     )}
                   </div>
                 ))}
@@ -815,7 +958,29 @@ function ManageVenturePage() {
               }}
               className="space-y-4 rounded-[20px] border border-border bg-card p-5 lg:col-span-5"
             >
-              <h3 className="font-display text-base font-semibold">Record business milestone</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-base font-semibold">
+                  {editingMilestoneId ? "Edit business milestone" : "Record business milestone"}
+                </h3>
+                {editingMilestoneId && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() => {
+                      setEditingMilestoneId(null);
+                      setMsTitle("");
+                      setMsStatus("planned");
+                      setMsTargetDate("");
+                      setMsEvidenceUrl("");
+                      setMsEvidenceNote("");
+                    }}
+                  >
+                    Cancel edit
+                  </Button>
+                )}
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="ms-title">Milestone title</Label>
                 <Input
@@ -921,10 +1086,12 @@ function ManageVenturePage() {
               >
                 {addMilestoneMutation.isPending ? (
                   <Loader2 className="size-4 animate-spin" />
+                ) : editingMilestoneId ? (
+                  <Save className="size-4" strokeWidth={1.8} />
                 ) : (
                   <Plus className="size-4" strokeWidth={1.8} />
                 )}
-                Save milestone
+                {editingMilestoneId ? "Update milestone" : "Save milestone"}
               </Button>
             </form>
           )}
@@ -1013,9 +1180,9 @@ function ManageVenturePage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="edit-country">Country</Label>
-              <Select value={country || "Nigeria"} onValueChange={setCountry} disabled={!editable}>
+              <Select value={country || undefined} onValueChange={setCountry} disabled={!editable}>
                 <SelectTrigger id="edit-country">
-                  <SelectValue />
+                  <SelectValue placeholder="Select country" />
                 </SelectTrigger>
                 <SelectContent>
                   {AFRICAN_COUNTRIES.map((c) => (
@@ -1498,6 +1665,21 @@ function ManageVenturePage() {
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
+                      {doc.storage_path && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Download ${doc.title}`}
+                          disabled={openingDocId === doc.id}
+                          onClick={() => void openStoredDocument(doc.id)}
+                        >
+                          {openingDocId === doc.id ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : (
+                            <Download className="size-4" strokeWidth={1.75} />
+                          )}
+                        </Button>
+                      )}
                       {doc.external_url && (
                         <Button variant="ghost" size="icon" asChild>
                           <a
@@ -1537,6 +1719,32 @@ function ManageVenturePage() {
               className="space-y-4 rounded-[20px] border border-border bg-card p-5 lg:col-span-5"
             >
               <h3 className="font-display text-base font-semibold">Attach document</h3>
+              <div className="inline-flex w-full rounded-full border border-border bg-muted/40 p-1">
+                <button
+                  type="button"
+                  onClick={() => setDocMode("link")}
+                  className={cn(
+                    "flex-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                    docMode === "link"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  HTTPS Link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocMode("upload")}
+                  className={cn(
+                    "flex-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                    docMode === "upload"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Upload File
+                </button>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="doc-type">Document type</Label>
                 <Select
@@ -1565,17 +1773,42 @@ function ManageVenturePage() {
                   placeholder="Seed Pitch Deck (Q4 2026)"
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="doc-url">Document URL (HTTPS)</Label>
-                <Input
-                  id="doc-url"
-                  type="url"
-                  required
-                  value={docUrl}
-                  onChange={(e) => setDocUrl(e.target.value)}
-                  placeholder="https://"
-                />
-              </div>
+              {docMode === "link" ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="doc-url">Document URL (HTTPS)</Label>
+                  <Input
+                    id="doc-url"
+                    type="url"
+                    required
+                    value={docUrl}
+                    onChange={(e) => setDocUrl(e.target.value)}
+                    placeholder="https://"
+                  />
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <Label htmlFor="doc-file">Upload file (PDF, DOCX, XLSX, PNG/JPG · max 15 MB)</Label>
+                  <Input
+                    id="doc-file"
+                    type="file"
+                    required
+                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0] ?? null;
+                      setDocFile(f);
+                      if (f && !docTitle.trim()) {
+                        setDocTitle(f.name.replace(/\.[^.]+$/, ""));
+                      }
+                    }}
+                    className="cursor-pointer file:mr-3 file:rounded-full file:border-0 file:bg-primary/15 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-primary"
+                  />
+                  {docFile && (
+                    <p className="text-xs text-muted-foreground">
+                      Selected: {docFile.name} ({(docFile.size / 1024 / 1024).toFixed(2)} MB)
+                    </p>
+                  )}
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="doc-visibility">Visibility tier</Label>
                 <Select
@@ -1597,10 +1830,12 @@ function ManageVenturePage() {
               <Button type="submit" className="h-11 w-full" disabled={addDocMutation.isPending}>
                 {addDocMutation.isPending ? (
                   <Loader2 className="size-4 animate-spin" />
+                ) : docMode === "upload" ? (
+                  <Upload className="size-4" strokeWidth={1.75} />
                 ) : (
                   <Plus className="size-4" strokeWidth={1.75} />
                 )}
-                Attach document
+                {docMode === "upload" ? "Upload & attach" : "Attach document"}
               </Button>
             </form>
           )}
@@ -1790,7 +2025,7 @@ function ManageVenturePage() {
                 <Button
                   variant="outline"
                   disabled={lifecycleMutation.isPending}
-                  onClick={() => lifecycleMutation.mutate({ toStatus: "archived" })}
+                  onClick={() => setConfirmArchiveOpen(true)}
                 >
                   Archive venture
                 </Button>
@@ -1833,6 +2068,43 @@ function ManageVenturePage() {
           </div>
         </div>
       )}
+
+      {/* Confirm Archive Dialog */}
+      <Dialog open={confirmArchiveOpen} onOpenChange={setConfirmArchiveOpen}>
+        <DialogContent className="max-w-md rounded-[24px]">
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg font-bold">
+              Archive {venture.name}?
+            </DialogTitle>
+            <DialogDescription>
+              Archiving removes this venture from FINDR discovery and locks editing. Audit logs and
+              historical records remain preserved.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setConfirmArchiveOpen(false)}
+              disabled={lifecycleMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={lifecycleMutation.isPending}
+              onClick={() => {
+                lifecycleMutation.mutate(
+                  { toStatus: "archived" },
+                  { onSuccess: () => setConfirmArchiveOpen(false) },
+                );
+              }}
+            >
+              {lifecycleMutation.isPending && <Loader2 className="size-4 animate-spin" />}
+              Confirm archive
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }

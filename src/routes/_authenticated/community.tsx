@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { QRCodeCanvas } from "qrcode.react";
-import { Users, Loader2, Copy, Plus, Gauge, CheckCircle2, TrendingUp, Trophy, Coins } from "lucide-react";
+import { Users, Loader2, Copy, Plus, Gauge, CheckCircle2, TrendingUp, Coins, Lock } from "lucide-react";
 import { AppShell } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,8 +11,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { formatNaira, formatDot } from "@/lib/constants";
+import { formatNaira } from "@/lib/constants";
 import { COMMUNITY_TYPES, COMMUNITY_TYPE_LABELS, type CommunityType } from "@/lib/communities";
+import { EmptyState } from "@/components/dot/DotPrimitives";
 
 export const Route = createFileRoute("/_authenticated/community")({
   head: () => ({ meta: [{ title: "Community OS — DOT" }] }),
@@ -38,8 +39,14 @@ interface MemberRow {
 
 
 function CommunityPage() {
-  const { user } = useAuth();
+  const { user, roles, loading } = useAuth();
   const qc = useQueryClient();
+  const isAuthorized =
+    roles.includes("community_leader") ||
+    roles.includes("admin") ||
+    roles.includes("super_admin");
+
+  const [selectedCommunityId, setSelectedCommunityId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [region, setRegion] = useState("");
@@ -51,21 +58,25 @@ function CommunityPage() {
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("");
 
-  const { data: community, isLoading } = useQuery({
+  const { data: myCommunities = [], isLoading } = useQuery({
     queryKey: ["my-community", user?.id],
-    enabled: !!user,
+    enabled: !!user && isAuthorized,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("communities")
         .select("id, name, description, category, region, leader_id, created_at, updated_at")
         .eq("leader_id", user!.id)
-        .maybeSingle();
+        .order("created_at", { ascending: false });
       if (error) throw error;
-      if (!data) return null;
+      if (!data || data.length === 0) return [];
       const { data: code } = await supabase.rpc("get_my_referral_code");
-      return { ...data, referral_code: (code as string | null) ?? "" };
+      const referralCode = (code as string | null) ?? "";
+      return data.map((row) => ({ ...row, referral_code: referralCode }));
     },
   });
+
+  const community =
+    myCommunities.find((c) => c.id === selectedCommunityId) ?? myCommunities[0] ?? null;
 
   const { data: members = [] } = useQuery({
     queryKey: ["community-members", community?.id],
@@ -118,8 +129,31 @@ function CommunityPage() {
     }
   }
 
-  if (isLoading) {
-    return <AppShell><Loader2 className="size-6 animate-spin text-primary" /></AppShell>;
+  if (loading || isLoading) {
+    return (
+      <AppShell>
+        <div className="flex justify-center py-16">
+          <Loader2 className="size-6 animate-spin text-primary" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!isAuthorized) {
+    return (
+      <AppShell>
+        <EmptyState
+          icon={Lock}
+          title="Community Leader role required"
+          description="Enable the Community Leader role from your profile menu to launch and manage a founder hub, or explore existing DOT communities."
+          action={
+            <Button variant="default" className="rounded-full" asChild>
+              <Link to="/explore-communities">Explore communities</Link>
+            </Button>
+          }
+        />
+      </AppShell>
+    );
   }
 
   if (!community) {
@@ -205,8 +239,30 @@ function CommunityPage() {
 
   return (
     <AppShell>
-      <h1 className="font-display text-3xl font-bold">{community.name}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{community.description}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-foreground">{community.name}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{community.description}</p>
+        </div>
+        {myCommunities.length > 1 && (
+          <div className="flex flex-wrap gap-1.5">
+            {myCommunities.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setSelectedCommunityId(c.id)}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  c.id === community.id
+                    ? "border-primary bg-primary/15 text-primary"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Stat label="Members" value={members.length} icon={Users} />
@@ -238,10 +294,10 @@ function CommunityPage() {
                     const fp = m.founder_profiles as { venture_name?: string; vantage_point?: number; stage?: string; current_valuation?: number } | null;
                     return (
                       <tr key={m.id}>
-                        <td className="py-2.5 font-medium text-white">{fp?.venture_name ?? "—"}</td>
+                        <td className="py-2.5 font-medium text-foreground">{fp?.venture_name ?? "—"}</td>
                         <td className="py-2.5 text-muted-foreground">{fp?.stage ?? "—"}</td>
-                        <td className="py-2.5">{fp?.vantage_point ?? 0}</td>
-                        <td className="py-2.5 text-right font-display font-semibold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-pink-400">{formatNaira(fp?.current_valuation ?? 0)}</td>
+                        <td className="py-2.5 text-foreground">{fp?.vantage_point ?? 0}</td>
+                        <td className="py-2.5 text-right font-display font-semibold text-primary">{formatNaira(fp?.current_valuation ?? 0)}</td>
                         <td className="py-2.5 text-right text-muted-foreground">{new Date(m.joined_at).toLocaleDateString()}</td>
                       </tr>
                     );
@@ -276,11 +332,11 @@ function CommunityPage() {
           </div>
 
           <div className="rounded-2xl border border-border bg-card p-6">
-            <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-slate-400">Referral Performance</h2>
+            <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">Referral Performance</h2>
             <div className="mt-4 space-y-3">
               <div className="flex justify-between text-xs">
-                <span className="text-slate-400">Total Joins (Signups)</span>
-                <span className="font-bold text-white">{members.length}</span>
+                <span className="text-muted-foreground">Total Joins (Signups)</span>
+                <span className="font-bold text-foreground">{members.length}</span>
               </div>
               <p className="text-xs text-muted-foreground">Link visit and conversion tracking for communities is coming soon.</p>
             </div>

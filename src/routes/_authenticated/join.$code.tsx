@@ -41,7 +41,10 @@ function JoinPage() {
     try {
       const { error } = await supabase.rpc("join_community_by_code", { _code: code });
       if (error) throw error;
-      qc.invalidateQueries({ queryKey: ["membership", user.id] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["membership", user.id] }),
+        qc.invalidateQueries({ queryKey: ["memberships", user.id] }),
+      ]);
       setStatus("joined");
       toast.success(`Joined ${community.name}!`);
       setTimeout(() => navigate({ to: "/dashboard" }), 1500);

@@ -3,18 +3,23 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  Archive,
   ArrowRight,
   ArrowUpRight,
   Bookmark,
   Building2,
   Compass,
   FileCheck2,
+  FolderKanban,
+  Inbox,
   Landmark,
   Layers,
+  Loader2,
   MapPin,
   MessageSquarePlus,
   Plus,
   Search,
+  Send,
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -46,6 +51,9 @@ import {
   createAssetListingDraftFn,
   createFindrEnquiryFn,
   listFindrMarketplaceFn,
+  listMyFindrAssetsFn,
+  respondFindrEnquiryFn,
+  submitAssetListingForReviewFn,
   toggleFindrWatchlistFn,
 } from "@/lib/findr.functions";
 import { useAuth } from "@/hooks/use-auth";
@@ -76,7 +84,29 @@ export const Route = createFileRoute("/_authenticated/findr")({
   component: FindrPage,
 });
 
-type MarketplaceSegment = "all" | "ventures" | "assets" | "watchlist";
+type MarketplaceSegment = "all" | "ventures" | "assets" | "watchlist" | "my_assets" | "enquiries";
+
+interface FindrEnquiryItem {
+  id: string;
+  sender_id: string;
+  recipient_id: string;
+  listing_type: "venture" | "asset";
+  listing_id: string;
+  listing_title: string;
+  enquiry_type: string;
+  message: string;
+  status: string;
+  response_note?: string | null;
+  responded_at?: string | null;
+  created_at: string;
+}
+
+interface MyFindrAssetItem extends FindrAssetItem {
+  lifecycle_status: string;
+  visibility_tier?: string | null;
+  review_feedback?: string | null;
+  updated_at?: string;
+}
 
 interface FindrVentureItem {
   id: string;
@@ -148,15 +178,43 @@ function FindrPage() {
   const [dossierFields, setDossierFields] = useState<Record<string, string>>({});
 
   const listMarketplace = useServerFn(listFindrMarketplaceFn);
+  const listMyAssets = useServerFn(listMyFindrAssetsFn);
+  const submitAssetForReview = useServerFn(submitAssetListingForReviewFn);
+  const respondEnquiry = useServerFn(respondFindrEnquiryFn);
   const toggleWatchlist = useServerFn(toggleFindrWatchlistFn);
   const createEnquiry = useServerFn(createFindrEnquiryFn);
   const createAssetDraft = useServerFn(createAssetListingDraftFn);
+
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
   const query = useQuery({
     queryKey: ["findr-marketplace", user?.id],
     queryFn: () => listMarketplace(),
     enabled: !!user,
   });
+
+  const myAssetsQuery = useQuery({
+    queryKey: ["my-findr-assets", user?.id],
+    queryFn: () => listMyAssets(),
+    enabled: !!user,
+  });
+
+  const myAssets = useMemo(
+    () => (myAssetsQuery.data?.assets ?? []) as unknown as MyFindrAssetItem[],
+    [myAssetsQuery.data?.assets],
+  );
+  const enquiries = useMemo(
+    () => (query.data?.enquiries ?? []) as unknown as FindrEnquiryItem[],
+    [query.data?.enquiries],
+  );
+  const incomingEnquiries = useMemo(
+    () => enquiries.filter((e) => e.recipient_id === user?.id),
+    [enquiries, user?.id],
+  );
+  const sentEnquiries = useMemo(
+    () => enquiries.filter((e) => e.sender_id === user?.id),
+    [enquiries, user?.id],
+  );
 
   const ventures = useMemo(
     () => (query.data?.ventures ?? []) as FindrVentureItem[],
@@ -240,9 +298,45 @@ function FindrPage() {
       setAssetAskingUsd("");
       setDossierFields({});
       void qc.invalidateQueries({ queryKey: ["findr-marketplace"] });
+      void qc.invalidateQueries({ queryKey: ["my-findr-assets"] });
+      setSegment("my_assets");
     },
     onError: (err) =>
       toast.error(err instanceof Error ? err.message : "Could not create asset dossier"),
+  });
+
+  const submitAssetMutation = useMutation({
+    mutationFn: (assetId: string) => submitAssetForReview({ data: { assetId } }),
+    onSuccess: () => {
+      toast.success("Asset dossier submitted for DOT review.");
+      void qc.invalidateQueries({ queryKey: ["my-findr-assets"] });
+      void qc.invalidateQueries({ queryKey: ["findr-marketplace"] });
+    },
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : "Could not submit asset dossier"),
+  });
+
+  const respondEnquiryMutation = useMutation({
+    mutationFn: (payload: {
+      enquiryId: string;
+      action: "respond" | "archive";
+      responseNote?: string;
+    }) => respondEnquiry({ data: payload }),
+    onSuccess: (_res, vars) => {
+      toast.success(
+        vars.action === "respond" ? "Reply delivered to enquirer." : "Enquiry archived.",
+      );
+      if (vars.action === "respond") {
+        setReplyDrafts((prev) => {
+          const next = { ...prev };
+          delete next[vars.enquiryId];
+          return next;
+        });
+      }
+      void qc.invalidateQueries({ queryKey: ["findr-marketplace"] });
+    },
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : "Could not update enquiry"),
   });
 
   const q = queryText.trim().toLowerCase();
@@ -326,6 +420,8 @@ function FindrPage() {
                 { value: "ventures", label: "Venture Listings", count: ventures.length },
                 { value: "assets", label: "Asset Listings", count: assets.length },
                 { value: "watchlist", label: "Watchlist", count: watchlistEntries.length },
+                { value: "my_assets", label: "My Assets", count: myAssets.length },
+                { value: "enquiries", label: "Enquiries", count: enquiries.length },
               ] as const
             ).map((pill) => {
               const active = segment === pill.value;
@@ -458,7 +554,342 @@ function FindrPage() {
 
       {/* MARKETPLACE RESULTS */}
       <div className="mt-6 space-y-8">
-        {query.isPending ? (
+        {segment === "my_assets" ? (
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <FolderKanban className="size-4 text-gold" />
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  My Asset Dossiers ({myAssets.length})
+                </h2>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                onClick={() => setShowListAssetModal(true)}
+              >
+                <Plus className="size-3.5" />
+                New asset dossier
+              </Button>
+            </div>
+
+            {myAssetsQuery.isPending ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <CardSkeleton />
+                <CardSkeleton />
+              </div>
+            ) : myAssets.length === 0 ? (
+              <EmptyState
+                icon={Landmark}
+                title="No asset dossiers created yet"
+                description="Create a structured dossier for titled land, real estate, IP, equipment, infrastructure, or licences, then submit it for DOT review."
+                action={
+                  <Button
+                    className="rounded-full px-5"
+                    onClick={() => setShowListAssetModal(true)}
+                  >
+                    Create asset dossier
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {myAssets.map((a) => {
+                  const catMeta = FINDR_ASSET_CATEGORY_META[a.asset_category];
+                  const canSubmit = ["draft", "changes_requested"].includes(a.lifecycle_status);
+                  const statusTone =
+                    a.lifecycle_status === "published" || a.lifecycle_status === "approved"
+                      ? "emerald"
+                      : a.lifecycle_status === "rejected" || a.lifecycle_status === "suspended"
+                        ? "destructive"
+                        : "gold";
+                  return (
+                    <article
+                      key={a.id}
+                      className="flex flex-col justify-between gap-4 rounded-[24px] border border-border bg-card p-4 shadow-xs"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-semibold text-gold">
+                              {catMeta?.shortLabel ?? a.asset_category}
+                            </p>
+                            <h3 className="mt-0.5 truncate font-display text-base font-bold text-foreground">
+                              {a.title}
+                            </h3>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {[a.location_city, a.location_country].filter(Boolean).join(", ") ||
+                                "Location in dossier"}
+                            </p>
+                          </div>
+                          <StatusIndicator
+                            label={a.lifecycle_status.replace(/_/g, " ")}
+                            tone={statusTone}
+                          />
+                        </div>
+
+                        <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                          {a.summary}
+                        </p>
+
+                        {a.review_feedback && (
+                          <div className="rounded-xl border border-gold/30 bg-gold/10 px-3 py-2 text-xs text-foreground">
+                            <span className="font-semibold">Reviewer note: </span>
+                            {a.review_feedback}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 rounded-full px-3 text-xs"
+                          onClick={() => setInspectAsset(a)}
+                        >
+                          View dossier
+                        </Button>
+                        {canSubmit && (
+                          <Button
+                            size="sm"
+                            className="h-8 rounded-full px-3 text-xs"
+                            disabled={submitAssetMutation.isPending}
+                            onClick={() => submitAssetMutation.mutate(a.id)}
+                          >
+                            {submitAssetMutation.isPending ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Send className="size-3.5" />
+                            )}
+                            Submit for review
+                          </Button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        ) : segment === "enquiries" ? (
+          <section className="space-y-6">
+            {query.isPending ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                <CardSkeleton />
+                <CardSkeleton />
+              </div>
+            ) : enquiries.length === 0 ? (
+              <EmptyState
+                icon={Inbox}
+                title="No FINDR enquiries yet"
+                description="Structured enquiries you send to venture or asset owners — and enquiries received on your listings — appear here."
+                action={
+                  <Button
+                    variant="outline"
+                    className="rounded-full px-5"
+                    onClick={() => setSegment("all")}
+                  >
+                    Browse listings
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="grid gap-6 lg:grid-cols-2">
+                {/* Incoming Enquiries */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-display text-base font-bold text-foreground">
+                      Incoming Enquiries ({incomingEnquiries.length})
+                    </h2>
+                    <span className="text-xs text-muted-foreground">On your listings</span>
+                  </div>
+                  {incomingEnquiries.length === 0 ? (
+                    <div className="rounded-[20px] border border-border bg-card p-5 text-xs text-muted-foreground">
+                      No incoming enquiries on your ventures or assets yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {incomingEnquiries.map((enq) => {
+                        const draft = replyDrafts[enq.id] ?? "";
+                        const isArchived = enq.status === "archived";
+                        return (
+                          <div
+                            key={enq.id}
+                            className="space-y-3 rounded-[20px] border border-border bg-card p-4"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="truncate font-display text-sm font-semibold text-foreground">
+                                  {enq.listing_title}
+                                </p>
+                                <p className="text-[11px] capitalize text-muted-foreground">
+                                  {enq.listing_type} · {enq.enquiry_type.replace(/_/g, " ")} ·{" "}
+                                  {new Date(enq.created_at).toLocaleDateString()}
+                                </p>
+                              </div>
+                              <StatusIndicator
+                                label={enq.status.replace(/_/g, " ")}
+                                tone={
+                                  enq.status === "responded"
+                                    ? "emerald"
+                                    : enq.status === "archived"
+                                      ? "neutral"
+                                      : "gold"
+                                }
+                              />
+                            </div>
+                            <p className="whitespace-pre-line rounded-xl bg-muted/40 p-3 text-xs leading-relaxed text-foreground">
+                              {enq.message}
+                            </p>
+                            {enq.response_note && (
+                              <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 text-xs">
+                                <p className="font-semibold text-primary">Your reply</p>
+                                <p className="mt-1 whitespace-pre-line text-foreground">
+                                  {enq.response_note}
+                                </p>
+                              </div>
+                            )}
+                            {!isArchived && (
+                              <div className="space-y-2 border-t border-border pt-3">
+                                <Textarea
+                                  rows={2}
+                                  value={draft}
+                                  onChange={(e) =>
+                                    setReplyDrafts((prev) => ({
+                                      ...prev,
+                                      [enq.id]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="Write a structured reply (next steps, call link, or dossier access notes)..."
+                                  className="rounded-xl text-xs"
+                                />
+                                <div className="flex flex-wrap items-center justify-end gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-8 rounded-full text-xs text-muted-foreground"
+                                    disabled={respondEnquiryMutation.isPending}
+                                    onClick={() =>
+                                      respondEnquiryMutation.mutate({
+                                        enquiryId: enq.id,
+                                        action: "archive",
+                                      })
+                                    }
+                                  >
+                                    <Archive className="size-3.5" />
+                                    Archive
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="h-8 rounded-full text-xs"
+                                    disabled={
+                                      respondEnquiryMutation.isPending || draft.trim().length < 5
+                                    }
+                                    onClick={() =>
+                                      respondEnquiryMutation.mutate({
+                                        enquiryId: enq.id,
+                                        action: "respond",
+                                        responseNote: draft,
+                                      })
+                                    }
+                                  >
+                                    <Send className="size-3.5" />
+                                    {enq.response_note ? "Update reply" : "Send reply"}
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Sent Enquiries */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-display text-base font-bold text-foreground">
+                      Sent Enquiries ({sentEnquiries.length})
+                    </h2>
+                    <span className="text-xs text-muted-foreground">Submitted by you</span>
+                  </div>
+                  {sentEnquiries.length === 0 ? (
+                    <div className="rounded-[20px] border border-border bg-card p-5 text-xs text-muted-foreground">
+                      You have not sent any FINDR enquiries yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {sentEnquiries.map((enq) => (
+                        <div
+                          key={enq.id}
+                          className="space-y-3 rounded-[20px] border border-border bg-card p-4"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate font-display text-sm font-semibold text-foreground">
+                                {enq.listing_title}
+                              </p>
+                              <p className="text-[11px] capitalize text-muted-foreground">
+                                {enq.listing_type} · {enq.enquiry_type.replace(/_/g, " ")} ·{" "}
+                                {new Date(enq.created_at).toLocaleDateString()}
+                              </p>
+                            </div>
+                            <StatusIndicator
+                              label={enq.status.replace(/_/g, " ")}
+                              tone={
+                                enq.status === "responded"
+                                  ? "emerald"
+                                  : enq.status === "archived"
+                                    ? "neutral"
+                                    : "gold"
+                              }
+                            />
+                          </div>
+                          <p className="whitespace-pre-line rounded-xl bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+                            {enq.message}
+                          </p>
+                          {enq.response_note ? (
+                            <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 text-xs">
+                              <p className="font-semibold text-primary">Listing owner reply</p>
+                              <p className="mt-1 whitespace-pre-line text-foreground">
+                                {enq.response_note}
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="text-[11px] text-muted-foreground">
+                              Awaiting response from the listing owner.
+                            </p>
+                          )}
+                          {enq.status !== "archived" && (
+                            <div className="flex justify-end">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-8 rounded-full text-xs text-muted-foreground"
+                                disabled={respondEnquiryMutation.isPending}
+                                onClick={() =>
+                                  respondEnquiryMutation.mutate({
+                                    enquiryId: enq.id,
+                                    action: "archive",
+                                  })
+                                }
+                              >
+                                <Archive className="size-3.5" />
+                                Archive
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+        ) : query.isPending ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <CardSkeleton />
             <CardSkeleton />
@@ -1042,7 +1473,7 @@ function FindrPage() {
                       },
                       { label: "Valuation basis", value: assetValuationBasis || "Not provided" },
                     ]}
-                    notice="Saving creates a private dossier draft (`dossier_submitted`). Legal verification and formal offerings are governed by AURION."
+                    notice="Saving creates a private dossier draft. Submit it from My Assets for DOT review before publication. Legal verification and formal offerings are governed by AURION."
                   />
                 ),
               },

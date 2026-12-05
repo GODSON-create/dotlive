@@ -716,11 +716,144 @@ export const getPublicVentureBySlugFn = createServerFn({ method: "GET" })
       audience,
     });
 
+    // Hydrate display names for authorized visible team members
+    let hydratedMembers: Array<{
+      user_id: string;
+      role: string;
+      title: string | null;
+      status: string;
+      name: string | null;
+      dot_id: string | null;
+    }> = [];
+    if (filtered.members.length > 0) {
+      const memberIds = filtered.members.map((m) => m.user_id);
+      const { data: mProfs } = await supabaseAdmin
+        .from("profiles")
+        .select("id, name, dot_id")
+        .in("id", memberIds);
+      const profMap = new Map((mProfs ?? []).map((p) => [p.id, p]));
+      hydratedMembers = filtered.members.map((m) => {
+        const p = profMap.get(m.user_id);
+        return {
+          user_id: m.user_id,
+          role: m.role,
+          title: m.title ?? null,
+          status: m.status,
+          name: p?.name ?? null,
+          dot_id: p?.dot_id ?? null,
+        };
+      });
+    }
+
     return {
       ...filtered,
+      members: hydratedMembers,
       audience,
       owner: ownerProf ?? null,
     };
+  });
+
+/**
+ * Generates a short-lived signed download URL for a document on a published venture profile,
+ * enforcing audience visibility tiers for anonymous, verified-investor, and team/admin callers.
+ */
+export const getPublicVentureDocumentSignedUrlFn = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({ documentId: z.string().uuid() }).parse(unwrapPayload(data)),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getRequestHeader } = await import("@tanstack/react-start/server");
+    const { canAudienceSeeTier, parseVisibilityConfig } = await import("@/lib/ventures");
+
+    const { data: doc, error } = await supabaseAdmin
+      .from("venture_documents")
+      .select("id, venture_id, visibility, storage_path, external_url")
+      .eq("id", data.documentId)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!doc) throw new Error("Document not found.");
+
+    const { data: venture } = await supabaseAdmin
+      .from("ventures")
+      .select("id, owner_id, lifecycle_status, visibility_config")
+      .eq("id", doc.venture_id)
+      .maybeSingle();
+
+    if (!venture || venture.lifecycle_status !== "published") {
+      throw new Error("Document is not accessible.");
+    }
+
+    let audience: VentureAudience = "public";
+    const authHeader = getRequestHeader("authorization");
+    const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+    if (token) {
+      try {
+        const { data: claimsRes } = await supabaseAdmin.auth.getClaims(token);
+        const callerId = claimsRes?.claims?.sub;
+        if (callerId) {
+          if (callerId === venture.owner_id) {
+            audience = "team_or_admin";
+          } else {
+            const [{ data: prof }, { data: roles }, { data: memberRow }] = await Promise.all([
+              supabaseAdmin
+                .from("profiles")
+                .select("verified, suspended")
+                .eq("id", callerId)
+                .maybeSingle(),
+              supabaseAdmin.from("user_roles").select("role").eq("user_id", callerId),
+              supabaseAdmin
+                .from("venture_members")
+                .select("id")
+                .eq("venture_id", venture.id)
+                .eq("user_id", callerId)
+                .eq("status", "active")
+                .maybeSingle(),
+            ]);
+            const roleSet = new Set((roles ?? []).map((r) => r.role));
+            if (memberRow || roleSet.has("admin") || roleSet.has("super_admin")) {
+              audience = "team_or_admin";
+            } else if (
+              prof?.verified &&
+              !prof?.suspended &&
+              (roleSet.has("investor") || roleSet.has("capital_partner"))
+            ) {
+              audience = "verified_investor";
+            }
+          }
+        }
+      } catch {
+        audience = "public";
+      }
+    }
+
+    const vis = parseVisibilityConfig(venture.visibility_config);
+    const allowed =
+      canAudienceSeeTier(vis.documents, audience) &&
+      canAudienceSeeTier(doc.visibility as "public" | "investor" | "private", audience);
+
+    if (!allowed) {
+      throw new Error("Sign in with an authorized account to access this document.");
+    }
+
+    if (doc.external_url && !doc.storage_path) {
+      return { url: doc.external_url };
+    }
+    if (!doc.storage_path) {
+      throw new Error("This document has no attached file.");
+    }
+
+    const bucket = doc.storage_path.startsWith("ventures/") ? "venture-documents" : "documents";
+    const cleanPath = doc.storage_path.replace(/^storage:\/\/[^/]+\//, "");
+    const { data: signed, error: signErr } = await supabaseAdmin.storage
+      .from(bucket)
+      .createSignedUrl(cleanPath, 300);
+
+    if (signErr || !signed?.signedUrl) {
+      throw new Error(signErr?.message ?? "Could not generate download link.");
+    }
+    return { url: signed.signedUrl };
   });
 
 export const listPublishedVenturesFn = createServerFn({ method: "GET" })

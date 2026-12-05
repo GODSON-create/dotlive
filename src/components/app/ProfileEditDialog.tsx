@@ -148,7 +148,7 @@ export function ProfileEditDialog({ open, onOpenChange }: ProfileEditDialogProps
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 my-2 text-left">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="prof-name" className="text-xs font-bold text-muted-foreground">Full Name</Label>
               <Input
@@ -171,7 +171,7 @@ export function ProfileEditDialog({ open, onOpenChange }: ProfileEditDialogProps
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="prof-location" className="text-xs font-bold text-muted-foreground">Location</Label>
               <Input
@@ -184,7 +184,7 @@ export function ProfileEditDialog({ open, onOpenChange }: ProfileEditDialogProps
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="prof-avatar" className="text-xs font-bold text-muted-foreground">Profile Photo URL</Label>
               <Input
@@ -219,7 +219,7 @@ export function ProfileEditDialog({ open, onOpenChange }: ProfileEditDialogProps
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="prof-industry" className="text-xs font-bold text-muted-foreground">Industry</Label>
               <Select value={industry} onValueChange={setIndustry}>
@@ -251,20 +251,20 @@ export function ProfileEditDialog({ open, onOpenChange }: ProfileEditDialogProps
                 id="prof-website"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
-                placeholder="e.g. mycompany.com"
+                placeholder="https://mycompany.com"
                 className="bg-muted/40 border-border text-xs text-foreground"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="prof-linkedin" className="text-xs font-bold text-muted-foreground">LinkedIn URL</Label>
               <Input
                 id="prof-linkedin"
                 value={linkedin}
                 onChange={(e) => setLinkedin(e.target.value)}
-                placeholder="linkedin.com/in/..."
+                placeholder="https://linkedin.com/in/..."
                 className="bg-muted/40 border-border text-xs text-foreground"
               />
             </div>
@@ -274,7 +274,7 @@ export function ProfileEditDialog({ open, onOpenChange }: ProfileEditDialogProps
                 id="prof-twitter"
                 value={twitter}
                 onChange={(e) => setTwitter(e.target.value)}
-                placeholder="twitter.com/..."
+                placeholder="https://x.com/..."
                 className="bg-muted/40 border-border text-xs text-foreground"
               />
             </div>

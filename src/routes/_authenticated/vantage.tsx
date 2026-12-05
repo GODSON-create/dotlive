@@ -253,9 +253,9 @@ function VantagePage() {
           </div>
 
           <div className="mt-6 flex flex-col gap-4 sm:flex-row">
-            <Button variant="hero" asChild className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 text-white font-semibold shadow-md">
+            <Button variant="hero" asChild className="rounded-full font-semibold shadow-sm">
               <Link to="/result/$id" params={{ id: latest.id }}>
-                <Sparkles className="mr-2 size-4 animate-pulse" />
+                <Sparkles className="mr-2 size-4" />
                 View my DOT Wrapped Recap
               </Link>
             </Button>
@@ -272,7 +272,7 @@ function VantagePage() {
                     <XAxis dataKey="date" className="text-xs" />
                     <YAxis className="text-xs" />
                     <Tooltip />
-                    <Line type="monotone" dataKey="vantage" name="AVA Score" stroke="hsl(var(--primary))" strokeWidth={2} dot />
+                    <Line type="monotone" dataKey="vantage" name="AVA Score" stroke="var(--primary)" strokeWidth={2} dot />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

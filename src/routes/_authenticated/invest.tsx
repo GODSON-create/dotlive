@@ -6,7 +6,6 @@ import { AppShell } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { getAurionIntegrationStatus } from "@/lib/feature-flags.functions";
-import { AURION_PROJECT_REFERENCE } from "@/lib/aurion/config";
 import {
   DarkHeroCard,
   PageHeader,
@@ -52,9 +51,11 @@ function InvestWorkspacePage() {
           <div className="space-y-2">
             <StatusIndicator
               label={
-                aurionStatus.data?.state === "disabled"
-                  ? "AURION Staged (Phase 3)"
-                  : aurionStatus.data?.state ?? "Checking status"
+                aurionStatus.data?.state === "configured_awaiting_contract"
+                  ? "AURION Ready for Activation"
+                  : aurionStatus.data?.state === "disabled"
+                    ? "AURION Activation Pending"
+                    : "AURION Sync Pending"
               }
               tone="gold"
             />
@@ -62,10 +63,9 @@ function InvestWorkspacePage() {
               AURION canonical investor core
             </h2>
             <p className="max-w-xl text-sm text-hero-ink-muted">
-              No synthetic portfolios, commitments, or unverified KYC statuses are shown in DOT.
-              Investor eligibility and live participation activate once the AURION API contract (
-              <span className="font-mono text-xs">{AURION_PROJECT_REFERENCE}</span>) is verified in
-              Phase 3.
+              Investor KYC eligibility, regulated offerings, and portfolio settlement are governed
+              directly by AURION. No placeholder portfolios, commitments, or unverified eligibility
+              badges are displayed in DOT.
             </p>
           </div>
           <Button variant="default" className="h-11 shrink-0 px-5" asChild>
@@ -105,7 +105,7 @@ function InvestWorkspacePage() {
           ) : (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Lock className="size-4 shrink-0 text-gold" strokeWidth={1.75} />
-              <span>Investor onboarding & server-side eligibility verification launch in Phase 3.</span>
+              <span>Investor access requires verified eligibility onboarding and approval.</span>
             </div>
           )}
         </section>

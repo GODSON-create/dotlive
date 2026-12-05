@@ -31,9 +31,6 @@ import { useAuth } from "@/hooks/use-auth";
 import {
   useAssessments,
   useFounderProfile,
-  useMyAcademyProgress,
-  useMyInvestorSaves,
-  useMyMeetingRequests,
   useMyMemberships,
   useTransactions,
   useWallet,
@@ -93,10 +90,7 @@ function Dashboard() {
   const assessments = assessmentQuery.data ?? [];
   const membershipsQuery = useMyMemberships();
   const memberships = membershipsQuery.data ?? [];
-  const academyQuery = useMyAcademyProgress();
   const activityQuery = useTransactions();
-  const investorSavesQuery = useMyInvestorSaves();
-  const meetingRequestsQuery = useMyMeetingRequests();
 
   const listVenturesFn = useServerFn(listMyVentures);
   const venturesQuery = useQuery({
@@ -133,7 +127,17 @@ function Dashboard() {
     [assessments],
   );
 
-  const rawStage = (primaryVenture?.stage || founder?.stage || "Assess") as string;
+  const VENTURE_TO_JOURNEY_STAGE: Record<string, (typeof JOURNEY_STAGES)[number]> = {
+    Idea: "Assess",
+    Prototype: "Build",
+    MVP: "Build",
+    "Early Traction": "Validate",
+    Growth: "Pitch",
+    Scale: "Scale",
+  };
+  const rawStage = (founder?.stage ||
+    (primaryVenture?.stage ? VENTURE_TO_JOURNEY_STAGE[primaryVenture.stage] : null) ||
+    "Assess") as string;
   const normalizedStage = rawStage === "Learn" ? "Build" : rawStage;
   const currentStageIndex = JOURNEY_STAGES.indexOf(
     normalizedStage as (typeof JOURNEY_STAGES)[number],
@@ -178,8 +182,8 @@ function Dashboard() {
     recipient_id: string;
   }>;
 
-  const totalWatchlistCount = findrWatchlist.length + (investorSavesQuery.data?.length ?? 0);
-  const totalEnquiryCount = findrEnquiries.length + (meetingRequestsQuery.data?.length ?? 0);
+  const totalWatchlistCount = findrWatchlist.length;
+  const totalEnquiryCount = findrEnquiries.length;
 
   // Real, computed recommended next actions for founders (zero fabricated tasks)
   const founderNextActions = useMemo(() => {
@@ -504,20 +508,12 @@ function Dashboard() {
                         to="/wallet"
                       />
                       <TintedBentoTile
-                        label="Learning Progress"
-                        value={
-                          academyQuery.isPending
-                            ? "—"
-                            : String(academyQuery.data?.completedModules ?? 0)
-                        }
-                        meta={
-                          (academyQuery.data?.certificates.length ?? 0) > 0
-                            ? `${academyQuery.data?.certificates.length} certificate(s)`
-                            : "Modules completed on DOT"
-                        }
-                        icon={GraduationCap}
+                        label="DOT BUILD 2027"
+                        value="90 Days"
+                        meta="Cohort workspace & matching"
+                        icon={Sparkles}
                         tone="neutral"
-                        onClick={() => setActiveSlide("actions")}
+                        to="/dot-build-programme"
                       />
                       <TintedBentoTile
                         label="Communities"
@@ -769,7 +765,7 @@ function Dashboard() {
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {findrVentures.slice(0, 6).map((v) => (
                       <Link
-                        key={v.id}
+                        key={`v-${v.id}`}
                         to="/venture/$slug"
                         params={{ slug: v.slug }}
                         className="group flex flex-col justify-between gap-4 rounded-[24px] border border-border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
@@ -796,6 +792,37 @@ function Dashboard() {
                         <div className="flex items-center justify-between border-t border-border/70 pt-3 text-xs">
                           <StatusIndicator label="DOT Reviewed" tone="emerald" />
                           <span className="font-medium text-primary">View details</span>
+                        </div>
+                      </Link>
+                    ))}
+                    {findrAssets.slice(0, 6).map((a) => (
+                      <Link
+                        key={`a-${a.id}`}
+                        to="/findr"
+                        className="group flex flex-col justify-between gap-4 rounded-[24px] border border-border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-gold/40 hover:shadow-md"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className="inline-flex rounded-full bg-gold/15 px-2.5 py-0.5 text-[11px] font-medium text-gold">
+                                Asset Dossier
+                              </span>
+                              <h3 className="mt-2 truncate font-display text-base font-semibold text-foreground">
+                                {a.title}
+                              </h3>
+                              <p className="truncate text-xs text-muted-foreground capitalize">
+                                {[a.asset_category.replace(/_/g, " "), a.location_country]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </p>
+                            </div>
+                            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-gold" />
+                          </div>
+                          <p className="line-clamp-2 text-xs text-muted-foreground">{a.summary}</p>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-border/70 pt-3 text-xs">
+                          <StatusIndicator label="FINDR Asset" tone="gold" />
+                          <span className="font-medium text-gold">Inspect in FINDR</span>
                         </div>
                       </Link>
                     ))}
