@@ -593,9 +593,50 @@ export const listDotBuildMatchingFeedFn = createServerFn({ method: "GET" })
     if (profErr && isMissingSchemaError(profErr)) {
       return {
         schemaReady: false,
+        restricted: false,
         openVentures: [] as OpenVentureMatchItem[],
         availableBuilders: [] as AvailableBuilderMatchItem[],
       };
+    }
+
+    // Security gate: only active DOT BUILD 2027 participants (builder profile, application,
+    // or waitlist record) or admins may inspect other applicants' & builders' matching records.
+    if (!myProfile) {
+      const [myAppRes, myWaitlistRes, adminRoleRes] = await Promise.all([
+        db
+          .from<{ id: string }>("dot_build_applications")
+          .select("id")
+          .eq("cohort", DOT_BUILD_COHORT)
+          .eq("applicant_user_id", userId)
+          .limit(1)
+          .maybeSingle(),
+        db
+          .from<{ id: string }>("dot_build_waitlist")
+          .select("id")
+          .eq("cohort", DOT_BUILD_COHORT)
+          .eq("user_id", userId)
+          .limit(1)
+          .maybeSingle(),
+        supabaseAdmin
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", userId)
+          .in("role", ["admin", "super_admin"]),
+      ]);
+
+      const isParticipantOrAdmin =
+        Boolean(myAppRes.data?.id) ||
+        Boolean(myWaitlistRes.data?.id) ||
+        (adminRoleRes.data?.length ?? 0) > 0;
+
+      if (!isParticipantOrAdmin) {
+        return {
+          schemaReady: true,
+          restricted: true,
+          openVentures: [] as OpenVentureMatchItem[],
+          availableBuilders: [] as AvailableBuilderMatchItem[],
+        };
+      }
     }
 
     const [venturesRes, buildersRes] = await Promise.all([
@@ -703,7 +744,7 @@ export const listDotBuildMatchingFeedFn = createServerFn({ method: "GET" })
       };
     });
 
-    return { schemaReady: true, openVentures, availableBuilders };
+    return { schemaReady: true, restricted: false, openVentures, availableBuilders };
   });
 
 export const proposeTeamMatchFn = createServerFn({ method: "POST" })
@@ -924,6 +965,49 @@ export const upsertCohortDeliverableFn = createServerFn({ method: "POST" })
     const db = asDynamicDb(supabaseAdmin);
     const { userId } = context;
     const now = new Date().toISOString();
+
+    // Prevent IDOR: verify caller owns or is matched to any supplied applicationId / ventureId
+    if (data.applicationId) {
+      const [{ data: appRow }, { data: matchedRow }] = await Promise.all([
+        db
+          .from<{ id: string; applicant_user_id: string }>("dot_build_applications")
+          .select("id, applicant_user_id")
+          .eq("id", data.applicationId)
+          .maybeSingle(),
+        db
+          .from<{ id: string }>("dot_build_team_match_requests")
+          .select("id")
+          .eq("application_id", data.applicationId)
+          .eq("builder_user_id", userId)
+          .eq("status", "matched")
+          .maybeSingle(),
+      ]);
+      if (!appRow || (appRow.applicant_user_id !== userId && !matchedRow)) {
+        throw new Error(
+          "Forbidden: You are not authorized to link deliverables to this application.",
+        );
+      }
+    }
+
+    if (data.ventureId) {
+      const [{ data: ventureRow }, { data: memberRow }] = await Promise.all([
+        supabaseAdmin
+          .from("ventures")
+          .select("id, owner_id")
+          .eq("id", data.ventureId)
+          .maybeSingle(),
+        supabaseAdmin
+          .from("venture_members")
+          .select("id")
+          .eq("venture_id", data.ventureId)
+          .eq("user_id", userId)
+          .eq("status", "active")
+          .maybeSingle(),
+      ]);
+      if (!ventureRow || (ventureRow.owner_id !== userId && !memberRow)) {
+        throw new Error("Forbidden: You are not a member of the selected venture.");
+      }
+    }
 
     const payload = {
       application_id: data.applicationId ?? null,

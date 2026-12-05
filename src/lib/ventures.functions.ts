@@ -27,7 +27,9 @@ function unwrapPayload(data: unknown): unknown {
     : data;
 }
 
-function isMissingTableError(error: { code?: string; message?: string } | null | undefined): boolean {
+function isMissingTableError(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
   if (!error) return false;
   return (
     error.code === "42P01" ||
@@ -45,70 +47,68 @@ export interface MyVentureListItem extends VentureRecord {
 
 export const listMyVentures = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<{ schemaReady: boolean; ventures: MyVentureListItem[] }> => {
-    const { userId, supabase } = context;
+  .handler(
+    async ({ context }): Promise<{ schemaReady: boolean; ventures: MyVentureListItem[] }> => {
+      const { userId, supabase } = context;
 
-    const { data: memberships, error: memErr } = await supabase
-      .from("venture_members")
-      .select("venture_id, role, can_edit, can_submit, can_manage_team, status")
-      .eq("user_id", userId)
-      .eq("status", "active");
+      const { data: memberships, error: memErr } = await supabase
+        .from("venture_members")
+        .select("venture_id, role, can_edit, can_submit, can_manage_team, status")
+        .eq("user_id", userId)
+        .eq("status", "active");
 
-    if (memErr) {
-      if (isMissingTableError(memErr)) return { schemaReady: false, ventures: [] };
-      throw new Error(memErr.message);
-    }
+      if (memErr) {
+        if (isMissingTableError(memErr)) return { schemaReady: false, ventures: [] };
+        throw new Error(memErr.message);
+      }
 
-    const memberMap = new Map(
-      (memberships ?? []).map((m) => [m.venture_id, m]),
-    );
+      const memberMap = new Map((memberships ?? []).map((m) => [m.venture_id, m]));
 
-    const { data: ownedRows, error: ownedErr } = await supabase
-      .from("ventures")
-      .select("*")
-      .eq("owner_id", userId)
-      .order("updated_at", { ascending: false });
-
-    if (ownedErr) {
-      if (isMissingTableError(ownedErr)) return { schemaReady: false, ventures: [] };
-      throw new Error(ownedErr.message);
-    }
-
-    const memberIds = Array.from(memberMap.keys()).filter(
-      (id) => !(ownedRows ?? []).some((v) => v.id === id),
-    );
-
-    let teamRows: VentureRecord[] = [];
-    if (memberIds.length > 0) {
-      const { data: extra, error: extraErr } = await supabase
+      const { data: ownedRows, error: ownedErr } = await supabase
         .from("ventures")
         .select("*")
-        .in("id", memberIds)
+        .eq("owner_id", userId)
         .order("updated_at", { ascending: false });
-      if (extraErr) throw new Error(extraErr.message);
-      teamRows = (extra ?? []) as unknown as VentureRecord[];
-    }
 
-    const combined = [...((ownedRows ?? []) as unknown as VentureRecord[]), ...teamRows];
-    combined.sort(
-      (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
-    );
+      if (ownedErr) {
+        if (isMissingTableError(ownedErr)) return { schemaReady: false, ventures: [] };
+        throw new Error(ownedErr.message);
+      }
 
-    return {
-      schemaReady: true,
-      ventures: combined.map((v) => {
-        const mem = memberMap.get(v.id);
-        const isOwner = v.owner_id === userId;
-        return {
-          ...v,
-          my_role: isOwner ? "owner" : (mem?.role ?? "viewer"),
-          can_edit: isOwner || Boolean(mem?.can_edit),
-          can_submit: isOwner || Boolean(mem?.can_submit),
-          can_manage_team: isOwner || Boolean(mem?.can_manage_team),
-        };
-      }),
-    };
-  });
+      const memberIds = Array.from(memberMap.keys()).filter(
+        (id) => !(ownedRows ?? []).some((v) => v.id === id),
+      );
+
+      let teamRows: VentureRecord[] = [];
+      if (memberIds.length > 0) {
+        const { data: extra, error: extraErr } = await supabase
+          .from("ventures")
+          .select("*")
+          .in("id", memberIds)
+          .order("updated_at", { ascending: false });
+        if (extraErr) throw new Error(extraErr.message);
+        teamRows = (extra ?? []) as unknown as VentureRecord[];
+      }
+
+      const combined = [...((ownedRows ?? []) as unknown as VentureRecord[]), ...teamRows];
+      combined.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+
+      return {
+        schemaReady: true,
+        ventures: combined.map((v) => {
+          const mem = memberMap.get(v.id);
+          const isOwner = v.owner_id === userId;
+          return {
+            ...v,
+            my_role: isOwner ? "owner" : (mem?.role ?? "viewer"),
+            can_edit: isOwner || Boolean(mem?.can_edit),
+            can_submit: isOwner || Boolean(mem?.can_submit),
+            can_manage_team: isOwner || Boolean(mem?.can_manage_team),
+          };
+        }),
+      };
+    },
+  );
 
 export const createVentureDraftFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -202,7 +202,10 @@ export const getMyVentureDetail = createServerFn({ method: "GET" })
 
     // Hydrate member display names/DOT IDs cleanly via server admin lookup (strictly safe public profile fields)
     const memberUserIds = Array.from(new Set(typedMembers.map((m) => m.user_id)));
-    const profileMap = new Map<string, { name: string | null; dot_id: string; avatar_url: string | null }>();
+    const profileMap = new Map<
+      string,
+      { name: string | null; dot_id: string; avatar_url: string | null }
+    >();
     if (memberUserIds.length > 0) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: profs } = await supabaseAdmin
@@ -339,6 +342,23 @@ export const upsertVentureMetricFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => upsertVentureMetricSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { userId, supabase } = context;
+
+    const [{ data: venture }, { data: isAdmin }] = await Promise.all([
+      supabase
+        .from("ventures")
+        .select("id, lifecycle_status")
+        .eq("id", data.ventureId)
+        .maybeSingle(),
+      supabase.rpc("is_admin", { _user_id: userId }),
+    ]);
+
+    if (!venture) throw new Error("Venture not found or access denied.");
+    if (!isAdmin && !isVentureEditableStatus(venture.lifecycle_status as VentureLifecycleStatus)) {
+      throw new Error(
+        `Traction metrics cannot be modified while venture is in "${venture.lifecycle_status}" status.`,
+      );
+    }
+
     const { data: inserted, error } = await supabase
       .from("venture_metrics")
       .insert({
@@ -367,7 +387,32 @@ export const deleteVentureMetricFn = createServerFn({ method: "POST" })
     z.object({ metricId: z.string().uuid() }).parse(unwrapPayload(data)),
   )
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    const { data: metricRow } = await supabase
+      .from("venture_metrics")
+      .select("id, venture_id")
+      .eq("id", data.metricId)
+      .maybeSingle();
+    if (!metricRow) throw new Error("Metric not found or access denied.");
+
+    const [{ data: venture }, { data: isAdmin }] = await Promise.all([
+      supabase
+        .from("ventures")
+        .select("id, lifecycle_status")
+        .eq("id", metricRow.venture_id)
+        .maybeSingle(),
+      supabase.rpc("is_admin", { _user_id: userId }),
+    ]);
+    if (
+      venture &&
+      !isAdmin &&
+      !isVentureEditableStatus(venture.lifecycle_status as VentureLifecycleStatus)
+    ) {
+      throw new Error(
+        `Traction metrics cannot be deleted while venture is in "${venture.lifecycle_status}" status.`,
+      );
+    }
+
     const { error } = await supabase.from("venture_metrics").delete().eq("id", data.metricId);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -378,6 +423,23 @@ export const addVentureDocumentFn = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => addVentureDocumentSchema.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { userId, supabase } = context;
+
+    const [{ data: venture }, { data: isAdmin }] = await Promise.all([
+      supabase
+        .from("ventures")
+        .select("id, lifecycle_status")
+        .eq("id", data.ventureId)
+        .maybeSingle(),
+      supabase.rpc("is_admin", { _user_id: userId }),
+    ]);
+
+    if (!venture) throw new Error("Venture not found or access denied.");
+    if (!isAdmin && !isVentureEditableStatus(venture.lifecycle_status as VentureLifecycleStatus)) {
+      throw new Error(
+        `Documents cannot be added while venture is in "${venture.lifecycle_status}" status.`,
+      );
+    }
+
     const { data: inserted, error } = await supabase
       .from("venture_documents")
       .insert({
@@ -404,10 +466,77 @@ export const deleteVentureDocumentFn = createServerFn({ method: "POST" })
     z.object({ documentId: z.string().uuid() }).parse(unwrapPayload(data)),
   )
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    const { data: docRow } = await supabase
+      .from("venture_documents")
+      .select("id, venture_id")
+      .eq("id", data.documentId)
+      .maybeSingle();
+    if (!docRow) throw new Error("Document not found or access denied.");
+
+    const [{ data: venture }, { data: isAdmin }] = await Promise.all([
+      supabase
+        .from("ventures")
+        .select("id, lifecycle_status")
+        .eq("id", docRow.venture_id)
+        .maybeSingle(),
+      supabase.rpc("is_admin", { _user_id: userId }),
+    ]);
+    if (
+      venture &&
+      !isAdmin &&
+      !isVentureEditableStatus(venture.lifecycle_status as VentureLifecycleStatus)
+    ) {
+      throw new Error(
+        `Documents cannot be deleted while venture is in "${venture.lifecycle_status}" status.`,
+      );
+    }
+
     const { error } = await supabase.from("venture_documents").delete().eq("id", data.documentId);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+/**
+ * Generates a short-lived signed download URL for a stored venture document after
+ * RLS-enforced verification that the signed-in caller can view the document row.
+ */
+export const getVentureDocumentSignedUrlFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ documentId: z.string().uuid() }).parse(unwrapPayload(data)),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase } = context;
+    const { data: doc, error } = await supabase
+      .from("venture_documents")
+      .select("id, storage_path, external_url")
+      .eq("id", data.documentId)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!doc) throw new Error("Document not found or access denied.");
+
+    if (doc.external_url && !doc.storage_path) {
+      return { url: doc.external_url };
+    }
+    if (!doc.storage_path) {
+      throw new Error("This document has no attached file or external link.");
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const bucket = doc.storage_path.startsWith("ventures/") ? "venture-documents" : "documents";
+    const cleanPath = doc.storage_path.replace(/^storage:\/\/[^/]+\//, "");
+
+    const { data: signed, error: signErr } = await supabaseAdmin.storage
+      .from(bucket)
+      .createSignedUrl(cleanPath, 300);
+
+    if (signErr || !signed?.signedUrl) {
+      throw new Error(signErr?.message ?? "Could not generate download link.");
+    }
+
+    return { url: signed.signedUrl };
   });
 
 export const transitionVentureLifecycleFn = createServerFn({ method: "POST" })
@@ -473,7 +602,8 @@ export const listAdminVenturesFn = createServerFn({ method: "GET" })
       .limit(100);
 
     if (error) {
-      if (isMissingTableError(error)) return { schemaReady: false, ventures: [] as VentureRecord[] };
+      if (isMissingTableError(error))
+        return { schemaReady: false, ventures: [] as VentureRecord[] };
       throw new Error(error.message);
     }
 
@@ -595,9 +725,9 @@ export const getPublicVentureBySlugFn = createServerFn({ method: "GET" })
 
 export const listPublishedVenturesFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
+  .handler(async ({ context }) => {
+    const { supabase } = context;
+    const { data, error } = await supabase
       .from("ventures")
       .select(
         "id, slug, name, logo_url, tagline, sector, country, city, stage, business_model, lifecycle_status, published_at, owner_id",

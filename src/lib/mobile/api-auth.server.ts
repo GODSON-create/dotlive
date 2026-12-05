@@ -329,8 +329,8 @@ export async function loadDotBuildSummaryForUser(
   }
 
   const [delivRes, entRes] = await Promise.all([
-    dyn.from("dot_build_deliverables").select("status").eq("owner_user_id", ctx.userId),
-    dyn.from("dot_build_entitlements").select("status").eq("participant_user_id", ctx.userId),
+    dyn.from("dot_build_cohort_deliverables").select("status").eq("builder_user_id", ctx.userId),
+    dyn.from("dot_build_resource_entitlements").select("status").eq("builder_user_id", ctx.userId),
   ]);
 
   const deliverables = Array.isArray(delivRes.data)
@@ -365,7 +365,7 @@ export async function checkPingLinked(ctx: AuthenticatedMobileContext): Promise<
     .from("ping_identity_links")
     .select("status")
     .eq("user_id", ctx.userId)
-    .eq("status", "linked")
+    .eq("status", "active")
     .maybeSingle();
   if (error) return false;
   return Boolean(data);

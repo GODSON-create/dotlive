@@ -1,11 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  APPROVAL_REQUIRED_ROLES,
-  JOURNEY_STAGES,
-  SELF_ASSIGNABLE_ROLES,
-} from "./constants";
+import { APPROVAL_REQUIRED_ROLES, JOURNEY_STAGES, SELF_ASSIGNABLE_ROLES } from "./constants";
 import { resolveSelfAssignableRoleUpdate } from "./user.functions";
 import { DEFAULT_FEATURE_FLAGS, resolveFeatureFlags } from "./feature-flags";
 import { AURION_PROJECT_REFERENCE, evaluateAurionConfig } from "./aurion/config";
@@ -33,10 +29,7 @@ describe("SEC-01 role self-assignment security", () => {
   });
 
   it("preserves existing protected grants (investor, moderator, admin) while updating self-assignable roles", () => {
-    const res = resolveSelfAssignableRoleUpdate(
-      ["founder", "investor", "moderator"],
-      ["builder"],
-    );
+    const res = resolveSelfAssignableRoleUpdate(["founder", "investor", "moderator"], ["builder"]);
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.selfAssignable).toEqual(["builder"]);
@@ -62,10 +55,10 @@ describe("Feature flags & AURION fail-closed adapter", () => {
     expect(DEFAULT_FEATURE_FLAGS.ping_inbox_enabled).toBe(false);
     expect(DEFAULT_FEATURE_FLAGS.ping_live_calls_enabled).toBe(false);
 
-    const flags = resolveFeatureFlags(
-      [{ key: "findr_enabled", enabled: true }],
-      { DOT_FLAG_FINDR: "false", DOT_FLAG_GRIOT: "true" },
-    );
+    const flags = resolveFeatureFlags([{ key: "findr_enabled", enabled: true }], {
+      DOT_FLAG_FINDR: "false",
+      DOT_FLAG_GRIOT: "true",
+    });
     expect(flags.findr_enabled).toBe(false);
     expect(flags.griot_enabled).toBe(true);
   });
@@ -73,10 +66,13 @@ describe("Feature flags & AURION fail-closed adapter", () => {
   it("fails closed in AURION adapter without inventing endpoints or financial balances", async () => {
     expect(AURION_PROJECT_REFERENCE).toBe("1520b79a-7246-4df9-97ed-696c6324db6b");
 
-    const disabledAdapter = createAurionServerAdapter({}, {
-      walletEnabled: false,
-      investorEnabled: false,
-    });
+    const disabledAdapter = createAurionServerAdapter(
+      {},
+      {
+        walletEnabled: false,
+        investorEnabled: false,
+      },
+    );
     expect(disabledAdapter.getConfigStatus().state).toBe("disabled");
     const walletRes = await disabledAdapter.getWalletSnapshot("user-1");
     expect(walletRes.ok).toBe(false);
@@ -121,11 +117,11 @@ describe("Migration 0009 & paired rollback integrity", () => {
   ) as { entries: { idx: number; tag: string }[] };
 
   it("registers migration 0009 cleanly after 0008_scope_selected_table_reads", () => {
-    const lastTwo = journal.entries.slice(-2);
-    expect(lastTwo[0]?.idx).toBe(8);
-    expect(lastTwo[0]?.tag).toBe("0008_scope_selected_table_reads");
-    expect(lastTwo[1]?.idx).toBe(9);
-    expect(lastTwo[1]?.tag).toBe("0009_dot_foundation_ventures_and_flags");
+    const idx8 = journal.entries.findIndex((e) => e.tag === "0008_scope_selected_table_reads");
+    expect(idx8).toBe(8);
+    expect(journal.entries[idx8]?.idx).toBe(8);
+    expect(journal.entries[idx8 + 1]?.idx).toBe(9);
+    expect(journal.entries[idx8 + 1]?.tag).toBe("0009_dot_foundation_ventures_and_flags");
   });
 
   it("enables RLS on every new table and enforces immutability + lifecycle guards", () => {

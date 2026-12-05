@@ -71,6 +71,48 @@
       "when": 1796114400000,
       "tag": "0009_dot_foundation_ventures_and_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796200800000,
+      "tag": "0010_security_hardening_and_findr_assets",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796287200000,
+      "tag": "0011_ping_integration_and_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796373600000,
+      "tag": "0012_dot_build_2027_waitlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796460000000,
+      "tag": "0013_dot_build_2027_operating_infrastructure",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796546400000,
+      "tag": "0014_programme_accounting_and_valuation_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796632800000,
+      "tag": "0015_platform_integrity_and_security_fixes",
+      "breakpoints": true
     }
   ]
 }

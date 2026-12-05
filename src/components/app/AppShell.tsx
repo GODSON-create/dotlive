@@ -83,10 +83,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWallet } from "@/hooks/use-dot-data";
 import { StatusIndicator } from "@/components/dot/DotPrimitives";
-import {
-  isNativeCapacitorRuntime,
-  requestNativePushPermissions,
-} from "@/lib/mobile/capacitor";
+import { isNativeCapacitorRuntime, requestNativePushPermissions } from "@/lib/mobile/capacitor";
 
 interface NavItem {
   label: string;
@@ -134,9 +131,24 @@ const SECONDARY_NAV: NavItem[] = [
   { label: "Spotlight", to: "/spotlight", icon: Sparkles },
   { label: "ARISE Foundry", to: "/foundry", icon: Building2 },
   { label: "Communities", to: "/explore-communities", icon: Users },
-  { label: "Leader Hub", to: "/community", icon: Users, roles: ["community_leader", "admin", "super_admin"] },
-  { label: "Capital Partners", to: "/capital-partner", icon: Building2, roles: ["capital_partner", "admin", "super_admin"] },
-  { label: "Challenge Reporting", to: "/challenge-report", icon: Users, roles: ["community_leader", "admin", "super_admin"] },
+  {
+    label: "Leader Hub",
+    to: "/community",
+    icon: Users,
+    roles: ["community_leader", "admin", "super_admin"],
+  },
+  {
+    label: "Capital Partners",
+    to: "/capital-partner",
+    icon: Building2,
+    roles: ["capital_partner", "admin", "super_admin"],
+  },
+  {
+    label: "Challenge Reporting",
+    to: "/challenge-report",
+    icon: Users,
+    roles: ["community_leader", "admin", "super_admin"],
+  },
   { label: "Pitchathons", to: "/pitchathons", icon: Trophy },
   { label: "Events", to: "/sessions", icon: CalendarCheck },
   { label: "DOT Demo", to: "/demo", icon: Building2 },
@@ -594,7 +606,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               >
                 <item.icon className="size-[19px] shrink-0" strokeWidth={1.85} />
-                {active && <span className="text-xs font-semibold tracking-tight">{item.label}</span>}
+                {active && (
+                  <span className="text-xs font-semibold tracking-tight">{item.label}</span>
+                )}
               </Link>
             );
           })}
@@ -658,7 +672,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                           : "border-border/70 bg-surface-elevated/40 text-foreground hover:bg-muted",
                       )}
                     >
-                      <item.icon className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                      <item.icon
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                        strokeWidth={1.75}
+                      />
                       <span className="truncate">{item.label}</span>
                     </Link>
                   );
@@ -728,14 +745,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           </SheetHeader>
           <div className="mt-6 space-y-4">
             <div className="rounded-[16px] border border-border bg-surface-elevated/60 p-4 space-y-2">
-              <p className="text-sm font-medium text-foreground">Ping messaging connection pending</p>
+              <p className="text-sm font-medium text-foreground">
+                Ping messaging connection pending
+              </p>
               <p className="text-sm text-muted-foreground">
                 DOT does not store private messages. Your inbox activates once Ping identity linking
                 and server-to-server messaging credentials are configured in Phase 4.
               </p>
             </div>
             <div className="rounded-[16px] border border-border bg-card p-4 space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Live voice and video calls</p>
+              <p className="text-xs font-medium text-muted-foreground">
+                Live voice and video calls
+              </p>
               <p className="text-sm text-muted-foreground">
                 Disabled until a real WebRTC media provider is configured in Ping.
               </p>
@@ -778,7 +799,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </DialogHeader>
           <div className="my-2 space-y-4 text-left">
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Choose the contributor roles active on your account. Switch roles anytime from the header.
+              Choose the contributor roles active on your account. Switch roles anytime from the
+              header.
             </p>
             <div className="space-y-3 rounded-[16px] border border-border bg-surface-elevated/50 p-4">
               {SELF_ASSIGNABLE_ROLES.map((r) => {
@@ -803,10 +825,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                         {ROLE_LABELS[r]}
                       </Label>
                       <span className="text-xs text-muted-foreground">
-                        {r === "founder" && "Create and manage ventures, metrics, and AVA readiness."}
+                        {r === "founder" &&
+                          "Create and manage ventures, metrics, and AVA readiness."}
                         {r === "builder" && "Collaborate on ventures and product execution."}
                         {r === "vendor" && "Provide specialist services across the ecosystem."}
-                        {r === "community_leader" && "Lead founder hubs and report cohort progress."}
+                        {r === "community_leader" &&
+                          "Lead founder hubs and report cohort progress."}
                       </span>
                     </div>
                   </div>
@@ -825,7 +849,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             {roles.some((r) => r === "admin" || r === "super_admin") && (
               <div className="flex items-center gap-2 rounded-[12px] border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive">
                 <ShieldAlert className="size-4 shrink-0" strokeWidth={1.75} />
-                <span>Admin roles are managed exclusively through audited Super Admin controls.</span>
+                <span>
+                  Admin roles are managed exclusively through audited Super Admin controls.
+                </span>
               </div>
             )}
           </div>
@@ -880,12 +906,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     password: newPassword,
                   });
                   if (authErr) throw authErr;
-                  const { error: profileErr } = await supabase
-                    .from("profiles")
-                    .update({ force_password_change: false })
-                    .eq("id", user?.id ?? "");
-                  if (profileErr) throw profileErr;
+                  const { error: rpcErr } = await supabase.rpc("complete_forced_password_change");
+                  if (rpcErr) throw rpcErr;
                   toast.success("Password updated.");
+                  setNewPassword("");
                   await refresh();
                 } catch (err) {
                   toast.error(err instanceof Error ? err.message : "Failed to update password");
@@ -947,7 +971,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Bell className="mx-auto size-6 text-muted-foreground" strokeWidth={1.6} />
                 <p className="text-sm font-medium text-foreground">No notifications yet</p>
                 <p className="text-xs text-muted-foreground">
-                  Activity across your ventures, FINDR enquiries, and wallet will appear here in real time.
+                  Activity across your ventures, FINDR enquiries, and wallet will appear here in
+                  real time.
                 </p>
               </div>
             ) : (
@@ -1025,7 +1050,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="relative z-10 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-medium text-hero-ink-muted">Non-cash DOT Credits</p>
+                    <p className="text-[11px] font-medium text-hero-ink-muted">
+                      Non-cash DOT Credits
+                    </p>
                     <p className="mt-0.5 font-display text-2xl font-bold tabular-nums">
                       {wallet.isPending ? "—" : `${formatDot(wallet.data ?? 0)} DOT`}
                     </p>
@@ -1036,7 +1063,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
                 <div className="flex items-center justify-between border-t border-white/10 pt-3">
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-hero-ink-muted">DOT ID</p>
+                    <p className="text-[10px] uppercase tracking-wider text-hero-ink-muted">
+                      DOT ID
+                    </p>
                     <p className="font-mono text-xs font-medium text-hero-ink-foreground">
                       {profile?.dot_id || "—"}
                     </p>
@@ -1176,7 +1205,9 @@ function AvaHistorySection({ userId }: { userId?: string }) {
                 {new Date(h.created_at).toLocaleDateString()}
               </p>
             </div>
-            <span className="font-semibold text-primary tabular-nums">{h.vantage_point} / 1000</span>
+            <span className="font-semibold text-primary tabular-nums">
+              {h.vantage_point} / 1000
+            </span>
           </div>
         ))}
       </div>

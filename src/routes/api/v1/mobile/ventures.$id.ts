@@ -172,7 +172,7 @@ export const Route = createFileRoute("/api/v1/mobile/ventures/$id")({
           const { error: transErr } = await ctx.supabase.rpc("transition_venture_lifecycle", {
             _venture_id: ventureId,
             _to_status: "submitted",
-            _reason: "Submitted for DOT review from DOT Native Mobile",
+            _feedback: "Submitted for DOT review from DOT Native Mobile",
           });
           if (transErr) {
             return api.mobileError("submit_failed", transErr.message, 400);

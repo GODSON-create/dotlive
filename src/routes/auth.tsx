@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Mail, Loader2, ArrowLeft, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,11 +12,7 @@ import { LiveDotSign } from "@/components/dot/DotSymbols";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { consumePendingDeepLink, sanitizeInternalDestination } from "@/lib/ping/deep-links";
 import {
   DOT_NATIVE_APP_ID,
@@ -40,15 +36,24 @@ type Mode = "signin" | "signup" | "otp" | "otp-verify" | "forgot";
 function AuthPage() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>(() => {
+    if (typeof window === "undefined") return "signin";
+    const param = new URLSearchParams(window.location.search).get("mode");
+    if (param === "signup" || param === "otp" || param === "forgot") return param;
+    return "signin";
+  });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
+  const resolvedDestRef = useRef<string | null>(null);
 
   function resolvePostAuthDestination(): string {
-    return consumePendingDeepLink() ?? "/dashboard";
+    if (!resolvedDestRef.current) {
+      resolvedDestRef.current = consumePendingDeepLink() ?? "/dashboard";
+    }
+    return resolvedDestRef.current;
   }
 
   useEffect(() => {
@@ -118,7 +123,9 @@ function AuthPage() {
         });
         if (error) throw error;
         if (!data.session) {
-          toast.success("Account created! Check your email to confirm your address before signing in.");
+          toast.success(
+            "Account created! Check your email to confirm your address before signing in.",
+          );
           setMode("signin");
           return;
         }
@@ -132,11 +139,15 @@ function AuthPage() {
         if (error) throw error;
 
         if (data.user) {
-          await supabase.from("login_audit_log").insert({
-            user_id: data.user.id,
-            email: data.user.email,
-            user_agent: navigator.userAgent,
-          });
+          try {
+            await supabase.from("login_audit_log").insert({
+              user_id: data.user.id,
+              email: data.user.email,
+              user_agent: navigator.userAgent,
+            });
+          } catch {
+            // Non-blocking audit write: never prevent authenticated login navigation
+          }
         }
 
         toast.success("Welcome back!");
@@ -180,11 +191,15 @@ function AuthPage() {
       if (error) throw error;
 
       if (data.user) {
-        await supabase.from("login_audit_log").insert({
-          user_id: data.user.id,
-          email: data.user.email,
-          user_agent: navigator.userAgent,
-        });
+        try {
+          await supabase.from("login_audit_log").insert({
+            user_id: data.user.id,
+            email: data.user.email,
+            user_agent: navigator.userAgent,
+          });
+        } catch {
+          // Non-blocking audit write: never prevent authenticated login navigation
+        }
       }
 
       toast.success("Signed in!");
@@ -319,7 +334,11 @@ function AuthPage() {
                     />
                   </div>
                   <Button type="submit" variant="hero" className="w-full" disabled={busy}>
-                    {busy ? <Loader2 className="size-4 animate-spin" /> : <Mail className="size-4" />}
+                    {busy ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Mail className="size-4" />
+                    )}
                     Send reset link
                   </Button>
                 </form>
@@ -337,7 +356,11 @@ function AuthPage() {
                     />
                   </div>
                   <Button type="submit" variant="hero" className="w-full" disabled={busy}>
-                    {busy ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
+                    {busy ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <KeyRound className="size-4" />
+                    )}
                     Send code
                   </Button>
                 </form>
@@ -407,7 +430,10 @@ function AuthPage() {
                     </button>
                     <p className="text-muted-foreground">
                       New to DOT?{" "}
-                      <button onClick={() => setMode("signup")} className="font-medium text-primary hover:underline">
+                      <button
+                        onClick={() => setMode("signup")}
+                        className="font-medium text-primary hover:underline"
+                      >
                         Create an account
                       </button>
                     </p>
@@ -416,13 +442,19 @@ function AuthPage() {
                 {mode === "signup" && (
                   <p className="text-muted-foreground">
                     Already have an account?{" "}
-                    <button onClick={() => setMode("signin")} className="font-medium text-primary hover:underline">
+                    <button
+                      onClick={() => setMode("signin")}
+                      className="font-medium text-primary hover:underline"
+                    >
                       Sign in
                     </button>
                   </p>
                 )}
                 {(mode === "forgot" || mode === "otp") && (
-                  <button onClick={() => setMode("signin")} className="text-muted-foreground hover:text-foreground">
+                  <button
+                    onClick={() => setMode("signin")}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
                     Back to sign in
                   </button>
                 )}

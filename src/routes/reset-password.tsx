@@ -37,6 +37,11 @@ function ResetPassword() {
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
+      try {
+        await supabase.rpc("complete_forced_password_change");
+      } catch {
+        // Non-blocking: flag only applies to temporary admin-issued passwords
+      }
       toast.success("Password updated. You're all set!");
       navigate({ to: "/dashboard" });
     } catch (err) {

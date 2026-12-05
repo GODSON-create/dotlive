@@ -15,12 +15,15 @@ const answersInput = z
  * Computes operational readiness scores server-side with bounded integer inputs (1..5)
  * to prevent client-side spoofing and manipulation.
  */
+function unwrapPayload(data: unknown): unknown {
+  return data && typeof data === "object" && "data" in data
+    ? (data as { data: unknown }).data
+    : data;
+}
+
 export const submitAssessment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
-    return answersInput.parse(payload);
-  })
+  .inputValidator((data: unknown) => answersInput.parse(unwrapPayload(data)))
   .handler(async ({ data: answers, context }) => {
     const { userId } = context;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -51,15 +54,20 @@ export const submitAssessment = createServerFn({ method: "POST" })
         .eq("user_id", userId)
         .maybeSingle();
       if (wErr) throw new Error(wErr.message);
-      if (walletRow && (walletRow as { status?: string }).status === "frozen") {
-        throw new Error("WALLET_FROZEN");
+      const walletStatus = (walletRow as { status?: string } | null)?.status;
+      if (walletStatus && walletStatus !== "active") {
+        throw new Error(walletStatus === "frozen" ? "WALLET_FROZEN" : "WALLET_SUSPENDED");
       }
 
-      const { data: charged, error: chargeErr } = await (supabaseAdmin as any)
-        .rpc("charge_revaluation_fee", {
-          _user_id: userId,
-          _fee: 100,
-        });
+      const { data: charged, error: chargeErr } = await (
+        supabaseAdmin.rpc as unknown as (
+          fn: string,
+          args: Record<string, unknown>,
+        ) => Promise<{ data: boolean | null; error: { message: string } | null }>
+      )("charge_revaluation_fee", {
+        _user_id: userId,
+        _fee: 100,
+      });
 
       if (chargeErr) throw new Error(chargeErr.message);
       if (!charged) {
@@ -123,15 +131,14 @@ export const submitAssessment = createServerFn({ method: "POST" })
  */
 export const buyUpgrade = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
-    return z
+  .inputValidator((data: unknown) =>
+    z
       .object({
         upgradeType: z.string().min(1).max(64),
         cost: z.number().int().positive(),
       })
-      .parse(payload);
-  })
+      .parse(unwrapPayload(data)),
+  )
   .handler(async () => {
     throw new Error("Upgrades are currently unavailable.");
   });

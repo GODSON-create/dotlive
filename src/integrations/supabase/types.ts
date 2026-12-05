@@ -3027,6 +3027,42 @@ export type Database = {
         }
         Returns: string
       }
+      complete_forced_password_change: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      is_venture_editable: {
+        Args: { _venture_id: string }
+        Returns: boolean
+      }
+      get_pending_transfer_hold: {
+        Args: { _user_id: string }
+        Returns: number
+      }
+      register_for_event_atomic: {
+        Args: { _event_id: string }
+        Returns: string
+      }
+      get_store_catalog: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          vendor_id: string
+          title: string
+          description: string
+          category: string
+          price_dot: number
+          is_active: boolean
+          created_at: string
+          is_purchased: boolean
+          file_url: string | null
+          download_instructions: string | null
+        }[]
+      }
+      purchase_store_item: {
+        Args: { _item_id: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role:

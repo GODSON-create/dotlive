@@ -7,17 +7,46 @@ import { parseWalletSettings, quoteCheckout } from "@/lib/wallet-pricing";
 
 const PAYSTACK_BASE = "https://api.paystack.co";
 
+function unwrapPayload(data: unknown): unknown {
+  return data && typeof data === "object" && "data" in data
+    ? (data as { data: unknown }).data
+    : data;
+}
+
 function isSafeCallbackUrl(raw: string): boolean {
   try {
     const url = new URL(raw);
     const isLocal =
       (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
       (url.protocol === "http:" || url.protocol === "https:");
-    if (!isLocal && url.protocol !== "https:") return false;
-    const allowedOrigin = process.env.APP_ORIGIN?.trim();
-    if (allowedOrigin && url.origin !== allowedOrigin && !isLocal) {
+
+    if (isLocal) {
+      if (process.env.NODE_ENV === "production" && !process.env.ALLOW_LOCAL_CALLBACK) {
+        return false;
+      }
+      return url.pathname === "/wallet" || url.pathname.startsWith("/wallet/");
+    }
+
+    if (url.protocol !== "https:") return false;
+
+    const allowedOrigins = new Set<string>(["https://dotlive.cv", "https://www.dotlive.cv"]);
+    const configuredOrigin = process.env.APP_ORIGIN?.trim();
+    if (configuredOrigin) {
+      try {
+        allowedOrigins.add(new URL(configuredOrigin).origin);
+      } catch {
+        // ignore malformed env
+      }
+    }
+    const vercelUrl = process.env.VERCEL_URL?.trim();
+    if (vercelUrl) {
+      allowedOrigins.add(`https://${vercelUrl.replace(/^https?:\/\//, "")}`);
+    }
+
+    if (!allowedOrigins.has(url.origin)) {
       return false;
     }
+
     return url.pathname === "/wallet" || url.pathname.startsWith("/wallet/");
   } catch {
     return false;
@@ -48,10 +77,7 @@ function makeReference(userId: string): string {
  */
 export const getWalletCheckoutQuote = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
-    return quoteInput.parse(payload);
-  })
+  .inputValidator((data: unknown) => quoteInput.parse(unwrapPayload(data)))
   .handler(async ({ data }) => {
     const configured = Boolean(process.env.PAYSTACK_SECRET_KEY?.trim());
     try {
@@ -103,10 +129,7 @@ export const getWalletCheckoutQuote = createServerFn({ method: "GET" })
  */
 export const initPaystackPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
-    return initInput.parse(payload);
-  })
+  .inputValidator((data: unknown) => initInput.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { userId, claims } = context;
     const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -117,23 +140,16 @@ export const initPaystackPayment = createServerFn({ method: "POST" })
     // Block suspended accounts and frozen wallets before collecting payment
     const [{ data: profileRow, error: profErr }, { data: walletRow, error: walErr }] =
       await Promise.all([
-        supabaseAdmin
-          .from("profiles")
-          .select("email, suspended")
-          .eq("id", userId)
-          .maybeSingle(),
-        supabaseAdmin
-          .from("wallets")
-          .select("status")
-          .eq("user_id", userId)
-          .maybeSingle(),
+        supabaseAdmin.from("profiles").select("email, suspended").eq("id", userId).maybeSingle(),
+        supabaseAdmin.from("wallets").select("status").eq("user_id", userId).maybeSingle(),
       ]);
 
     if (profErr) throw new Error("Could not verify account status");
     if (walErr) throw new Error("Could not verify wallet status");
     if (profileRow?.suspended) throw new Error("Suspended accounts cannot purchase credits");
-    if (walletRow && (walletRow as { status?: string }).status === "frozen") {
-      throw new Error("Frozen wallets cannot purchase credits");
+    const walletStatus = (walletRow as { status?: string } | null)?.status;
+    if (walletStatus && walletStatus !== "active") {
+      throw new Error(`Wallet is ${walletStatus} — contact support before purchasing credits`);
     }
 
     const email = (claims as { email?: string }).email || profileRow?.email || undefined;
@@ -212,10 +228,7 @@ export const initPaystackPayment = createServerFn({ method: "POST" })
  */
 export const verifyPaystackPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
-    return verifyInput.parse(payload);
-  })
+  .inputValidator((data: unknown) => verifyInput.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { userId } = context;
     const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -287,9 +300,19 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
     }
 
     const currencyOk = !tx?.currency || tx.currency.toUpperCase() === "NGN";
-    if (!body.status || !tx || tx.status !== "success" || tx.amount !== expectedKobo || !currencyOk) {
+    if (
+      !body.status ||
+      !tx ||
+      tx.status !== "success" ||
+      tx.amount !== expectedKobo ||
+      !currencyOk
+    ) {
       const failureStatus =
-        tx?.status === "success" ? "amount_mismatch" : tx?.status === "abandoned" ? "abandoned" : "failed";
+        tx?.status === "success"
+          ? "amount_mismatch"
+          : tx?.status === "abandoned"
+            ? "abandoned"
+            : "failed";
       await supabaseAdmin
         .from("payments")
         .update({ status: failureStatus })

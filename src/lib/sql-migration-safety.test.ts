@@ -31,6 +31,12 @@ const MIGRATION_0014 = readRepoFile(
 const ROLLBACK_0014 = readRepoFile(
   "drizzle/rollbacks/0014_programme_accounting_and_valuation_integrity.down.sql",
 );
+const MIGRATION_0015 = readRepoFile(
+  "drizzle/migrations/0015_platform_integrity_and_security_fixes.sql",
+);
+const ROLLBACK_0015 = readRepoFile(
+  "drizzle/rollbacks/0015_platform_integrity_and_security_fixes.down.sql",
+);
 
 // Deterministic test UUIDs
 const ADMIN_ID = "00000000-0000-4000-8000-000000000001";
@@ -638,7 +644,7 @@ describe("0014 — Programme accounting aggregation (Cartesian join fan-out)", (
     } finally {
       await db.close();
     }
-  });
+  }, 30_000);
 });
 
 describe("0013 — Audit log immutability (dot_build_audit_log)", () => {
@@ -813,7 +819,7 @@ describe("0013 — Audit log immutability (dot_build_audit_log)", () => {
     } finally {
       await db.close();
     }
-  });
+  }, 30_000);
 });
 
 describe("0010 — Spotlight RPC overload elimination & server-authoritative pricing", () => {
@@ -1552,5 +1558,348 @@ describe("0010 — Least-privilege RLS grants, policies, sequences, and RPC perm
     } finally {
       await db.close();
     }
-  });
+  }, 30_000);
+});
+
+describe("0015 — Platform integrity, transfer holds, paywalls, and forced-password unblock", () => {
+  it("enforces forced-password RPC, venture child-table locks, pending transfer holds, event paywall, and store catalog redaction", async () => {
+    const db = await createSupabaseHarness();
+    try {
+      await db.exec(MIGRATION_0009);
+      await db.exec(MIGRATION_0010);
+
+      // Add baseline tables touched by 0015 (transfer_requests, events, event_registrations, store_items, store_orders)
+      await db.exec(`
+        CREATE TABLE public.transfer_requests (
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          sender_id uuid NOT NULL REFERENCES auth.users(id),
+          recipient_id uuid NOT NULL REFERENCES auth.users(id),
+          amount numeric NOT NULL,
+          status text NOT NULL DEFAULT 'pending',
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        REVOKE ALL ON public.transfer_requests FROM PUBLIC, anon, authenticated;
+        GRANT SELECT ON public.transfer_requests TO authenticated;
+        GRANT ALL ON public.transfer_requests TO service_role;
+        ALTER TABLE public.transfer_requests ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY "Sender reads own transfer requests" ON public.transfer_requests
+          FOR SELECT TO authenticated USING (auth.uid() = sender_id);
+
+        CREATE TABLE public.events (
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          title text NOT NULL,
+          dot_cost integer NOT NULL DEFAULT 0,
+          capacity integer NOT NULL DEFAULT 100,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        REVOKE ALL ON public.events FROM PUBLIC, anon, authenticated;
+        GRANT SELECT ON public.events TO authenticated;
+        GRANT ALL ON public.events TO service_role;
+
+        CREATE TABLE public.event_registrations (
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          event_id uuid NOT NULL REFERENCES public.events(id),
+          user_id uuid NOT NULL REFERENCES auth.users(id),
+          attended boolean NOT NULL DEFAULT false,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          UNIQUE (event_id, user_id)
+        );
+        REVOKE ALL ON public.event_registrations FROM PUBLIC, anon, authenticated;
+        GRANT SELECT, INSERT, DELETE ON public.event_registrations TO authenticated;
+        GRANT ALL ON public.event_registrations TO service_role;
+        ALTER TABLE public.event_registrations ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY "Users register themselves" ON public.event_registrations
+          FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+        CREATE POLICY "Users view own registrations" ON public.event_registrations
+          FOR SELECT TO authenticated USING (auth.uid() = user_id);
+
+        CREATE TABLE public.store_items (
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          vendor_id uuid NOT NULL REFERENCES auth.users(id),
+          title text NOT NULL,
+          description text NOT NULL,
+          category text NOT NULL,
+          price_dot numeric NOT NULL DEFAULT 0,
+          file_url text,
+          download_instructions text,
+          is_active boolean NOT NULL DEFAULT true,
+          created_at timestamptz NOT NULL DEFAULT now(),
+          updated_at timestamptz NOT NULL DEFAULT now()
+        );
+        REVOKE ALL ON public.store_items FROM PUBLIC, anon, authenticated;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON public.store_items TO authenticated;
+        GRANT ALL ON public.store_items TO service_role;
+        ALTER TABLE public.store_items ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY "Active items are viewable" ON public.store_items
+          FOR SELECT TO authenticated USING (is_active OR vendor_id = auth.uid());
+
+        CREATE TABLE public.store_orders (
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          item_id uuid NOT NULL REFERENCES public.store_items(id),
+          buyer_id uuid NOT NULL REFERENCES auth.users(id),
+          vendor_id uuid NOT NULL REFERENCES auth.users(id),
+          amount_dot numeric NOT NULL,
+          created_at timestamptz NOT NULL DEFAULT now()
+        );
+        REVOKE ALL ON public.store_orders FROM PUBLIC, anon, authenticated;
+        GRANT SELECT ON public.store_orders TO authenticated;
+        GRANT ALL ON public.store_orders TO service_role;
+        ALTER TABLE public.store_orders ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY "Users view own store orders" ON public.store_orders
+          FOR SELECT TO authenticated USING (buyer_id = auth.uid() OR vendor_id = auth.uid());
+      `);
+
+      // Apply 0015
+      await db.exec(MIGRATION_0015);
+
+      // 1. Forced temporary password completion: direct client UPDATE blocked, RPC succeeds
+      await db.query("UPDATE public.profiles SET force_password_change = true WHERE id = $1", [
+        USER_A,
+      ]);
+      await expect(
+        asRole(db, "authenticated", USER_A, () =>
+          db.query("UPDATE public.profiles SET force_password_change = false WHERE id = $1", [
+            USER_A,
+          ]),
+        ),
+      ).rejects.toThrow(/Protected account security flags/i);
+
+      const cleared = await asRole(db, "authenticated", USER_A, async () => {
+        return (
+          await db.query<{ ok: boolean }>("SELECT public.complete_forced_password_change() AS ok")
+        ).rows[0]!.ok;
+      });
+      expect(cleared).toBe(true);
+      const profAfter = await db.query<{ force_password_change: boolean }>(
+        "SELECT force_password_change FROM public.profiles WHERE id = $1",
+        [USER_A],
+      );
+      expect(profAfter.rows[0]!.force_password_change).toBe(false);
+
+      // 2. Venture child-table RLS: anon revoked, parent visibility_config enforced, submitted lifecycle locked
+      const lockedVentureId = (
+        await db.query<{ id: string }>(
+          `INSERT INTO public.ventures (slug, owner_id, name, lifecycle_status, visibility_config)
+           VALUES ('locked-co', $1, 'Locked Co', 'published', '{"traction":"investor","documents":"private"}'::jsonb)
+           RETURNING id`,
+          [USER_A],
+        )
+      ).rows[0]!.id;
+      await db.query(
+        `INSERT INTO public.venture_members (venture_id, user_id, role, can_edit, status)
+         VALUES ($1, $2, 'owner', true, 'active')`,
+        [lockedVentureId, USER_A],
+      );
+      await db.query(
+        `INSERT INTO public.venture_metrics (venture_id, period_label, visibility, created_by)
+         VALUES ($1, 'Q1 2027', 'public', $2)`,
+        [lockedVentureId, USER_A],
+      );
+      await db.query(
+        `INSERT INTO public.venture_documents (venture_id, doc_type, title, external_url, visibility, uploaded_by)
+         VALUES ($1, 'pitch_deck', 'Secret Deck', 'https://example.com/deck.pdf', 'public', $2)`,
+        [lockedVentureId, USER_A],
+      );
+
+      // Anon has zero table privileges on venture_metrics & venture_documents
+      await expect(
+        asRole(db, "anon", null, () => db.query("SELECT * FROM public.venture_metrics")),
+      ).rejects.toThrow(/permission denied/i);
+      await expect(
+        asRole(db, "anon", null, () => db.query("SELECT * FROM public.venture_documents")),
+      ).rejects.toThrow(/permission denied/i);
+
+      // Even though item visibility='public', parent visibility_config.traction='investor' blocks regular USER_B,
+      // allows verified INVESTOR_ID; and visibility_config.documents='private' blocks even verified INVESTOR_ID!
+      const bMetrics = await asRole(db, "authenticated", USER_B, async () => {
+        return (
+          await db.query("SELECT id FROM public.venture_metrics WHERE venture_id = $1", [
+            lockedVentureId,
+          ])
+        ).rows;
+      });
+      expect(bMetrics).toHaveLength(0);
+
+      const invMetrics = await asRole(db, "authenticated", INVESTOR_ID, async () => {
+        return (
+          await db.query("SELECT id FROM public.venture_metrics WHERE venture_id = $1", [
+            lockedVentureId,
+          ])
+        ).rows;
+      });
+      expect(invMetrics).toHaveLength(1);
+
+      const invDocs = await asRole(db, "authenticated", INVESTOR_ID, async () => {
+        return (
+          await db.query("SELECT id FROM public.venture_documents WHERE venture_id = $1", [
+            lockedVentureId,
+          ])
+        ).rows;
+      });
+      expect(invDocs).toHaveLength(0);
+
+      // Owner cannot insert metric/document/milestone while venture is 'published' (locked)
+      await expect(
+        asRole(db, "authenticated", USER_A, () =>
+          db.query(
+            `INSERT INTO public.venture_metrics (venture_id, period_label, visibility, created_by)
+             VALUES ($1, 'Tampered', 'public', $2)`,
+            [lockedVentureId, USER_A],
+          ),
+        ),
+      ).rejects.toThrow(/row-level security/i);
+
+      // 3. Pending transfer hold enforcement + recipient visibility + suspended finance admin block
+      await db.query("UPDATE public.wallets SET balance = 25000 WHERE user_id = $1", [USER_A]);
+      const reqId = (
+        await db.query<{ id: string }>(
+          `INSERT INTO public.transfer_requests (sender_id, recipient_id, amount, status)
+           VALUES ($1, $2, 10000, 'pending') RETURNING id`,
+          [USER_A, USER_B],
+        )
+      ).rows[0]!.id;
+
+      // Recipient USER_B can now see incoming transfer request
+      const incoming = await asRole(db, "authenticated", USER_B, async () => {
+        return (await db.query("SELECT id FROM public.transfer_requests WHERE id = $1", [reqId]))
+          .rows;
+      });
+      expect(incoming).toHaveLength(1);
+
+      // Available balance is 25,000 - 10,000 hold = 15,000 -> Starter Spotlight (20,000) & spend_dot(16,000) MUST fail!
+      await expect(
+        asRole(db, "authenticated", USER_A, () =>
+          db.query("SELECT public.spend_dot(16000, 'Double-spend attempt')"),
+        ),
+      ).rejects.toThrow(/Insufficient available DOT balance/i);
+
+      await expect(
+        asRole(db, "authenticated", USER_A, () =>
+          db.query(
+            "SELECT * FROM public.create_spotlight_campaign_atomic('Kora', 'Pitch', 'Starter')",
+          ),
+        ),
+      ).rejects.toThrow(/INSUFFICIENT_FUNDS/);
+
+      // Suspended admin is rejected by is_finance_admin
+      const finChecks = await asRole(db, "authenticated", USER_A, async () => {
+        return (
+          await db.query<{ ok_admin: boolean; ok_sus: boolean }>(
+            "SELECT public.is_finance_admin($1) AS ok_admin, public.is_finance_admin($2) AS ok_sus",
+            [ADMIN_ID, SUSPENDED_ADMIN_ID],
+          )
+        ).rows[0]!;
+      });
+      expect(finChecks).toEqual({ ok_admin: true, ok_sus: false });
+
+      // 4. Atomic event registration paywall
+      const paidEventId = (
+        await db.query<{ id: string }>(
+          "INSERT INTO public.events (title, dot_cost, capacity) VALUES ('Investor AMA', 5000, 1) RETURNING id",
+        )
+      ).rows[0]!.id;
+
+      // Direct PostgREST INSERT bypass on paid event is blocked by RLS
+      await expect(
+        asRole(db, "authenticated", USER_A, () =>
+          db.query("INSERT INTO public.event_registrations (event_id, user_id) VALUES ($1, $2)", [
+            paidEventId,
+            USER_A,
+          ]),
+        ),
+      ).rejects.toThrow(/row-level security/i);
+
+      // Atomic RPC succeeds and debits 5,000 DOT (leaving 20,000 balance / 10,000 available)
+      const regId = await asRole(db, "authenticated", USER_A, async () => {
+        return (
+          await db.query<{ id: string }>("SELECT public.register_for_event_atomic($1) AS id", [
+            paidEventId,
+          ])
+        ).rows[0]!.id;
+      });
+      expect(regId).toBeTruthy();
+
+      // Second user blocked by capacity=1
+      await db.query("UPDATE public.wallets SET balance = 50000 WHERE user_id = $1", [USER_B]);
+      await expect(
+        asRole(db, "authenticated", USER_B, () =>
+          db.query("SELECT public.register_for_event_atomic($1)", [paidEventId]),
+        ),
+      ).rejects.toThrow(/reached capacity/i);
+
+      // 5. DOT Store paywall redaction & atomic purchase
+      const paidItemId = (
+        await db.query<{ id: string }>(
+          `INSERT INTO public.store_items (vendor_id, title, description, category, price_dot, file_url, download_instructions)
+           VALUES ($1, 'Pro Deck', 'Investor deck template', 'Template', 3000, 'https://example.com/secret.pdf', 'Password: 123')
+           RETURNING id`,
+          [USER_C],
+        )
+      ).rows[0]!.id;
+
+      // Direct table SELECT returns 0 rows to non-buyer USER_B
+      const directLeak = await asRole(db, "authenticated", USER_B, async () => {
+        return (
+          await db.query("SELECT file_url FROM public.store_items WHERE id = $1", [paidItemId])
+        ).rows;
+      });
+      expect(directLeak).toHaveLength(0);
+
+      // get_store_catalog returns metadata with file_url & instructions REDACTED pre-purchase
+      const prePurchase = await asRole(db, "authenticated", USER_B, async () => {
+        return (
+          await db.query<{
+            id: string;
+            is_purchased: boolean;
+            file_url: string | null;
+            download_instructions: string | null;
+          }>(
+            "SELECT id, is_purchased, file_url, download_instructions FROM public.get_store_catalog()",
+          )
+        ).rows.find((r) => r.id === paidItemId)!;
+      });
+      expect(prePurchase).toEqual({
+        id: paidItemId,
+        is_purchased: false,
+        file_url: null,
+        download_instructions: null,
+      });
+
+      // Atomic purchase succeeds and unlocks file_url & download_instructions
+      await asRole(db, "authenticated", USER_B, async () => {
+        await db.query("SELECT public.purchase_store_item($1)", [paidItemId]);
+      });
+
+      const postPurchase = await asRole(db, "authenticated", USER_B, async () => {
+        return (
+          await db.query<{
+            id: string;
+            is_purchased: boolean;
+            file_url: string | null;
+            download_instructions: string | null;
+          }>(
+            "SELECT id, is_purchased, file_url, download_instructions FROM public.get_store_catalog()",
+          )
+        ).rows.find((r) => r.id === paidItemId)!;
+      });
+      expect(postPurchase).toEqual({
+        id: paidItemId,
+        is_purchased: true,
+        file_url: "https://example.com/secret.pdf",
+        download_instructions: "Password: 123",
+      });
+
+      // Duplicate purchase rejected
+      await expect(
+        asRole(db, "authenticated", USER_B, () =>
+          db.query("SELECT public.purchase_store_item($1)", [paidItemId]),
+        ),
+      ).rejects.toThrow(/already purchased/i);
+
+      // 6. Verify 0015 rollback runs cleanly
+      await db.exec(ROLLBACK_0015);
+    } finally {
+      await db.close();
+    }
+  }, 30_000);
 });

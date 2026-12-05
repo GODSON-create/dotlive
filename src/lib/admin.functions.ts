@@ -2,6 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+function unwrapPayload(data: unknown): unknown {
+  return data && typeof data === "object" && "data" in data
+    ? (data as { data: unknown }).data
+    : data;
+}
+
 const adminRole = z.enum(["admin", "super_admin"]);
 
 const elevateInput = z.object({
@@ -23,10 +29,7 @@ const revokeInput = z.object({
  */
 export const elevateUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
-    return elevateInput.parse(payload);
-  })
+  .inputValidator((data: unknown) => elevateInput.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.rpc("elevate_user_to_admin", {
       _target_user_id: data.targetUserId,
@@ -40,10 +43,7 @@ export const elevateUser = createServerFn({ method: "POST" })
 /** Revoke an admin role from a user. Super admins only; cannot revoke self. */
 export const revokeAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
-    return revokeInput.parse(payload);
-  })
+  .inputValidator((data: unknown) => revokeInput.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.rpc("revoke_admin_role", {
       _target_user_id: data.targetUserId,
@@ -55,9 +55,8 @@ export const revokeAdmin = createServerFn({ method: "POST" })
   });
 
 /**
- * One-time bootstrap: the first authenticated user can claim the Super Admin
- * role, but only while no super admin exists yet. Uses the service-role-only
- * bootstrap_super_admin function via the admin client.
+ * One-time bootstrap: the first authenticated active user can claim the Super Admin
+ * role, but only while no super admin exists yet.
  */
 export const claimSuperAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -67,7 +66,14 @@ export const claimSuperAdmin = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Guard: refuse if a super admin already exists.
+    const { data: callerProfile, error: profErr } = await supabaseAdmin
+      .from("profiles")
+      .select("suspended")
+      .eq("id", context.userId)
+      .maybeSingle();
+    if (profErr) throw new Error(profErr.message);
+    if (callerProfile?.suspended) throw new Error("Suspended accounts cannot claim admin roles");
+
     const { count, error: countErr } = await supabaseAdmin
       .from("user_roles")
       .select("id", { count: "exact", head: true })
@@ -84,26 +90,43 @@ const adminUpdateUserInput = z.object({
   targetUserId: z.string().uuid(),
   verified: z.boolean().optional(),
   suspended: z.boolean().optional(),
-  roles: z.array(z.enum(["founder","builder","vendor","community_leader","investor","capital_partner","admin","super_admin","moderator"])).optional(),
+  roles: z
+    .array(
+      z.enum([
+        "founder",
+        "builder",
+        "vendor",
+        "community_leader",
+        "investor",
+        "capital_partner",
+        "admin",
+        "super_admin",
+        "moderator",
+      ]),
+    )
+    .optional(),
   reason: z.string().trim().max(500).optional(),
 });
 
 export const adminUpdateUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
-    return adminUpdateUserInput.parse(payload);
-  })
+  .inputValidator((data: unknown) => adminUpdateUserInput.parse(unwrapPayload(data)))
   .handler(async ({ data, context }) => {
     const callerId = context.userId;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // 1. Check if caller is indeed admin or super_admin
-    const { data: callerRolesRow } = await supabaseAdmin
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", callerId);
-    
+    // 1. Verify caller is an active (non-suspended) admin or super_admin
+    const [{ data: callerProfile, error: callerProfErr }, { data: callerRolesRow }] =
+      await Promise.all([
+        supabaseAdmin.from("profiles").select("suspended").eq("id", callerId).maybeSingle(),
+        supabaseAdmin.from("user_roles").select("role").eq("user_id", callerId),
+      ]);
+
+    if (callerProfErr) throw new Error(callerProfErr.message);
+    if (callerProfile?.suspended) {
+      throw new Error("Suspended accounts cannot perform administrative actions");
+    }
+
     const callerRoles = (callerRolesRow || []).map((r) => r.role);
     const isCallerAdmin = callerRoles.includes("admin") || callerRoles.includes("super_admin");
     const isCallerSuperAdmin = callerRoles.includes("super_admin");
@@ -119,7 +142,7 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
       .eq("id", data.targetUserId)
       .maybeSingle();
 
-    if (targetProfileErr) throw targetProfileErr;
+    if (targetProfileErr) throw new Error(targetProfileErr.message);
     if (!targetProfile) throw new Error("Target user profile not found");
 
     const { data: targetRolesRow, error: targetRolesErr } = await supabaseAdmin
@@ -127,16 +150,14 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
       .select("role")
       .eq("user_id", data.targetUserId);
 
-    if (targetRolesErr) throw targetRolesErr;
+    if (targetRolesErr) throw new Error(targetRolesErr.message);
     const targetRoles = (targetRolesRow || []).map((r) => r.role);
     const isTargetSuperAdmin = targetRoles.includes("super_admin");
 
-    // Prevent non-super-admins from modifying or suspending a Super Admin
     if (isTargetSuperAdmin && !isCallerSuperAdmin) {
       throw new Error("Only Super Admins can modify a Super Admin account");
     }
 
-    // Prevent a Super Admin from suspending themselves or stripping their own super_admin role
     if (data.targetUserId === callerId) {
       if (data.suspended === true) {
         throw new Error("You cannot suspend your own account");
@@ -146,8 +167,8 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
       }
     }
 
-    // 3. Prepare updates
-    const updates: Record<string, any> = {};
+    // 3. Prepare & apply profile updates
+    const updates: { verified?: boolean; suspended?: boolean } = {};
     if (data.verified !== undefined) updates.verified = data.verified;
     if (data.suspended !== undefined) updates.suspended = data.suspended;
 
@@ -157,20 +178,18 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
       roles: targetRoles,
     };
 
-    // Apply profile updates
     if (Object.keys(updates).length > 0) {
       const { error: profileUpdateErr } = await supabaseAdmin
         .from("profiles")
-        .update(updates as never)
+        .update(updates)
         .eq("id", data.targetUserId);
-      if (profileUpdateErr) throw profileUpdateErr;
+      if (profileUpdateErr) throw new Error(profileUpdateErr.message);
     }
 
     // Apply role updates if provided
     let finalRoles = targetRoles;
     if (data.roles !== undefined) {
       const nextRoles = Array.from(new Set(data.roles));
-      // Guard admin, super_admin, and moderator mutations strictly to super_admin
       const isModifyingPrivilegedRoles =
         nextRoles.includes("admin") !== targetRoles.includes("admin") ||
         nextRoles.includes("super_admin") !== targetRoles.includes("super_admin") ||
@@ -180,7 +199,6 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
         throw new Error("Only Super Admins can grant or revoke administrative or moderator roles");
       }
 
-      // Compute diff so we never leave the target temporarily empty-handed on partial error
       const toAdd = nextRoles.filter((r) => !targetRoles.includes(r));
       const toRemove = targetRoles.filter((r) => !nextRoles.includes(r));
 
@@ -188,7 +206,7 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
         const { error: insertRolesErr } = await supabaseAdmin
           .from("user_roles")
           .insert(toAdd.map((r) => ({ user_id: data.targetUserId, role: r })));
-        if (insertRolesErr) throw insertRolesErr;
+        if (insertRolesErr) throw new Error(insertRolesErr.message);
       }
 
       if (toRemove.length > 0) {
@@ -197,30 +215,35 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
           .delete()
           .eq("user_id", data.targetUserId)
           .in("role", toRemove);
-        if (deleteRolesErr) throw deleteRolesErr;
+        if (deleteRolesErr) throw new Error(deleteRolesErr.message);
       }
 
       finalRoles = nextRoles;
 
-      // Mirror role diffs into role_audit_log
+      // Mirror role diffs into role_audit_log using exact table schema columns
       const roleAuditRows = [
         ...toAdd.map((r) => ({
-          actor_id: callerId,
+          assigned_by: callerId,
           target_user_id: data.targetUserId,
-          role: r,
+          previous_role: targetRoles.join(",") || null,
+          new_role: r,
           action: "granted",
           reason: data.reason ?? "Admin user role update",
         })),
         ...toRemove.map((r) => ({
-          actor_id: callerId,
+          assigned_by: callerId,
           target_user_id: data.targetUserId,
-          role: r,
+          previous_role: r,
+          new_role: nextRoles.join(",") || "none",
           action: "revoked",
           reason: data.reason ?? "Admin user role update",
         })),
       ];
       if (roleAuditRows.length > 0) {
-        await supabaseAdmin.from("role_audit_log").insert(roleAuditRows as never);
+        const { error: roleAuditErr } = await supabaseAdmin
+          .from("role_audit_log")
+          .insert(roleAuditRows);
+        if (roleAuditErr) throw new Error(roleAuditErr.message);
       }
     }
 
@@ -231,18 +254,16 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
     };
 
     // 4. Log to admin_audit_log
-    const { error: auditErr } = await supabaseAdmin
-      .from("admin_audit_log")
-      .insert({
-        admin_id: callerId,
-        action: "admin_update_user",
-        target_user_id: data.targetUserId,
-        reason: data.reason ?? "Admin user profile update",
-        before_value: JSON.stringify(beforeValue),
-        after_value: JSON.stringify(afterValue),
-      });
+    const { error: auditErr } = await supabaseAdmin.from("admin_audit_log").insert({
+      admin_id: callerId,
+      action: "admin_update_user",
+      target_user_id: data.targetUserId,
+      reason: data.reason ?? "Admin user profile update",
+      before_value: JSON.stringify(beforeValue),
+      after_value: JSON.stringify(afterValue),
+    });
 
-    if (auditErr) throw auditErr;
+    if (auditErr) throw new Error(auditErr.message);
 
     return { ok: true };
   });
