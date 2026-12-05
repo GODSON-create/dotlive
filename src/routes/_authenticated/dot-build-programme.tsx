@@ -533,7 +533,7 @@ function DotBuildProgrammeWorkspace() {
                 <div className="mt-5 grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label>Entry Route</Label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {DOT_BUILD_ENTRY_ROUTES.map((r) => (
                         <button
                           key={r.value}
@@ -553,7 +553,7 @@ function DotBuildProgrammeWorkspace() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label>Builder Role</Label>
                       <select
@@ -601,7 +601,7 @@ function DotBuildProgrammeWorkspace() {
                     </select>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label>Weekly Hours</Label>
                       <Input
@@ -1501,7 +1501,7 @@ function DotBuildProgrammeWorkspace() {
                     </p>
                   ) : (
                     <div className="space-y-3 text-xs">
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
                           <p className="font-mono text-[10px] text-white/55">Readiness</p>
                           <p className="mt-0.5 font-semibold text-white">

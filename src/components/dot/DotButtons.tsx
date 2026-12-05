@@ -150,7 +150,7 @@ export function EditorialStamp({
   );
 }
 
-/** Smooth viewport-aware staggered entrance reveal */
+/** Smooth progressive viewport-aware entrance reveal (always visible in SSR / crawlers) */
 export function RevealSection({
   children,
   delayMs = 0,
@@ -161,23 +161,25 @@ export function RevealSection({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return;
-    }
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= window.innerHeight * 0.96) return;
+
+    setHidden(true);
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          setVisible(true);
+          setHidden(false);
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" },
+      { threshold: 0.04, rootMargin: "0px 0px -20px 0px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -189,7 +191,7 @@ export function RevealSection({
       style={{ transitionDelay: `${delayMs}ms` }}
       className={cn(
         "transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
-        visible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0",
+        hidden ? "translate-y-4 opacity-0" : "translate-y-0 opacity-100",
         className,
       )}
     >

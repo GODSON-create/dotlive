@@ -82,9 +82,12 @@ export function SiteHeader() {
 
       {/* Floating frosted glass mobile menu sheet */}
       <div
+        aria-hidden={!open}
         className={cn(
           "mx-auto max-w-6xl overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden",
-          open ? "mt-2 max-h-[420px] opacity-100" : "max-h-0 opacity-0 pointer-events-none",
+          open
+            ? "visible mt-2 max-h-[420px] opacity-100"
+            : "invisible max-h-0 opacity-0 pointer-events-none",
         )}
       >
         <nav

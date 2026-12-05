@@ -135,7 +135,7 @@ export function HeroBentoShowcase() {
         </div>
 
         {/* Interactive 5-Card Radial Fan rising cleanly without focus-scroll clipping */}
-        <div className="relative -mx-3 mt-6 flex h-[156px] items-end justify-center pt-4">
+        <div className="relative -mx-2 mt-6 flex h-[150px] items-end justify-center pt-4 sm:-mx-3 sm:h-[156px]">
           <div className="relative flex items-end justify-center">
             {LIFECYCLE_FAN.map((item, idx) => {
               const isSelected = idx === activeCard;
@@ -148,7 +148,7 @@ export function HeroBentoShowcase() {
                   onClick={() => setActiveCard(idx)}
                   aria-label={`Inspect stage ${item.code} ${item.label}`}
                   className={cn(
-                    "relative -mx-3.5 flex h-[132px] w-[86px] flex-col justify-between rounded-[18px] border bg-gradient-to-b p-3 text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bento-volt sm:w-[92px]",
+                    "relative -mx-2.5 flex h-[120px] w-[70px] flex-col justify-between rounded-[16px] border bg-gradient-to-b p-2.5 text-left transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bento-volt sm:-mx-3.5 sm:h-[132px] sm:w-[92px] sm:rounded-[18px] sm:p-3",
                     item.bg,
                     item.angle,
                     isSelected
@@ -163,10 +163,12 @@ export function HeroBentoShowcase() {
                     <SparkHallmark className={cn("size-3", item.accent)} />
                   </div>
                   <div>
-                    <p className="font-display text-xs font-bold text-white">{item.label}</p>
+                    <p className="truncate font-display text-[11px] font-bold text-white sm:text-xs">
+                      {item.label}
+                    </p>
                     <span
                       className={cn(
-                        "mt-1.5 block h-1 w-8 rounded-full",
+                        "mt-1.5 block h-1 w-7 rounded-full sm:w-8",
                         isSelected ? "bg-bento-volt" : "bg-white/20",
                       )}
                     />
@@ -198,7 +200,7 @@ export function HeroBentoShowcase() {
             {/* Obsidian disc */}
             <div className="absolute right-8 top-6 flex size-14 items-center justify-center rounded-full border-2 border-white/25 bg-bento-dark shadow-[0_6px_0_0_#070a09] transition-transform duration-500 group-hover:-rotate-12">
               <div className="flex size-8 items-center justify-center rounded-full border border-dashed border-bento-volt/70 font-mono text-[9px] font-bold text-bento-volt">
-                AVA
+                DOT
               </div>
             </div>
           </div>
