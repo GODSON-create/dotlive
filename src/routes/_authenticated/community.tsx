@@ -16,7 +16,7 @@ import { COMMUNITY_TYPES, COMMUNITY_TYPE_LABELS, type CommunityType } from "@/li
 import { EmptyState } from "@/components/dot/DotPrimitives";
 
 export const Route = createFileRoute("/_authenticated/community")({
-  head: () => ({ meta: [{ title: "Community OS — DOT" }] }),
+  head: () => ({ meta: [{ title: "Community OS — BUILD" }] }),
   component: CommunityPage,
 });
 
@@ -145,7 +145,7 @@ function CommunityPage() {
         <EmptyState
           icon={Lock}
           title="Community Leader role required"
-          description="Enable the Community Leader role from your profile menu to launch and manage a founder hub, or explore existing DOT communities."
+          description="Enable the Community Leader role from your profile menu to launch and manage a founder hub, or explore existing BUILD communities."
           action={
             <Button variant="default" className="rounded-full" asChild>
               <Link to="/explore-communities">Explore communities</Link>
@@ -188,7 +188,7 @@ function CommunityPage() {
             <div className="space-y-2">
               <Label htmlFor="vis">Who can join</Label>
               <select id="vis" value={visibility} onChange={(e) => setVisibility(e.target.value as "public" | "invite_only")} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="public">Anyone on DOT</option>
+                <option value="public">Anyone on BUILD</option>
                 <option value="invite_only">Invite link only</option>
               </select>
             </div>

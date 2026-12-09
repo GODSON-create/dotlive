@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Logo } from "@/components/site/Logo";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { EcosystemSwitcher } from "@/components/site/EcosystemSwitcher";
+import { InstallBuildCard } from "@/components/pwa/InstallBuildCard";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { KineticBackdrop } from "@/components/site/KineticBackdrop";
 import {
@@ -19,17 +21,17 @@ import {
 export const Route = createFileRoute("/start")({
   head: () => ({
     meta: [
-      { title: "Start on DOT — Build Better. Build Faster." },
+      { title: "Get BUILD — BUILD by DOT | Install or Launch on Web & Mobile" },
       {
         name: "description",
         content:
-          "Create one free DOT account to build stronger ventures, track business intelligence, collaborate with peers, and prepare for investor discovery on FINDR.",
+          "Get BUILD by DOT — launch on the web or install BUILD on desktop and mobile to structure ventures, run GRIOT AI readiness diagnostics, and connect on FINDR.",
       },
-      { property: "og:title", content: "Start on DOT — Venture Building & Capital Platform" },
+      { property: "og:title", content: "Get BUILD — BUILD by DOT" },
       {
         property: "og:description",
         content:
-          "Build better. Build faster. Create your free DOT account to structure your venture and connect with investors and communities.",
+          "Build better. Build faster. Install or launch BUILD by DOT with your unified DOT ecosystem account.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -42,22 +44,22 @@ const STEPS = [
   {
     num: "№01",
     icon: SignFoundry,
-    title: "Create your free DOT account",
-    body: "Access venture tools, Foundries, communities, and investor discovery from one integrated workspace.",
+    title: "Create your BUILD account",
+    body: "Sign in with one unified DOT ecosystem identity across BUILD web, installed PWA, and mobile.",
     style: "dark" as const,
   },
   {
     num: "№02",
     icon: SignRegistry,
-    title: "Structure your venture workspace",
-    body: "Bring co-founders and builders together to organise your profile, traction evidence, and pitch documents.",
+    title: "Structure your venture in BUILD",
+    body: "Bring co-founders and builders together to organise your venture dossier, traction evidence, and pitch documents.",
     style: "glass" as const,
   },
   {
     num: "№03",
     icon: SignFindr,
     title: "Sharpen readiness & unlock FINDR",
-    body: "Use business intelligence to strengthen execution and submit your venture for discovery on FINDR when ready.",
+    body: "Use GRIOT AI and operational diagnostics inside BUILD, then publish approved ventures for discovery on FINDR.",
     style: "volt" as const,
   },
 ];
@@ -72,9 +74,10 @@ function StartPage() {
         <div className="dot-glass mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full px-4">
           <Logo />
           <div className="flex items-center gap-2">
+            <EcosystemSwitcher compact />
             <ThemeToggle />
             <DotCapsuleButton to="/auth" variant="glass" size="sm">
-              Sign in
+              Sign In
             </DotCapsuleButton>
           </div>
         </div>
@@ -85,27 +88,32 @@ function StartPage() {
           <div className="mx-auto max-w-2xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3.5 py-1.5 text-xs font-semibold text-foreground backdrop-blur-xl">
               <LiveDotSign tone="volt" pulse />
-              <span>Free to join · No payment required</span>
+              <span>Get BUILD by DOT · Web, Desktop &amp; Mobile</span>
               <SparkHallmark className="size-3 text-primary" />
             </span>
 
             <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[3.6rem]">
-              Build better. Build faster. All in one place.
+              Get BUILD. Build better. Build faster.
             </h1>
 
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Create your DOT account to structure your venture, sharpen execution with business intelligence, collaborate with your team, and prepare for investor discovery on FINDR.
+              Launch <strong>BUILD by DOT</strong> directly in your browser or install it as a standalone application on desktop and mobile — powered by your DOT ecosystem identity.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <TactileHeroButton to="/auth" search={{ mode: "signup" }} showCompanion={false}>
-                Create free account
+                Create BUILD account
               </TactileHeroButton>
+              <DotCapsuleButton to="/platform" variant="glass" size="lg" showArrow>
+                Explore BUILD
+              </DotCapsuleButton>
               <DotCapsuleButton to="/auth" variant="glass" size="lg" showArrow diagonal>
-                Sign in
+                Sign In
               </DotCapsuleButton>
             </div>
           </div>
+
+          <InstallBuildCard />
 
           {/* 3-Card Contrasting Onboarding Triad */}
           <ol className="mt-12 grid gap-4 md:grid-cols-3">

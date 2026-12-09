@@ -33,8 +33,8 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Sign in — DOT" },
-      { name: "description", content: "Sign in or create your DOT account." },
+      { title: "Sign In — BUILD" },
+      { name: "description", content: "Sign in or create your BUILD account with your DOT ecosystem identity." },
     ],
   }),
   component: AuthPage,
@@ -146,7 +146,7 @@ function AuthPage() {
           setMode("signin");
           return;
         }
-        toast.success("Account created! Welcome to DOT.");
+        toast.success("Account created! Welcome to BUILD.");
         navigate({ to: nextDest as never, replace: true });
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -299,23 +299,23 @@ function AuthPage() {
               <div className="mb-6 text-center">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-[11px] font-semibold text-primary">
                   <LiveDotSign tone="volt" />
-                  <span>DOT Ecosystem Identity</span>
+                  <span>BUILD by DOT · DOT Ecosystem Identity</span>
                 </div>
                 <h1 className="font-display text-2xl font-extrabold tracking-[-0.025em]">
                   {mode === "signup"
-                    ? "Create your account"
+                    ? "Create your BUILD account"
                     : mode === "forgot"
                       ? "Reset password"
                       : mode === "otp"
                         ? "Sign in with email code"
-                        : "Welcome back"}
+                        : "Sign in to BUILD"}
                 </h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {mode === "signup"
-                    ? "Create your unified DOT workspace identity"
+                    ? "One DOT ecosystem identity for BUILD on web, desktop, and mobile"
                     : mode === "forgot"
                       ? "We'll email you a reset link"
-                      : "DOT Venture Building & Capital Platform"}
+                      : "Venture-building & execution application"}
                 </p>
               </div>
 
@@ -446,7 +446,7 @@ function AuthPage() {
                       Sign in with a one-time code instead
                     </button>
                     <p className="text-muted-foreground">
-                      New to DOT?{" "}
+                      New to BUILD?{" "}
                       <button
                         onClick={() => setMode("signup")}
                         className="font-medium text-primary hover:underline"

@@ -146,7 +146,7 @@ export function MobileBridge() {
     >
       <div className="flex items-center gap-2">
         <WifiOff className="size-3.5 shrink-0" />
-        <span>You are offline. Changes require an active connection to sync with DOT.</span>
+        <span>You are offline. Changes require an active connection to sync with BUILD.</span>
       </div>
       <button
         type="button"

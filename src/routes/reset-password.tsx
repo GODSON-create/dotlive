@@ -10,7 +10,7 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
-    meta: [{ title: "Reset password — DOT" }],
+    meta: [{ title: "Reset Password — BUILD" }],
   }),
   component: ResetPassword,
 });

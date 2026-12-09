@@ -13,7 +13,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/sessions")({
   head: () => ({
     meta: [
-      { title: "Founder Sessions — DOT" },
+      { title: "Founder Sessions — BUILD" },
       {
         name: "description",
         content: "Register for live founder sessions with operators and investors.",

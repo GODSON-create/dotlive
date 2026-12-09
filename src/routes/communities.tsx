@@ -5,16 +5,16 @@ import { TactileHeroButton } from "@/components/dot/DotButtons";
 export const Route = createFileRoute("/communities")({
   head: () => ({
     meta: [
-      { title: "Communities & Leaders — DOT | Venture Building & Capital Platform" },
+      { title: "Communities & Leaders — BUILD by DOT" },
       {
         name: "description",
         content:
-          "Join campus hubs, city chapters, industry circles, and execution Foundries on DOT — free for builders and founders, with dedicated tools for community leaders.",
+          "Join campus hubs, city chapters, industry circles, and execution Foundries in BUILD by DOT — free for builders and founders, with dedicated tools for community leaders.",
       },
-      { property: "og:title", content: "Communities — DOT Venture Building & Capital Platform" },
+      { property: "og:title", content: "Communities — BUILD by DOT" },
       {
         property: "og:description",
-        content: "Build better and build faster alongside peers, builders, institutions, and community leaders on DOT.",
+        content: "Build better and build faster alongside peers, builders, institutions, and community leaders in BUILD.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -59,14 +59,14 @@ const features = [
 function CommunitiesPage() {
   return (
     <PageShell
-      eyebrow="Communities & Leaders"
+      eyebrow="Communities & Leaders · BUILD"
       title="Build faster alongside peers, builders, and community leaders"
-      intro="Join free founder and builder communities across campuses, cities, sectors, and execution Foundries — or lead a local ecosystem directly on DOT."
+      intro="Join free founder and builder communities across campuses, cities, sectors, and execution Foundries — or lead a local chapter directly inside BUILD."
     >
       <FeatureGrid items={features} />
       <div className="mt-12 flex justify-center">
         <TactileHeroButton to="/auth" showCompanion={false}>
-          Join DOT communities
+          Join BUILD communities
         </TactileHeroButton>
       </div>
     </PageShell>

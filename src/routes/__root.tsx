@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRouterState } from "@tanstack/react-router";
 import { captureAttribution, claimAttribution } from "@/lib/attribution";
 import { MobileBridge } from "@/lib/mobile/MobileBridge";
+import { PwaLifecycle } from "@/lib/pwa";
 
 function NotFoundComponent() {
   return (
@@ -33,7 +34,7 @@ function NotFoundComponent() {
             to="/dashboard"
             className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Open workspace
+            Open BUILD
           </Link>
           <Link
             to="/"
@@ -90,30 +91,37 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "DOT — Venture Building & Capital Platform | Build Better. Build Faster." },
+      { title: "BUILD by DOT — Venture-Building & Execution Application" },
       {
         name: "description",
         content:
-          "Build better. Build faster. DOT brings venture development, business intelligence, FINDR discovery, collaboration, and capital access into one integrated platform for founders and investors.",
+          "Build better. Build faster. BUILD by DOT is the venture-building and execution application within the DOT ecosystem — uniting venture workspaces, GRIOT AI, FINDR discovery, and AURION capital infrastructure.",
       },
-      { name: "author", content: "DOT" },
-      { property: "og:title", content: "DOT — Venture Building & Capital Platform" },
+      { name: "application-name", content: "BUILD" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "BUILD" },
+      { name: "theme-color", content: "#07120E" },
+      { name: "author", content: "BUILD by DOT · Avantage Group" },
+      { property: "og:title", content: "BUILD by DOT — Venture-Building & Execution Application" },
       {
         property: "og:description",
         content:
-          "Build better. Build faster. One integrated platform for venture development, business intelligence, discovery, collaboration, and capital access.",
+          "Build better. Build faster. Develop ventures, track execution milestones, access GRIOT AI, and connect with investors on FINDR inside BUILD by DOT.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@DOTafrica" },
-      { name: "twitter:title", content: "DOT — Venture Building & Capital Platform" },
+      { name: "twitter:title", content: "BUILD by DOT — Venture-Building & Execution Application" },
       {
         name: "twitter:description",
         content:
-          "Build better. Build faster. One integrated platform for venture development, business intelligence, discovery, collaboration, and capital access.",
+          "Build better. Build faster. The venture-building and execution application within the DOT ecosystem.",
       },
     ],
     links: [
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -174,6 +182,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <PwaLifecycle />
         <MobileBridge />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />

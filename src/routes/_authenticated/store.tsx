@@ -25,8 +25,8 @@ import {
 export const Route = createFileRoute("/_authenticated/store")({
   head: () => ({
     meta: [
-      { title: "DOT Store — DOT" },
-      { name: "description", content: "Trade templates, prompt packs, courses and toolkits." },
+      { title: "BUILD Store — BUILD" },
+      { name: "description", content: "Trade templates, prompt packs, courses and toolkits in BUILD." },
     ],
   }),
   component: StorePage,
@@ -177,7 +177,7 @@ function StorePage() {
         <div>
           <h1 className="flex items-center gap-2 font-display text-3xl font-bold text-foreground">
             <Store className="size-8 text-primary" />
-            DOT Store
+            BUILD Store
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Acquire templates, ebooks, automations, and toolkits listed in the network.
@@ -225,7 +225,7 @@ function StorePage() {
         </div>
       ) : isError ? (
         <div className="mt-8 rounded-2xl border border-border bg-card p-8 text-center">
-          <p className="text-sm font-medium text-foreground">Could not load DOT Store catalog.</p>
+          <p className="text-sm font-medium text-foreground">Could not load BUILD Store catalog.</p>
           <Button variant="outline" size="sm" className="mt-4" onClick={() => refetch()}>
             Try again
           </Button>

@@ -44,12 +44,12 @@ export function ChallengeJourney({ compact = false }: { compact?: boolean }) {
 
   return <section className={compact ? "mt-6 border-y border-border py-6" : "py-6"}>
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0"><p className="flex items-center gap-2 text-sm text-primary"><CalendarDays className="size-4" />Individual progression</p><h2 className="mt-2 font-display text-2xl font-semibold">DOT Builders Challenge</h2><p className="mt-2 text-sm text-muted-foreground">Your own {enrollment?.duration_days ?? data.settings.duration_days}-day journey, starting only after confirmation.</p></div>
+      <div className="min-w-0"><p className="flex items-center gap-2 text-sm text-primary"><CalendarDays className="size-4" />Individual progression</p><h2 className="mt-2 font-display text-2xl font-semibold">Builders Challenge</h2><p className="mt-2 text-sm text-muted-foreground">Your own {enrollment?.duration_days ?? data.settings.duration_days}-day journey, starting only after confirmation.</p></div>
       {compact && <Button variant="outline" asChild><Link to="/challenge">Open journey <ArrowUpRight /></Link></Button>}
     </div>
     {!enrollment || ["cancelled", "rejected"].includes(enrollment.status) ? <div className="mt-5">
       {enrollment && <p className="mb-3 text-sm text-muted-foreground">Previous request: {enrollment.status}. {enrollment.review_note}</p>}
-      <p className="text-sm">{data.settings.registration_enabled ? "Enrollment requests are open. Payment and sponsorship confirmation are still paused." : "Registration is not open yet. ARISE handles public programme acquisition; DOT is your participant workspace."}</p>
+      <p className="text-sm">{data.settings.registration_enabled ? "Enrollment requests are open. Payment and sponsorship confirmation are still paused." : "Registration is not open yet. ARISE handles public programme acquisition; BUILD is your participant workspace."}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div><Label htmlFor="challenge-pass">Pass type</Label><Select value={pass} onValueChange={(v) => setPass(v === "sponsored" ? "sponsored" : "standard")}><SelectTrigger id="challenge-pass" className="mt-2"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="standard">Founder Pass · USD ${data.settings.standard_price_usd}</SelectItem><SelectItem value="sponsored">Sponsored Pass · USD ${data.settings.sponsored_contribution_usd}</SelectItem></SelectContent></Select></div>
         <div><Label htmlFor="challenge-community">Your community</Label><Select value={community} onValueChange={setCommunity}><SelectTrigger id="challenge-community" className="mt-2"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No community affiliation</SelectItem>{data.communities.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>

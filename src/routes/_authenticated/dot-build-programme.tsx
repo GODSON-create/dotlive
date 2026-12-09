@@ -66,7 +66,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/dot-build-programme")({
   head: () => ({
     meta: [
-      { title: "DOT BUILD 2027 Workspace — DOT" },
+      { title: "DOT BUILD 2027 Workspace — BUILD" },
       {
         name: "description",
         content:

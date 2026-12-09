@@ -388,7 +388,7 @@ export function buildMobilePriorityActions(input: {
     actions.push({
       id: "create-first-venture",
       title: "Launch your first venture workspace",
-      subtitle: "Define your problem, business model, and stage in DOT Build.",
+      subtitle: "Define your problem, business model, and stage in BUILD.",
       ctaLabel: "Create venture",
       targetRoute: "/venture/new",
       category: "venture",

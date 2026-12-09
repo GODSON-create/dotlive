@@ -61,16 +61,16 @@ export const Route = createFileRoute("/scholarship")({
   head: () => ({
     meta: [
       {
-        title: "DOT BUILD 2027 — 10,000 Builders. 90 Days. Build AI-Enabled Ventures | DOT",
+        title: "DOT BUILD 2027 — 10,000 Builders. 90 Days. | BUILD by DOT",
       },
       {
         name: "description",
         content:
-          "DOT BUILD 2027 is a 90-day venture-building programme on DOT equipping 10,000 individual builders with structured courses, GRIOT AI, Ping distribution, and execution discipline.",
+          "DOT BUILD 2027 is a 90-day venture-building programme operated in BUILD by DOT — equipping 10,000 individual builders with structured courses, GRIOT AI, PING by DOT distribution, and execution discipline.",
       },
       {
         property: "og:title",
-        content: "DOT BUILD 2027 — 10,000 Builders. 90 Days. Built Inside DOT.",
+        content: "DOT BUILD 2027 — 10,000 Builders. 90 Days. Operated in BUILD by DOT.",
       },
       {
         property: "og:description",
@@ -95,7 +95,7 @@ const FIVE_PILLARS = [
     code: "02",
     label: "Technology",
     detail:
-      "GRIOT AI access inside DOT alongside Google AI Pro so builders research, architect, and ship faster.",
+      "GRIOT AI access inside BUILD alongside Google AI Pro so builders research, architect, and ship faster.",
   },
   {
     code: "03",
@@ -180,7 +180,7 @@ const BUILD_SPRINTS = [
       "Complete core founder coursework alongside weekly structured build sessions",
       "Map the current manual workflow and quantify real cost, error, or speed losses",
       "Validate pain points directly with operators and prospective customers",
-      "Submit structured assignments and architecture blueprints tracked inside DOT",
+      "Submit structured assignments and architecture blueprints tracked inside BUILD",
     ],
   },
   {
@@ -246,7 +246,7 @@ const FAQS = [
   },
   {
     q: "How is DOT BUILD 2027 delivered — online or in person?",
-    a: "DOT BUILD 2027 is primarily virtual so 10,000 individual builders can participate regardless of location through structured live sessions, assignments, and progress tracking inside DOT. Physical partner hubs are made available in select locations where partner capacity is confirmed, rather than guaranteed in every city.",
+    a: "DOT BUILD 2027 is primarily virtual so 10,000 individual builders can participate regardless of location through structured live sessions, assignments, and progress tracking inside BUILD. Physical partner hubs are made available in select locations where partner capacity is confirmed, rather than guaranteed in every city.",
   },
   {
     q: "What is included in the learning curriculum?",
@@ -266,7 +266,7 @@ const FAQS = [
   },
   {
     q: "If I join as an individual builder (Route B), do I automatically receive equity?",
-    a: "No. Team matching always requires mutual consent from both the individual builder and the venture lead, and forming a team inside DOT does not automatically confer founder status, equity, or ownership rights. Any equity or compensation terms are agreed independently between team members.",
+    a: "No. Team matching always requires mutual consent from both the individual builder and the venture lead, and forming a team inside BUILD does not automatically confer founder status, equity, or ownership rights. Any equity or compensation terms are agreed independently between team members.",
   },
 ] as const;
 
@@ -584,7 +584,7 @@ function DotBuild2027Page() {
                   </h2>
                   <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
                     Designed for 10,000 individual builders to execute simultaneously online inside
-                    DOT, supplemented by physical partner hubs where confirmed capacity is
+                    BUILD, supplemented by physical partner hubs where confirmed capacity is
                     available.
                   </p>
                 </div>
@@ -613,7 +613,7 @@ function DotBuild2027Page() {
                     </h3>
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       Weekly structured build sessions, concrete sprint assignments, and milestone
-                      progress tracking inside DOT keep every builder moving toward verifiable
+                      progress tracking inside BUILD keep every builder moving toward verifiable
                       deliverables.
                     </p>
                   </article>
@@ -781,11 +781,11 @@ function DotBuild2027Page() {
                   <span>One Unified Platform</span>
                 </span>
                 <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
-                  Built on DOT — Powered by Integrated Capabilities
+                  Operated in BUILD by DOT — Connected to the DOT Ecosystem
                 </h2>
                 <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                  Everything builders need works inside DOT as one cohesive environment rather than
-                  disconnected subscriptions.
+                  Every sprint deliverable, venture dossier, and learning module runs inside BUILD,
+                  connected to specialized products across the wider DOT ecosystem.
                 </p>
               </div>
 
@@ -795,11 +795,11 @@ function DotBuild2027Page() {
                     icon: Cpu,
                     name: "GRIOT AI",
                     role: "Embedded Intelligence",
-                    desc: "AI-assisted industry research, workflow decomposition, product architecture, and readiness analysis connected directly to your DOT workspace.",
+                    desc: "AI-assisted industry research, workflow decomposition, product architecture, and readiness analysis connected directly to your BUILD workspace.",
                   },
                   {
                     icon: SignPing,
-                    name: "Ping Builder Package",
+                    name: "PING by DOT",
                     role: "Communication & Distribution",
                     desc: "Reach collaborators, share structured progress updates, and distribute eligible venture milestones across the wider ecosystem.",
                   },
@@ -1184,7 +1184,7 @@ function DotBuild2027Page() {
                     Already registered? Open DOT BUILD Workspace
                   </DotCapsuleButton>
                   <DotCapsuleButton to="/platform" variant="glass" size="sm" showArrow>
-                    Explore the DOT Platform
+                    Explore BUILD
                   </DotCapsuleButton>
                 </div>
               </div>

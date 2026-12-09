@@ -109,8 +109,8 @@ export default function DotBuildProgrammeScreen() {
         </DotText>
         <DotText variant="bodySmall" tone="heroMuted">
           This is the stated value of development resources provided to admitted builders — NOT a
-          participation fee. DOT BUILD 2027 is an optional cohort inside DOT; you can build on DOT
-          without enrolling.
+          participation fee. DOT BUILD 2027 is an optional cohort inside BUILD; you can build in
+          BUILD without enrolling.
         </DotText>
 
         <View

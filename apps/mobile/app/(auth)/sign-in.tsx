@@ -113,14 +113,14 @@ export default function SignInScreen() {
 
       <View style={{ gap: 6 }}>
         <DotText variant="eyebrow" tone="emerald">
-          DOT ECOSYSTEM IDENTITY
+          BUILD BY DOT · ECOSYSTEM IDENTITY
         </DotText>
         <DotText variant="h1">
-          {mode === "forgot" ? "Reset your password" : "Welcome back, builder"}
+          {mode === "forgot" ? "Reset your password" : "Sign in to BUILD"}
         </DotText>
         <DotText variant="bodySmall" tone="secondary">
-          Sign in with your DOT account. Your ventures, network, and programme progress stay in
-          sync across web and mobile.
+          Sign in with your DOT ecosystem account. Your ventures, network, and programme progress
+          stay in sync across BUILD mobile and web.
         </DotText>
       </View>
 
@@ -131,7 +131,7 @@ export default function SignInScreen() {
           </DotText>
           <DotText variant="bodySmall" tone="secondary">
             Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in
-            apps/mobile/.env.local to connect live DOT authentication.
+            apps/mobile/.env.local to connect live BUILD authentication.
           </DotText>
         </DotCard>
       ) : null}
@@ -207,7 +207,7 @@ export default function SignInScreen() {
             maxLength={8}
             value={otpCode}
             onChangeText={setOtpCode}
-            helper="Check your inbox or spam folder for the code from DOT."
+            helper="Check your inbox or spam folder for the verification code."
           />
         ) : null}
 
@@ -245,7 +245,7 @@ export default function SignInScreen() {
               ? "Sign in"
               : mode === "otp"
                 ? otpSent
-                  ? "Verify code & enter DOT"
+                  ? "Verify code & enter BUILD"
                   : "Send verification code"
                 : "Send reset email"
           }
@@ -298,7 +298,7 @@ export default function SignInScreen() {
             style={{ alignItems: "center", paddingVertical: 8 }}
           >
             <DotText variant="bodySmall" tone="secondary">
-              New to DOT?{" "}
+              New to BUILD?{" "}
               <DotText variant="bodySmall" tone="emerald" weight="700">
                 Create account
               </DotText>

@@ -115,7 +115,7 @@ export default function GriotModalScreen() {
         <DotText variant="h3">Intelligent Building Companion</DotText>
         <DotText variant="bodySmall" tone="secondary">
           {status?.message ||
-            "Checking GRIOT AI service status via authenticated DOT backend..."}
+            "Checking GRIOT AI service status via authenticated BUILD backend..."}
         </DotText>
       </DotCard>
 

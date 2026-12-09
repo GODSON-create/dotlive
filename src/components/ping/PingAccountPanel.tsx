@@ -16,13 +16,13 @@ import {
 import type { NotificationPreferences } from "@/lib/ping/contracts";
 
 const PREF_ITEMS: { key: keyof NotificationPreferences; label: string; hint: string }[] = [
-  { key: "ping_notifications_enabled", label: "Deliver alerts on Ping", hint: "Master toggle for DOT → Ping notification triggers" },
+  { key: "ping_notifications_enabled", label: "Deliver alerts on PING by DOT", hint: "Master toggle for BUILD → PING by DOT notification triggers" },
   { key: "venture_reviews", label: "Venture review updates", hint: "Status updates (never exposes confidential financials)" },
   { key: "milestone_approvals", label: "Milestone approvals", hint: "Shareable milestone progress alerts" },
-  { key: "application_updates", label: "Application status changes", hint: "Programme, scholarship, and pitchathon status" },
-  { key: "opportunity_alerts", label: "Relevant opportunities", hint: "Curated DOT programmes and FINDR milestones" },
+  { key: "application_updates", label: "Application status changes", hint: "Programme, cohort, and pitchathon status" },
+  { key: "opportunity_alerts", label: "Relevant opportunities", hint: "Curated DOT ecosystem programmes and FINDR milestones" },
   { key: "learning_reminders", label: "Learning reminders", hint: "Course progress and certificate milestones" },
-  { key: "investment_enquiries", label: "Investment enquiries", hint: "Alert only — confidential details remain inside DOT" },
+  { key: "investment_enquiries", label: "Investment enquiries", hint: "Alert only — confidential details remain inside BUILD" },
 ];
 
 export function PingAccountPanel() {
@@ -58,7 +58,7 @@ export function PingAccountPanel() {
   });
 
   const unlinkMutation = useMutation({
-    mutationFn: () => unlink({ data: { reason: "User unlinked from DOT settings" } }),
+    mutationFn: () => unlink({ data: { reason: "User unlinked from BUILD settings" } }),
     onSuccess: () => {
       toast.success("Ping account unlinked.");
       void qc.invalidateQueries({ queryKey: ["my-ping-status"] });
@@ -91,7 +91,7 @@ export function PingAccountPanel() {
         <div className="flex items-center justify-between gap-2">
           <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Link2 className="size-4 text-primary" />
-            Ping Account Link
+            PING by DOT Account Link
           </p>
           {pingStatus?.state === "linked" ? (
             <StatusIndicator label="Linked" tone="emerald" />
@@ -104,8 +104,8 @@ export function PingAccountPanel() {
 
         <p className="text-xs text-muted-foreground">
           {pingStatus?.state === "linked"
-            ? `Linked to Ping ID ${pingStatus.pingUserId} since ${new Date(pingStatus.linkedAt).toLocaleDateString()}.`
-            : "Connect your Ping identity using a signed one-time handshake — zero passwords shared and zero auth tokens in URLs."}
+            ? `Linked to PING ID ${pingStatus.pingUserId} since ${new Date(pingStatus.linkedAt).toLocaleDateString()}.`
+            : "Connect your PING by DOT identity using a signed one-time handshake — zero passwords shared and zero auth tokens in URLs."}
         </p>
 
         {pingStatus?.state === "linked" ? (

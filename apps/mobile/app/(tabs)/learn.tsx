@@ -111,7 +111,7 @@ export default function LearnScreen() {
             {data.programs.length === 0 ? (
               <DotEmptyState
                 title="Learning paths syncing"
-                description="Published DOT academy tracks and interactive exercises appear here automatically as they are activated."
+                description="Published builder tracks and interactive exercises appear here automatically as they are activated in BUILD."
               />
             ) : (
               data.programs.map((prog) => {

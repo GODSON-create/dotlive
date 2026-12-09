@@ -61,7 +61,7 @@ import { AdminWalletFinanceControls } from "@/components/app/AdminWalletFinanceC
 const POOL_ENGINE_AVAILABLE: boolean = false;
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Admin Portal — DOT" }] }),
+  head: () => ({ meta: [{ title: "Admin Portal — BUILD" }] }),
   component: AdminPage,
 });
 
@@ -109,7 +109,7 @@ function AdminPage() {
 
   return (
     <AppShell>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4"><div className="min-w-0"><p className="mb-2 text-xs font-semibold uppercase text-primary">DOT Operations</p><h1 className="font-display text-3xl font-semibold">Control Room</h1></div><Badge variant="outline" className="shrink-0 gap-1.5"><ShieldCheck className="size-3.5" />{isSuperAdmin ? "Super Admin" : "Admin"}</Badge></div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4"><div className="min-w-0"><p className="mb-2 text-xs font-semibold uppercase text-primary">BUILD Operations · DOT Ecosystem</p><h1 className="font-display text-3xl font-semibold">Control Room</h1></div><Badge variant="outline" className="shrink-0 gap-1.5"><ShieldCheck className="size-3.5" />{isSuperAdmin ? "Super Admin" : "Admin"}</Badge></div>
       <p className="mt-1 text-sm text-muted-foreground">
         Executive overview, ecosystem reserve, wallet controls and platform content.
       </p>

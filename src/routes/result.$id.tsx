@@ -21,8 +21,8 @@ import { Logo } from "@/components/site/Logo";
 export const Route = createFileRoute("/result/$id")({
   head: () => ({
     meta: [
-      { title: "DOT Venture Intelligence Recap — DOT" },
-      { name: "description", content: "View this AVA operational readiness recap on DOT." },
+      { title: "BUILD Venture Intelligence Recap — BUILD by DOT" },
+      { name: "description", content: "View this AVA operational readiness recap on BUILD by DOT." },
     ],
   }),
   component: ResultPage,
@@ -137,7 +137,7 @@ function ResultPage() {
             <p className="mt-1 text-sm text-white/70">AVA Operational Score / 1,000</p>
             <p className="mt-5 max-w-xs text-xs leading-relaxed text-white/70">
               Computed from structured self-assessment responses across nine operational venture
-              pillars inside DOT.
+              pillars inside BUILD.
             </p>
           </div>
         ),
@@ -213,7 +213,7 @@ function ResultPage() {
     unicornPotential,
   ]);
 
-  const shareText = `Check out ${ventureName}'s AVA Readiness Recap on DOT — AVA Score: ${formatDot(vantagePoint)} / 1,000 (${archetype}).`;
+  const shareText = `Check out ${ventureName}'s AVA Readiness Recap on BUILD by DOT — AVA Score: ${formatDot(vantagePoint)} / 1,000 (${archetype}).`;
 
   function copyLink() {
     navigator.clipboard.writeText(shareUrl);
@@ -296,7 +296,7 @@ function ResultPage() {
     ctx.fillStyle = "#b5f14e";
     ctx.font = `700 ${isLandscape ? 20 : 24}px sans-serif`;
     ctx.textAlign = "left";
-    ctx.fillText("DOT · VENTURE INTELLIGENCE RECAP", pad, pad + 18);
+    ctx.fillText("BUILD BY DOT · VENTURE INTELLIGENCE RECAP", pad, pad + 18);
 
     ctx.fillStyle = "#dab359";
     ctx.textAlign = "right";
@@ -401,7 +401,7 @@ function ResultPage() {
     ctx.fillStyle = "#ffffff";
     ctx.font = `800 ${isLandscape ? 24 : 30}px sans-serif`;
     ctx.textAlign = "right";
-    ctx.fillText("DOT.", w - pad, h - pad + 4);
+    ctx.fillText("BUILD by DOT", w - pad, h - pad + 4);
 
     const link = document.createElement("a");
     link.download = `${ventureName.toLowerCase().replace(/[^a-z0-9]/g, "-")}-${shareFormat}-recap.png`;
@@ -444,7 +444,7 @@ function ResultPage() {
       <header className="mx-auto flex max-w-7xl items-center justify-between border-b border-border px-4 py-4">
         <Logo />
         <span className="rounded-full border border-border bg-muted px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary">
-          DOT Venture Intelligence
+          BUILD Venture Intelligence
         </span>
       </header>
 
@@ -468,7 +468,7 @@ function ResultPage() {
             <div className="relative flex h-full flex-col justify-between overflow-hidden bg-bento-dark p-6 sm:p-8">
               <div className="mt-4 flex items-center justify-between">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-white/55">
-                  DOT RECAP
+                  BUILD RECAP
                 </span>
                 <span className="font-mono text-[10px] font-semibold text-bento-volt">
                   #{assessment.profiles?.dot_id || "MEMBER"}
@@ -482,7 +482,7 @@ function ResultPage() {
                   dotlive.cv/result/{id}
                 </span>
                 <span className="font-display text-[11px] font-black tracking-tight text-white">
-                  DOT.
+                  BUILD by DOT
                 </span>
               </div>
             </div>
@@ -523,7 +523,7 @@ function ResultPage() {
               Shareable Readiness Card
             </span>
             <h1 className="mt-4 font-display text-4xl font-black leading-tight text-foreground sm:text-5xl">
-              Share Your <span className="text-primary">DOT Recap.</span>
+              Share Your <span className="text-primary">BUILD Recap.</span>
             </h1>
             <p className="mt-3 max-w-lg text-sm text-muted-foreground">
               Export a cleanly sized PNG card for your preferred channel or share your recap link
@@ -598,15 +598,15 @@ function ResultPage() {
 
           <div className="max-w-md rounded-2xl border border-dashed border-border bg-muted/20 p-6 shadow-sm">
             <h3 className="font-display font-semibold text-foreground">
-              Benchmark your venture on DOT
+              Benchmark your venture on BUILD
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Create your free DOT account to structure your venture dossier, run an AVA readiness
+              Create your free BUILD account to structure your venture dossier, run an AVA readiness
               assessment, and explore DOT BUILD 2027.
             </p>
             <Button variant="hero" className="mt-4 w-full" asChild>
-              <Link to="/auth" search={{ mode: "signup" }}>
-                Start on DOT <ArrowRight className="ml-2 size-4" />
+              <Link to="/start">
+                Get BUILD <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>
           </div>

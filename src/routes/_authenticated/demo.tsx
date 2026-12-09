@@ -12,8 +12,8 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/demo")({
   head: () => ({
     meta: [
-      { title: "DOT Demo — DOT" },
-      { name: "description", content: "Discover investable African ventures on DOT Demo." },
+      { title: "BUILD Demo — BUILD" },
+      { name: "description", content: "Discover investable African ventures on BUILD Demo." },
     ],
   }),
   component: DemoPage,
@@ -83,7 +83,7 @@ function DemoPage() {
         message: "I'd like to learn more about your venture.",
       });
       if (error) throw error;
-      toast.success("Meeting request saved. Founders can't see requests in DOT yet — this is coming soon.");
+      toast.success("Meeting request saved. Founders can't see requests in BUILD yet — this is coming soon.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send request");
     }
@@ -91,7 +91,7 @@ function DemoPage() {
 
   return (
     <AppShell>
-      <h1 className="font-display text-3xl font-bold">DOT Demo</h1>
+      <h1 className="font-display text-3xl font-bold">BUILD Demo</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Ventures ranked by AVA Score. {isInvestor ? "Save ventures and record meeting interest." : "Improve your AVA Score to rank higher."}
       </p>

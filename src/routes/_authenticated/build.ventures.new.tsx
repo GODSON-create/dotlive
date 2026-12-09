@@ -38,7 +38,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/build/ventures/new")({
   head: () => ({
-    meta: [{ title: "Create Venture — Progressive Flow — DOT" }],
+    meta: [{ title: "Create Venture — BUILD" }],
   }),
   component: NewVentureDraftPage,
 });

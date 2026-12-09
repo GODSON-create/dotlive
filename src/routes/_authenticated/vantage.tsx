@@ -43,7 +43,7 @@ import { submitAssessment } from "@/lib/vantage.functions";
 export const Route = createFileRoute("/_authenticated/vantage")({
   head: () => ({
     meta: [
-      { title: "AVA Assessment — DOT" },
+      { title: "AVA Assessment — BUILD" },
       { name: "description", content: "Measure your venture with the AVA assessment." },
     ],
   }),
@@ -110,7 +110,7 @@ function VantagePage() {
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : "";
       if (errMsg.includes("INSUFFICIENT_FUNDS")) {
-        toast.error("You have used your 2 free attempts! Please fund your DOT Wallet with at least 100 DOT to perform a revaluation.", {
+        toast.error("You have used your 2 free attempts! Please fund your BUILD Wallet with at least 100 DOT to perform a revaluation.", {
           duration: 6000
         });
       } else {
@@ -256,7 +256,7 @@ function VantagePage() {
             <Button variant="hero" asChild className="rounded-full font-semibold shadow-sm">
               <Link to="/result/$id" params={{ id: latest.id }}>
                 <Sparkles className="mr-2 size-4" />
-                View my DOT Wrapped Recap
+                View my BUILD Wrapped Recap
               </Link>
             </Button>
           </div>

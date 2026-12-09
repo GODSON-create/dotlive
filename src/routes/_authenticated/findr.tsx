@@ -73,7 +73,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/findr")({
   head: () => ({
     meta: [
-      { title: "FINDR — Multi-Asset & Venture Discovery — DOT" },
+      { title: "FINDR — Multi-Asset & Venture Discovery — BUILD" },
       {
         name: "description",
         content:
@@ -1523,7 +1523,7 @@ function FindrPage() {
                   id: "enq-msg",
                   eyebrow: "Your Message",
                   title: "Introduce your mandate",
-                  subtitle: "Recorded directly inside DOT Enquiries so the owner can review and respond.",
+                  subtitle: "Recorded directly inside BUILD Enquiries so the owner can review and respond.",
                   isReview: true,
                   validate: () =>
                     enquiryMessage.trim().length < 10

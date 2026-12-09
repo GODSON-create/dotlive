@@ -5,17 +5,17 @@ import { DotCapsuleButton, TactileHeroButton } from "@/components/dot/DotButtons
 export const Route = createFileRoute("/platform")({
   head: () => ({
     meta: [
-      { title: "Platform — DOT | Venture Building & Capital Platform" },
+      { title: "Explore BUILD — BUILD by DOT | Venture-Building & Execution Application" },
       {
         name: "description",
         content:
-          "Build better. Build faster. Explore how DOT unites venture development, business intelligence, FINDR discovery, collaboration, capital access, and communities.",
+          "Explore how BUILD by DOT unites venture workspaces, GRIOT AI intelligence, FINDR discovery, PING by DOT connectivity, AURION capital rails, and communities.",
       },
-      { property: "og:title", content: "Platform — DOT Venture Building & Capital Platform" },
+      { property: "og:title", content: "Explore BUILD — BUILD by DOT" },
       {
         property: "og:description",
         content:
-          "Build better. Build faster. Six integrated capabilities helping founders and investors move forward in one environment.",
+          "Build better. Build faster. Explore the venture-building and execution application within the DOT ecosystem.",
       },
     ],
   }),
@@ -30,23 +30,23 @@ const pillars = [
   },
   {
     title: "GRIOT AI & Venture Intelligence",
-    tag: "GRIOT",
-    desc: "AI capabilities and operational readiness diagnostics embedded inside DOT to help founders analyze markets, architect solutions, and close execution gaps early.",
+    tag: "GRIOT AI",
+    desc: "AI capabilities and operational readiness diagnostics embedded inside BUILD to help founders analyze markets, architect solutions, and close execution gaps early.",
   },
   {
     title: "FINDR Discovery Marketplace",
     tag: "FINDR",
-    desc: "Surface reviewed venture profiles and structured asset dossiers inside DOT's integrated discovery layer, keeping public profiles distinct from formal offerings.",
+    desc: "Surface reviewed venture profiles and structured asset dossiers inside BUILD's integrated discovery layer, keeping public profiles distinct from formal offerings.",
   },
   {
     title: "AURION Wallet & Capital Rails",
     tag: "AURION",
-    desc: "Dedicated financial and wallet infrastructure bringing investor eligibility, multi-asset rails, and capital workflows into one disciplined environment while separating non-cash DOT credits from financial assets.",
+    desc: "Dedicated financial infrastructure powering BUILD Wallet rails, investor eligibility, and capital workflows while keeping non-cash DOT ecosystem credits distinct from financial assets.",
   },
   {
-    title: "Ping Communication & Distribution",
-    tag: "Ping",
-    desc: "Integrated communication and distribution connecting founders, builders, investors, and communities through live sessions, updates, and structured reach.",
+    title: "PING by DOT Connectivity",
+    tag: "PING by DOT",
+    desc: "Connect BUILD with PING by DOT — the ecosystem's dedicated communication and distribution application — for structured alerts, reach, and founder-investor connections.",
   },
   {
     title: "Communities & Institutions",
@@ -58,17 +58,20 @@ const pillars = [
 function PlatformPage() {
   return (
     <PageShell
-      eyebrow="The DOT Platform"
-      title="One integrated platform to build better and build faster"
-      intro="DOT brings venture development, business intelligence, FINDR discovery, collaboration, capital access, and communities together so founders and investors can move forward without friction."
+      eyebrow="Explore BUILD by DOT"
+      title="The venture-building and execution application in the DOT ecosystem"
+      intro="BUILD brings venture development, GRIOT AI intelligence, FINDR discovery, AURION wallet rails, PING by DOT connectivity, and communities into one focused application."
     >
       <FeatureGrid items={pillars} />
       <div className="mt-12 flex flex-wrap items-center justify-center gap-4">
-        <TactileHeroButton to="/auth" search={{ mode: "signup" }} showCompanion={false}>
-          Start building on DOT
+        <TactileHeroButton to="/start" showCompanion={false}>
+          Get BUILD
         </TactileHeroButton>
+        <DotCapsuleButton to="/auth" variant="glass" size="lg" showArrow diagonal>
+          Sign In
+        </DotCapsuleButton>
         <DotCapsuleButton to="/scholarship" variant="glass" size="lg" showArrow>
-          Explore DOT BUILD 2027
+          DOT BUILD 2027 Cohort
         </DotCapsuleButton>
       </div>
     </PageShell>

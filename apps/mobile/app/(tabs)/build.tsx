@@ -80,8 +80,8 @@ export default function BuildScreen() {
           />
         </View>
         <DotText variant="bodySmall" tone="secondary">
-          Create, structure, and manage your ventures directly on DOT. Every draft syncs with your
-          canonical DOT venture record.
+          Create, structure, and manage your ventures directly in BUILD. Every draft syncs with your
+          canonical venture record.
         </DotText>
       </View>
 

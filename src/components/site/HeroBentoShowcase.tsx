@@ -94,7 +94,7 @@ const ECOSYSTEM_NODES = [
   {
     id: "FINDR",
     code: "№3",
-    role: "DOT's integrated venture and investment discovery marketplace",
+    role: "Integrated venture and asset discovery marketplace inside BUILD",
   },
   {
     id: "CAPITAL",
@@ -199,8 +199,8 @@ export function HeroBentoShowcase() {
             </div>
             {/* Obsidian disc */}
             <div className="absolute right-8 top-6 flex size-14 items-center justify-center rounded-full border-2 border-white/25 bg-bento-dark shadow-[0_6px_0_0_#070a09] transition-transform duration-500 group-hover:-rotate-12">
-              <div className="flex size-8 items-center justify-center rounded-full border border-dashed border-bento-volt/70 font-mono text-[9px] font-bold text-bento-volt">
-                DOT
+              <div className="flex size-8 items-center justify-center rounded-full border border-dashed border-bento-volt/70 font-mono text-[8px] font-bold text-bento-volt">
+                BUILD
               </div>
             </div>
           </div>

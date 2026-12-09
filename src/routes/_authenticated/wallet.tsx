@@ -75,11 +75,11 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/wallet")({
   head: () => ({
     meta: [
-      { title: "DOT Wallet — Overview, Assets, Transact, Vault & Activity" },
+      { title: "BUILD Wallet — Overview, Assets, Transact, Vault & Activity" },
       {
         name: "description",
         content:
-          "Dedicated DOT Wallet workspace powered by AURION separating liquid fiat/crypto holdings, illiquid real-world & venture assets, protected Vault locking, and non-cash DOT platform credits.",
+          "Dedicated BUILD Wallet workspace powered by AURION separating liquid fiat/crypto holdings, illiquid real-world & venture assets, protected Vault locking, and non-cash DOT ecosystem credits.",
       },
     ],
   }),
@@ -135,7 +135,7 @@ const TRANSACT_OPS: {
   {
     id: "payment",
     label: "Payment",
-    desc: "Pay for DOT utilities (AVA, Spotlight, Events, Work, Store)",
+    desc: "Pay for BUILD utilities (AVA, Spotlight, Events, Work, Store)",
     icon: CreditCard,
     liveForDot: true,
   },
@@ -1144,10 +1144,10 @@ function WalletPage() {
                       to: "/vantage",
                       meta: "100 DOT after 2 free runs",
                     },
-                    { label: "DOT Spotlight", to: "/spotlight", meta: "Ecosystem visibility" },
+                    { label: "BUILD Spotlight", to: "/spotlight", meta: "Ecosystem visibility" },
                     { label: "Founder Sessions", to: "/sessions", meta: "Workshop registrations" },
-                    { label: "DOT Work", to: "/work", meta: "Builder & operator services" },
-                    { label: "DOT Store", to: "/store", meta: "Templates & founder toolkits" },
+                    { label: "BUILD Work", to: "/work", meta: "Builder & operator services" },
+                    { label: "BUILD Store", to: "/store", meta: "Templates & founder toolkits" },
                   ].map((u) => (
                     <Link
                       key={u.to}
@@ -1202,7 +1202,7 @@ function WalletPage() {
             eyebrow={
               <span className="inline-flex items-center gap-1.5">
                 <Vault className="size-3.5 text-gold" />
-                <span>DOT VAULT · Protected Asset-Locking Workspace</span>
+                <span>BUILD VAULT · Protected Asset-Locking Workspace</span>
               </span>
             }
             badge={
@@ -1233,7 +1233,7 @@ function WalletPage() {
                   { label: "Append-Only Credit Ledger", val: "Immutable transaction log" },
                   { label: "Peer Transfer Review Gate", val: "Finance-admin approval & hold" },
                   { label: "Account Freeze Protection", val: "Blocks debits & checkout" },
-                  { label: "Custody Key Isolation", val: "No private keys stored in DOT" },
+                  { label: "Custody Key Isolation", val: "No private keys stored in BUILD" },
                 ].map((s) => (
                   <div
                     key={s.label}

@@ -1,7 +1,8 @@
-# DOT Mobile — Native Application Architecture & Design System Specification
+# BUILD by DOT Mobile — Native Application Architecture & Design System Specification
 
 > **Status:** Phase A & Phase B Active Implementation (React Native + Expo SDK 58 + Expo Router)
-> **Scope:** Independent native Android & iOS builder application consuming DOT's canonical Supabase identity and versioned REST backend.
+> **Product Identity:** **BUILD** (`BUILD by DOT`), within the **DOT** ecosystem operated by **Avantage Group**. Internal folder, package (`@dot/mobile-shared`), slug (`dot-mobile`), and bundle ID (`cv.dotlive.app`) identifiers are preserved for backward compatibility.
+> **Scope:** Independent native Android & iOS builder application consuming BUILD's canonical Supabase identity and versioned REST backend.
 
 ---
 

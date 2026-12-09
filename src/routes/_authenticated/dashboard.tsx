@@ -60,11 +60,11 @@ import {
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Command Centre — DOT" },
+      { title: "Command Centre — BUILD" },
       {
         name: "description",
         content:
-          "Role-adaptive DOT command centre for venture building, AVA readiness, FINDR discovery, learning progress, and AURION-powered wallet overview.",
+          "Role-adaptive BUILD command centre for venture building, AVA readiness, FINDR discovery, learning progress, and AURION-powered wallet overview.",
       },
     ],
   }),
@@ -249,7 +249,7 @@ function Dashboard() {
       items.push({
         id: "join-community",
         title: "Connect with a founder community",
-        detail: "Join regional, university, or sector hubs on DOT to collaborate with peers.",
+        detail: "Join regional, university, or sector hubs on BUILD to collaborate with peers.",
         to: "/explore-communities",
         cta: "Explore hubs",
         tone: "neutral",
@@ -369,7 +369,7 @@ function Dashboard() {
                       <span className="inline-flex items-center gap-1.5">
                         <Layers className="size-3.5 text-primary" strokeWidth={1.8} />
                         <span>
-                          {primaryVenture ? "Active Venture Operating Record" : "DOT Venture Operating Workspace"}
+                          {primaryVenture ? "Active Venture Operating Record" : "BUILD Venture Operating Workspace"}
                         </span>
                       </span>
                     }

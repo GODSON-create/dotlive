@@ -1,15 +1,27 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
+import { BRAND } from "@/lib/brand";
 
 /**
- * Reimagined DOT brand mark:
+ * BUILD by DOT brand lockup:
  * Sculpted obsidian squircle bezel with a kinetic orbital aperture ring,
- * glowing emerald-volt nucleus, and gold meridian coordinate dot.
+ * glowing emerald-volt nucleus, and gold meridian coordinate dot, followed by the
+ * BUILD wordmark with a quiet "by DOT" ecosystem endorsement.
  */
-export function Logo({ className, to = "/" }: { className?: string; to?: string }) {
+export function Logo({
+  className,
+  to = "/",
+  endorsement = true,
+}: {
+  className?: string;
+  to?: string;
+  /** Show the "by DOT" endorsement beside the BUILD wordmark. */
+  endorsement?: boolean;
+}) {
   return (
     <Link
       to={to}
+      aria-label={BRAND.appFullName}
       className={cn(
         "group/logo inline-flex items-center gap-2.5 font-display focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full",
         className,
@@ -44,9 +56,15 @@ export function Logo({ className, to = "/" }: { className?: string; to?: string 
           <circle cx="24" cy="8" r="1.8" fill="var(--gold)" />
         </svg>
       </span>
-      <span className="flex items-baseline gap-1">
-        <span className="text-[19px] font-extrabold tracking-[-0.03em] text-foreground">DOT</span>
-        <span className="size-1.5 rounded-full bg-bento-volt transition-transform duration-300 group-hover/logo:scale-125" aria-hidden="true" />
+      <span className="flex items-baseline gap-1.5">
+        <span className="text-[19px] font-extrabold tracking-[-0.03em] text-foreground">{BRAND.appName}</span>
+        {endorsement ? (
+          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            {BRAND.endorsement}
+          </span>
+        ) : (
+          <span className="size-1.5 rounded-full bg-bento-volt transition-transform duration-300 group-hover/logo:scale-125" aria-hidden="true" />
+        )}
       </span>
     </Link>
   );

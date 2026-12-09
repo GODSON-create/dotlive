@@ -26,8 +26,8 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/pitchathons")({
   head: () => ({
     meta: [
-      { title: "Pitchathons — DOT" },
-      { name: "description", content: "Compete in DOT Pitchathons and get in front of investors." },
+      { title: "Pitchathons — BUILD" },
+      { name: "description", content: "Compete in Pitchathons on BUILD and get in front of investors." },
     ],
   }),
   component: PitchathonsPage,

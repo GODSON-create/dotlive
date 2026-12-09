@@ -80,7 +80,7 @@ export default function CreateVentureModalScreen() {
       >
         <View>
           <DotText variant="eyebrow" tone="emerald">
-            DOT BUILD
+            BUILD BY DOT
           </DotText>
           <DotText variant="h2">Create venture draft</DotText>
         </View>

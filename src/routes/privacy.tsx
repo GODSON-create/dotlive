@@ -7,11 +7,11 @@ import { LiveDotSign } from "@/components/dot/DotSymbols";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy — DOT" },
+      { title: "Privacy Policy — BUILD by DOT" },
       {
         name: "description",
         content:
-          "How DOT collects, uses, protects, and governs personal, venture, and programme data across the DOT platform.",
+          "How BUILD by DOT collects, uses, protects, and governs personal, venture, and programme data across the BUILD application and DOT ecosystem.",
       },
     ],
   }),
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/privacy")({
 const SECTIONS = [
   {
     title: "1. Scope & Data Controller",
-    body: "DOT is operated by Avantage Group as a unified venture-building and capital platform. This Privacy Policy explains how we collect, process, store, and protect information when you visit DOT, create an account, build venture dossiers, register for DOT BUILD 2027, or interact with FINDR.",
+    body: "BUILD (officially BUILD by DOT) is the venture-building and execution application within the DOT technology ecosystem, operated by Avantage Group. This Privacy Policy explains how we collect, process, store, and protect information when you visit or install BUILD, sign in with your DOT ecosystem account, build venture dossiers, register for DOT BUILD 2027, or interact with FINDR.",
   },
   {
     title: "2. Information We Collect",
@@ -29,19 +29,19 @@ const SECTIONS = [
   },
   {
     title: "3. Visibility Controls & Data Separation",
-    body: "Founders control section-level visibility tiers (Public, Investor, or Private) on their venture dossiers. Private records remain restricted to authorised team members and DOT reviewers. Investor-tier records are accessible only to verified investor or capital partner accounts. Non-cash DOT platform credits are tracked independently from financial custody or investment accounts governed by AURION.",
+    body: "Founders control section-level visibility tiers (Public, Investor, or Private) on their venture dossiers in BUILD. Private records remain restricted to authorised team members and platform reviewers. Investor-tier records are accessible only to verified investor or capital partner accounts. Non-cash DOT ecosystem credits are tracked independently from financial custody or investment accounts governed by AURION.",
   },
   {
     title: "4. How We Use Information",
-    body: "We use your information to authenticate access, operate venture workspaces and FINDR discovery, administer DOT BUILD 2027 admissions and team matching (strictly on mutual consent), process credit purchases through approved payment processors, maintain immutable audit trails, and prevent fraud or unauthorised access.",
+    body: "We use your information to authenticate access across BUILD web and mobile, operate venture workspaces and FINDR discovery, administer DOT BUILD 2027 admissions and team matching (strictly on mutual consent), process credit purchases through approved payment processors, maintain immutable audit trails, and prevent fraud or unauthorised access.",
   },
   {
     title: "5. Ecosystem Integrations",
-    body: "DOT integrates with capabilities across the wider Avantage ecosystem — including GRIOT (AI assistance), Ping (communication and distribution), AURION (wallet and financial infrastructure), and FINDR (discovery). Data is shared across integrated capabilities only as required to deliver requested features and under strict role and permission checks.",
+    body: "BUILD connects with distinct products and infrastructure across the DOT and wider Avantage Group ecosystem — including PING by DOT (communication and distribution application), GRIOT AI (AI assistance), AURION (financial infrastructure), and FINDR (integrated discovery). Data is shared across connected services only as required to deliver requested features and under strict role and permission checks.",
   },
   {
     title: "6. Retention, Security & Your Rights",
-    body: "We apply role-based access controls, row-level database security, and signed time-limited storage URLs for uploaded documents. Financial ledger entries and administrative audit logs are retained as append-only records for accounting and compliance integrity. You may update your profile details at any time inside your workspace or request account assistance through official DOT support channels.",
+    body: "We apply role-based access controls, row-level database security, and signed time-limited storage URLs for uploaded documents. Financial ledger entries and administrative audit logs are retained as append-only records for accounting and compliance integrity. You may update your profile details at any time inside BUILD or request account assistance through official support channels.",
   },
 ] as const;
 
@@ -61,7 +61,7 @@ function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Effective for DOT web and mobile workspaces operated by Avantage Group.
+            Effective for BUILD by DOT web, installed PWA, and mobile applications operated by Avantage Group.
           </p>
 
           <div className="mt-8 space-y-6 border-t border-border pt-8">

@@ -59,16 +59,16 @@ export function WalletShell({
             >
               <Link to="/dashboard">
                 <ArrowLeft className="size-3.5" strokeWidth={2} />
-                <span>DOT</span>
+                <span>BUILD</span>
               </Link>
             </Button>
             <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
             <div className="min-w-0">
               <p className="truncate font-display text-sm font-bold tracking-tight text-foreground sm:text-base">
-                DOT Wallet
+                BUILD Wallet
               </p>
               <p className="hidden truncate text-[11px] text-muted-foreground sm:block">
-                AURION Financial Infrastructure · Non-Cash DOT Credits
+                AURION Financial Infrastructure · Non-Cash DOT Ecosystem Credits
               </p>
             </div>
           </div>

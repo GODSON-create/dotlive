@@ -38,6 +38,7 @@ import {
   Edit3,
 } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
+import { EcosystemSwitcher } from "@/components/site/EcosystemSwitcher";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -151,7 +152,7 @@ const SECONDARY_NAV: NavItem[] = [
   },
   { label: "Pitchathons", to: "/pitchathons", icon: Trophy },
   { label: "Events", to: "/sessions", icon: CalendarCheck },
-  { label: "DOT Demo", to: "/demo", icon: Building2 },
+  { label: "BUILD Demo", to: "/demo", icon: Building2 },
   { label: "Leaderboards", to: "/leaderboards", icon: Trophy },
   { label: "Admin Control", to: "/admin", icon: Shield, roles: ["admin", "super_admin"] },
 ];
@@ -285,11 +286,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (loading) {
     return (
       <div
-        className="flex min-h-dvh items-center justify-center bg-canvas"
+        className="flex min-h-dvh flex-col items-center justify-center gap-2.5 bg-canvas"
         role="status"
-        aria-label="Loading DOT workspace"
+        aria-label="Loading BUILD workspace"
       >
         <Loader2 className="size-6 animate-spin text-primary" strokeWidth={1.75} />
+        <span className="font-mono text-xs font-semibold tracking-wider text-muted-foreground">
+          BUILD by DOT
+        </span>
       </div>
     );
   }
@@ -423,11 +427,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <div className="hidden xl:block">
+              <EcosystemSwitcher compact />
+            </div>
+
             {/* Compact Wallet Credits readout on desktop */}
             <Link
               to="/wallet"
               className="hidden h-9 items-center gap-2 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted md:inline-flex tabular-nums"
-              title="Open DOT Wallet"
+              title="Open BUILD Wallet"
             >
               <Wallet className="size-3.5 text-primary" strokeWidth={1.75} />
               <span>
@@ -746,20 +754,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SheetHeader className="text-left border-b border-border pb-4">
             <div className="flex items-center justify-between gap-2 pr-6">
               <SheetTitle className="font-display text-lg font-semibold">Inbox</SheetTitle>
-              <StatusIndicator label="Powered by Ping" tone="neutral" />
+              <StatusIndicator label="Powered by PING by DOT" tone="neutral" />
             </div>
             <SheetDescription>
-              Direct founder-to-investor messaging and live calls are owned by Ping.
+              Direct founder-to-investor messaging and live calls are owned by PING by DOT.
             </SheetDescription>
           </SheetHeader>
           <div className="mt-6 space-y-4">
             <div className="rounded-[16px] border border-border bg-surface-elevated/60 p-4 space-y-2">
               <p className="text-sm font-medium text-foreground">
-                Ping messaging connection pending
+                PING by DOT messaging connection pending
               </p>
               <p className="text-sm text-muted-foreground">
-                DOT does not store private messages. Your inbox activates once your Ping identity is
-                linked and direct messaging credentials are enabled.
+                BUILD does not store private messages. Your inbox activates once your PING by DOT
+                identity is linked and direct messaging credentials are enabled.
               </p>
             </div>
             <div className="rounded-[16px] border border-border bg-card p-4 space-y-1.5">
@@ -767,7 +775,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Live voice and video calls
               </p>
               <p className="text-sm text-muted-foreground">
-                Available through Ping once live calling is enabled for your workspace.
+                Available through PING by DOT once live calling is enabled for your account.
               </p>
             </div>
           </div>
@@ -956,7 +964,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div>
                   <p className="font-semibold text-foreground">Device Push Alerts</p>
                   <p className="text-muted-foreground">
-                    Enable Android notifications for DOT BUILD &amp; venture updates.
+                    Enable Android notifications for BUILD &amp; DOT BUILD 2027 updates.
                   </p>
                 </div>
                 <Button
@@ -1166,8 +1174,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SettingsGroupCard title="Payments & Transfers">
               <SettingsRow
                 icon={CreditCard}
-                label="DOT Wallet & AURION"
-                subtitle="Credits, transfers, and multi-asset rails"
+                label="BUILD Wallet & AURION"
+                subtitle="DOT credits, transfers, and multi-asset rails"
                 to="/wallet"
               />
               <SettingsRow

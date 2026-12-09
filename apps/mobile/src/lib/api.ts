@@ -228,7 +228,7 @@ function buildFallbackActions(
     list.push({
       id: "create-first-venture",
       title: "Launch your first venture workspace",
-      subtitle: "Define your problem, business model, and stage in DOT Build.",
+      subtitle: "Define your problem, business model, and stage in BUILD.",
       ctaLabel: "Create venture",
       targetRoute: "/venture/new",
       category: "venture",
@@ -823,7 +823,7 @@ export async function fetchMobileGriotStatus(): Promise<MobileGriotStatusRespons
       configured: false,
       state: "disabled",
       message:
-        "GRIOT AI activates once the DOT mobile API endpoint and GRIOT service credentials are connected on the backend.",
+        "GRIOT AI activates once the BUILD mobile API endpoint and GRIOT service credentials are connected on the backend.",
       capabilities: [
         "Venture model & market stress-testing",
         "Customer discovery & validation sprint plans",

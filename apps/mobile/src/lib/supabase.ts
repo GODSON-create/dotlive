@@ -103,7 +103,7 @@ let appStateWired = false;
 export function getSupabaseClient(): SupabaseClient {
   if (!isSupabaseConfigured()) {
     throw new Error(
-      "DOT Mobile is missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. Configure apps/mobile/.env.local.",
+      "BUILD Mobile is missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. Configure apps/mobile/.env.local.",
     );
   }
   if (!clientInstance) {

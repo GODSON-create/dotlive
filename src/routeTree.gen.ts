@@ -16,6 +16,7 @@ import { Route as Build2027RouteImport } from './routes/build-2027'
 import { Route as CommunitiesRouteImport } from './routes/communities'
 import { Route as DotRouteImport } from './routes/dot'
 import { Route as DotBuildRouteImport } from './routes/dot-build'
+import { Route as DownloadRouteImport } from './routes/download'
 import { Route as FounderScholarshipRouteImport } from './routes/founder-scholarship'
 import { Route as IgRouteImport } from './routes/ig'
 import { Route as InvestorsRouteImport } from './routes/investors'
@@ -111,6 +112,11 @@ const DotRoute = DotRouteImport.update({
 const DotBuildRoute = DotBuildRouteImport.update({
   id: '/dot-build',
   path: '/dot-build',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DownloadRoute = DownloadRouteImport.update({
+  id: '/download',
+  path: '/download',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FounderScholarshipRoute = FounderScholarshipRouteImport.update({
@@ -443,6 +449,7 @@ export interface FileRoutesByFullPath {
   '/communities': typeof CommunitiesRoute
   '/dot': typeof DotRoute
   '/dot-build': typeof DotBuildRoute
+  '/download': typeof DownloadRoute
   '/founder-scholarship': typeof FounderScholarshipRoute
   '/ig': typeof IgRoute
   '/investors': typeof InvestorsRoute
@@ -513,6 +520,7 @@ export interface FileRoutesByTo {
   '/communities': typeof CommunitiesRoute
   '/dot': typeof DotRoute
   '/dot-build': typeof DotBuildRoute
+  '/download': typeof DownloadRoute
   '/founder-scholarship': typeof FounderScholarshipRoute
   '/ig': typeof IgRoute
   '/investors': typeof InvestorsRoute
@@ -585,6 +593,7 @@ export interface FileRoutesById {
   '/communities': typeof CommunitiesRoute
   '/dot': typeof DotRoute
   '/dot-build': typeof DotBuildRoute
+  '/download': typeof DownloadRoute
   '/founder-scholarship': typeof FounderScholarshipRoute
   '/ig': typeof IgRoute
   '/investors': typeof InvestorsRoute
@@ -657,6 +666,7 @@ export interface FileRouteTypes {
     | '/communities'
     | '/dot'
     | '/dot-build'
+    | '/download'
     | '/founder-scholarship'
     | '/ig'
     | '/investors'
@@ -727,6 +737,7 @@ export interface FileRouteTypes {
     | '/communities'
     | '/dot'
     | '/dot-build'
+    | '/download'
     | '/founder-scholarship'
     | '/ig'
     | '/investors'
@@ -798,6 +809,7 @@ export interface FileRouteTypes {
     | '/communities'
     | '/dot'
     | '/dot-build'
+    | '/download'
     | '/founder-scholarship'
     | '/ig'
     | '/investors'
@@ -870,6 +882,7 @@ export interface RootRouteChildren {
   CommunitiesRoute: typeof CommunitiesRoute
   DotRoute: typeof DotRoute
   DotBuildRoute: typeof DotBuildRoute
+  DownloadRoute: typeof DownloadRoute
   FounderScholarshipRoute: typeof FounderScholarshipRoute
   IgRoute: typeof IgRoute
   InvestorsRoute: typeof InvestorsRoute
@@ -954,6 +967,13 @@ declare module '@tanstack/react-router' {
       path: '/dot-build'
       fullPath: '/dot-build'
       preLoaderRoute: typeof DotBuildRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/download': {
+      id: '/download'
+      path: '/download'
+      fullPath: '/download'
+      preLoaderRoute: typeof DownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/founder-scholarship': {
@@ -1479,6 +1499,7 @@ const rootRouteChildren: RootRouteChildren = {
   CommunitiesRoute: CommunitiesRoute,
   DotRoute: DotRoute,
   DotBuildRoute: DotBuildRoute,
+  DownloadRoute: DownloadRoute,
   FounderScholarshipRoute: FounderScholarshipRoute,
   IgRoute: IgRoute,
   InvestorsRoute: InvestorsRoute,

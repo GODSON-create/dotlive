@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Logo } from "./Logo";
+import { EcosystemSwitcher } from "./EcosystemSwitcher";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { DotCapsuleButton } from "@/components/dot/DotButtons";
 import { SignMenuLines } from "@/components/dot/DotSymbols";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { label: "Platform", to: "/platform" },
+  { label: "Explore BUILD", to: "/platform" },
   { label: "Progression", to: "/journey" },
   { label: "Communities", to: "/communities" },
   { label: "Investors", to: "/investors" },
-  { label: "DOT BUILD", to: "/scholarship" },
+  { label: "DOT BUILD 2027", to: "/scholarship" },
 ];
 
 export function SiteHeader() {
@@ -35,7 +36,12 @@ export function SiteHeader() {
             : "h-[60px] bg-background/85 backdrop-blur-xl",
         )}
       >
-        <Logo className="pl-0.5" />
+        <div className="flex items-center gap-2.5">
+          <Logo className="pl-0.5" />
+          <div className="hidden lg:block">
+            <EcosystemSwitcher compact />
+          </div>
+        </div>
 
         {/* Minimalist glass pill link rail */}
         <nav aria-label="Primary" className="hidden items-center gap-0.5 md:flex">
@@ -54,19 +60,20 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        {/* Right actions: Theme switch + template-inspired live-dot capsules */}
+        {/* Right actions: Theme switch + primary BUILD CTAs */}
         <div className="hidden items-center gap-2 md:flex">
           <ThemeToggle />
           <DotCapsuleButton to="/auth" variant="glass" size="sm">
-            Sign in
+            Sign In
           </DotCapsuleButton>
-          <DotCapsuleButton to="/auth" search={{ mode: "signup" }} variant="obsidian" size="sm" pulseDot>
-            Sign up
+          <DotCapsuleButton to="/start" variant="obsidian" size="sm" pulseDot>
+            Get BUILD
           </DotCapsuleButton>
         </div>
 
         {/* Mobile triggers */}
         <div className="flex items-center gap-1.5 md:hidden">
+          <EcosystemSwitcher compact />
           <ThemeToggle />
           <button
             type="button"
@@ -86,7 +93,7 @@ export function SiteHeader() {
         className={cn(
           "mx-auto max-w-6xl overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden",
           open
-            ? "visible mt-2 max-h-[420px] opacity-100"
+            ? "visible mt-2 max-h-[460px] opacity-100"
             : "invisible max-h-0 opacity-0 pointer-events-none",
         )}
       >
@@ -114,18 +121,17 @@ export function SiteHeader() {
               onClick={() => setOpen(false)}
               className="w-full"
             >
-              Sign in
+              Sign In
             </DotCapsuleButton>
             <DotCapsuleButton
-              to="/auth"
-              search={{ mode: "signup" }}
+              to="/start"
               variant="obsidian"
               size="md"
               pulseDot
               onClick={() => setOpen(false)}
               className="w-full"
             >
-              Sign up
+              Get BUILD
             </DotCapsuleButton>
           </div>
         </nav>

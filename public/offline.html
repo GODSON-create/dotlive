@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#07120E" />
+    <title>Offline — BUILD</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #07120e;
+        --card: #0e1e18;
+        --border: rgba(255, 255, 255, 0.12);
+        --fg: #f4f7f5;
+        --muted: #9eb2a9;
+        --volt: #c4f24b;
+        --volt-fg: #0d1613;
+        --gold: #d9b15f;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+        background: radial-gradient(circle at top right, rgba(196, 242, 75, 0.12), transparent 55%),
+          radial-gradient(circle at bottom left, rgba(217, 177, 95, 0.1), transparent 55%),
+          var(--bg);
+        color: var(--fg);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        border-radius: 28px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        padding: 28px 24px;
+        text-align: center;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+      .lockup {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 6px;
+        margin-bottom: 14px;
+        padding: 8px 14px;
+        border-radius: 14px;
+        background: #10241d;
+        border: 1px solid rgba(196, 242, 75, 0.35);
+      }
+      .brand {
+        font-weight: 800;
+        font-size: 19px;
+        letter-spacing: -0.03em;
+        color: var(--volt);
+      }
+      .endorse {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(217, 177, 95, 0.35);
+        background: rgba(217, 177, 95, 0.1);
+        color: var(--gold);
+        padding: 4px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      h1 {
+        margin: 14px 0 8px;
+        font-size: 22px;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0 0 20px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      .btn {
+        width: 100%;
+        height: 48px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--volt);
+        color: var(--volt-fg);
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .meta {
+        margin-top: 16px;
+        font-size: 11px;
+        color: rgba(158, 178, 169, 0.72);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div>
+        <span class="lockup">
+          <span class="brand">BUILD</span>
+          <span class="endorse">by DOT</span>
+        </span>
+      </div>
+      <div class="pill" id="net-pill">Offline Mode</div>
+      <h1>You&rsquo;re offline in BUILD</h1>
+      <p>
+        Check your Wi-Fi or mobile connection. Your ventures, drafts, and DOT ecosystem account stay
+        protected and reconnect automatically when signal returns.
+      </p>
+      <button type="button" class="btn" id="retry-btn">Reconnect to BUILD</button>
+      <p class="meta" id="status-meta">Waiting for network…</p>
+    </main>
+    <script>
+      (function () {
+        var pill = document.getElementById("net-pill");
+        var meta = document.getElementById("status-meta");
+        var retry = document.getElementById("retry-btn");
+        function update() {
+          var online = navigator.onLine;
+          pill.textContent = online ? "Network Restored" : "Offline Mode";
+          meta.textContent = online
+            ? "Connection detected — tap Reconnect to open BUILD."
+            : "Device offline — retrying automatically when signal returns.";
+        }
+        function reloadApp() {
+          meta.textContent = "Reconnecting to BUILD…";
+          window.location.reload();
+        }
+        retry.addEventListener("click", reloadApp);
+        window.addEventListener("online", function () {
+          update();
+          setTimeout(reloadApp, 500);
+        });
+        window.addEventListener("offline", update);
+        update();
+      })();
+    </script>
+  </body>
+</html>

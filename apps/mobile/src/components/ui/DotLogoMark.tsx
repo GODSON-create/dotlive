@@ -18,7 +18,7 @@ export function DotLogoMark({
   goldColor = "#DFB35C",
 }: DotLogoMarkProps) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityLabel="DOT emblem">
+    <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityLabel="BUILD by DOT emblem">
       <Circle cx="32" cy="32" r="24" fill={coreColor} stroke={ringColor} strokeWidth="6.5" />
       <Circle cx="32" cy="32" r="6.2" fill={goldColor} />
       <Circle cx="50" cy="14" r="5" fill={goldColor} />

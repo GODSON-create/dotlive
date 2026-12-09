@@ -89,7 +89,7 @@ import { ChevronLeft, ChevronRight, Flag, Gauge, Share2, Sparkles } from "lucide
 
 export const Route = createFileRoute("/_authenticated/build/ventures/$id")({
   head: () => ({
-    meta: [{ title: "Manage Venture Dossier — DOT" }],
+    meta: [{ title: "Manage Venture Dossier — BUILD" }],
   }),
   component: ManageVenturePage,
 });

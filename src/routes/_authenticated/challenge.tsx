@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/challenge")({
   head: () => ({ meta: [
-    { title: "Builders Challenge — DOT Venture Progression Network" },
-    { name: "description", content: "Your individual Builders Challenge journey, milestones and progress evidence on DOT." },
-    { property: "og:title", content: "Builders Challenge — DOT Venture Progression Network" },
-    { property: "og:description", content: "Track your confirmed participant journey and progress evidence on DOT." },
+    { title: "Builders Challenge — BUILD by DOT" },
+    { name: "description", content: "Your individual Builders Challenge journey, milestones and progress evidence on BUILD." },
+    { property: "og:title", content: "Builders Challenge — BUILD by DOT" },
+    { property: "og:description", content: "Track your confirmed participant journey and progress evidence on BUILD." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: ChallengePage,

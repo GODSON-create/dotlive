@@ -23,7 +23,7 @@ const PILLARS = [
     eyebrow: "Builder Network",
     title: "Find cofounders, engineers, and industry mentors",
     description:
-      "Discover verified builders by skill and sector, match with teams by mutual consent, and coordinate cleanly via Ping.",
+      "Discover verified builders by skill and sector, match with teams by mutual consent, and coordinate cleanly via PING by DOT.",
   },
   {
     id: "grow",
@@ -66,10 +66,10 @@ export default function WelcomeScreen() {
             <DotLogoMark size={34} />
             <View>
               <DotText variant="h3" weight="800" style={{ letterSpacing: 0.5 }}>
-                DOT
+                BUILD
               </DotText>
               <DotText variant="caption" tone="muted">
-                Universal Builder App
+                by DOT · Venture Execution App
               </DotText>
             </View>
           </View>
@@ -161,12 +161,12 @@ export default function WelcomeScreen() {
         {/* Bottom action stack */}
         <View style={{ gap: spacing.sm }}>
           <DotButton
-            label="Create DOT Account"
+            label="Create BUILD Account"
             onPress={() => router.push("/(auth)/sign-up")}
             rightIcon={<Ionicons name="arrow-forward" size={18} color={palette.emeraldOnFill} />}
           />
           <DotButton
-            label="I already have a DOT account"
+            label="Sign in to BUILD"
             variant="secondary"
             onPress={() => router.push("/(auth)/sign-in")}
           />
@@ -175,7 +175,7 @@ export default function WelcomeScreen() {
             tone="muted"
             style={{ textAlign: "center", marginTop: 4 }}
           >
-            Unified DOT Identity · Works seamlessly with your dotlive.cv web account
+            BUILD by DOT · Unified DOT ecosystem identity across mobile &amp; web
           </DotText>
         </View>
       </ScrollView>

@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/join/$code")({
-  head: () => ({ meta: [{ title: "Join a community — DOT" }] }),
+  head: () => ({ meta: [{ title: "Join a community — BUILD" }] }),
   component: JoinPage,
 });
 

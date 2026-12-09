@@ -56,7 +56,7 @@ export function DotScreen({
         <DotText variant="caption" tone="gold" weight="600" style={{ flex: 1 }}>
           {!isOnline
             ? "Offline mode · showing cached read-only data. Actions resume when connected."
-            : "Showing recently cached data while reconnecting to DOT."}
+            : "Showing recently cached data while reconnecting to BUILD."}
         </DotText>
       </View>
     ) : null;

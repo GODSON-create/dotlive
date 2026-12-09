@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/_authenticated/foundry")({
   head: () => ({
     meta: [
-      { title: "Foundry — DOT" },
-      { name: "description", content: "Your DOT Foundry progression. ARISE is DOT's first Foundry." },
-      { property: "og:title", content: "Foundry — DOT" },
-      { property: "og:description", content: "Your DOT Foundry progression. ARISE is DOT's first Foundry." },
+      { title: "Foundry — BUILD" },
+      { name: "description", content: "Your Foundry progression inside BUILD by DOT." },
+      { property: "og:title", content: "Foundry — BUILD" },
+      { property: "og:description", content: "Your Foundry progression inside BUILD by DOT." },
     ],
   }),
   component: FoundryPage,

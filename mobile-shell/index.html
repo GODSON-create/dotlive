@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1"
     />
     <meta name="theme-color" content="#07130F" />
-    <title>DOT — Offline Recovery</title>
+    <title>BUILD — Offline Recovery</title>
     <style>
       :root {
         color-scheme: dark;
@@ -110,14 +110,14 @@
   </head>
   <body>
     <main class="card">
-      <div class="mark">DOT</div>
+      <div class="mark">BUILD</div>
       <div class="pill" id="net-pill">Connection Check</div>
-      <h1 id="headline">Unable to reach DOT right now</h1>
+      <h1 id="headline">Unable to reach BUILD right now</h1>
       <p id="message">
-        Check your mobile data or Wi-Fi connection. Your DOT account, ventures, and DOT BUILD 2027
-        records stay safely synced on the server.
+        Check your mobile data or Wi-Fi connection. Your BUILD workspace, ventures, and DOT
+        ecosystem account stay safely synced on the server.
       </p>
-      <button type="button" class="btn" id="retry-btn">Reconnect to DOT</button>
+      <button type="button" class="btn" id="retry-btn">Reconnect to BUILD</button>
       <p class="meta" id="status-meta">Waiting for network…</p>
     </main>
     <script>
@@ -131,12 +131,12 @@
           var online = navigator.onLine;
           pill.textContent = online ? "Network Restored" : "Offline Mode";
           meta.textContent = online
-            ? "Connection detected — tap Reconnect to open DOT."
+            ? "Connection detected — tap Reconnect to open BUILD."
             : "Device offline — retrying automatically when signal returns.";
         }
 
         function reconnect() {
-          meta.textContent = "Connecting to DOT…";
+          meta.textContent = "Connecting to BUILD…";
           if (window.DotNativeShell && typeof window.DotNativeShell.reconnect === "function") {
             window.DotNativeShell.reconnect();
             return;

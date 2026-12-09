@@ -98,7 +98,7 @@ export default function ProfileScreen() {
   }
 
   async function handleSignOut() {
-    Alert.alert("Sign out of DOT?", "Your local cached data will be cleared on this device.", [
+    Alert.alert("Sign out of BUILD?", "Your local cached data will be cleared on this device.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign out",
@@ -164,7 +164,7 @@ export default function ProfileScreen() {
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <DotText variant="h2" tone="hero" numberOfLines={1}>
-                    {data.profile.name || "DOT Builder"}
+                    {data.profile.name || "Builder"}
                   </DotText>
                   {data.profile.verified ? (
                     <Ionicons name="checkmark-circle" size={18} color={palette.emerald} />
@@ -414,7 +414,7 @@ export default function ProfileScreen() {
                     }}
                   >
                     <DotText variant="caption" tone="muted" mono>
-                      DOT Native v{MOBILE_ENV.appVersion} · {MOBILE_ENV.appEnv.toUpperCase()}
+                      BUILD by DOT v{MOBILE_ENV.appVersion} · {MOBILE_ENV.appEnv.toUpperCase()}
                     </DotText>
                     <DotText variant="caption" tone="muted" numberOfLines={1}>
                       API: {MOBILE_ENV.apiBaseUrl}

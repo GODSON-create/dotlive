@@ -60,8 +60,8 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/work")({
   head: () => ({
     meta: [
-      { title: "DOT Work — Earn DOT" },
-      { name: "description", content: "Hire builders or sell your skills and earn DOT." },
+      { title: "BUILD Work — BUILD" },
+      { name: "description", content: "Hire builders or sell your skills and earn DOT credits in BUILD." },
     ],
   }),
   component: WorkPage,
@@ -86,8 +86,8 @@ function WorkPage() {
           <Hammer className="size-5" />
         </span>
         <div>
-          <h1 className="font-display text-3xl font-bold">DOT Work</h1>
-          <p className="text-sm text-muted-foreground">Hire builders or earn DOT with your skills.</p>
+          <h1 className="font-display text-3xl font-bold">BUILD Work</h1>
+          <p className="text-sm text-muted-foreground">Hire builders or earn DOT credits with your skills.</p>
         </div>
       </div>
 
@@ -893,7 +893,7 @@ function JobsTab() {
         phone = "234" + phone.slice(1);
       }
       const text = encodeURIComponent(
-        `Hello, I am applying for your job listing: "${job.title}" on DOT.`
+        `Hello, I am applying for your job listing: "${job.title}" on BUILD.`
       );
       window.open(`https://wa.me/${phone}?text=${text}`, "_blank", "noopener,noreferrer");
     } else if (job.application_type === "email") {

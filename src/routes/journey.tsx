@@ -8,16 +8,16 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/journey")({
   head: () => ({
     meta: [
-      { title: "Progression — DOT | Build Better. Build Faster." },
+      { title: "Progression — BUILD by DOT | Build Better. Build Faster." },
       {
         name: "description",
         content:
-          "Assess, Build, Validate, Showcase, Connect, and Scale — six practical stages helping founders build stronger ventures faster on DOT.",
+          "Assess, Build, Validate, Showcase, Connect, and Scale — six practical stages helping founders build stronger ventures faster in BUILD by DOT.",
       },
-      { property: "og:title", content: "Venture Progression — DOT" },
+      { property: "og:title", content: "Venture Progression — BUILD by DOT" },
       {
         property: "og:description",
-        content: "Build better. Build faster across six clear stages of venture progression on DOT.",
+        content: "Build better. Build faster across six clear stages of venture progression in BUILD.",
       },
     ],
   }),
@@ -47,13 +47,13 @@ const stages = [
     n: "04",
     label: "Showcase",
     tag: "FINDR Discovery",
-    desc: "Compete in pitchathons, complete structured profile review, and publish your approved venture on FINDR, DOT's discovery marketplace.",
+    desc: "Compete in pitchathons, complete structured profile review, and publish your approved venture on FINDR inside BUILD.",
   },
   {
     n: "05",
     label: "Connect",
     tag: "Investor Access",
-    desc: "Engage interested angels, venture funds, and institutional capital partners directly through DOT's integrated messaging and investor workflows.",
+    desc: "Engage interested angels, venture funds, and institutional capital partners through BUILD enquiries and PING by DOT connectivity.",
   },
   {
     n: "06",
@@ -153,7 +153,7 @@ function JourneyPage() {
 
       <div className="mt-12 flex justify-center">
         <TactileHeroButton to="/start" showCompanion={false}>
-          Begin stage №01
+          Get BUILD
         </TactileHeroButton>
       </div>
     </PageShell>

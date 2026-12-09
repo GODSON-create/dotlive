@@ -36,8 +36,8 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/founder/$dotId")({
   head: () => ({
     meta: [
-      { title: "Founder Profile — DOT" },
-      { name: "description", content: "View this founder's profile and venture progress on DOT." },
+      { title: "Founder Profile — BUILD by DOT" },
+      { name: "description", content: "View this founder's profile and venture progress on BUILD by DOT." },
     ],
   }),
   component: PublicFounderProfile,
@@ -217,7 +217,7 @@ function PublicFounderProfile() {
       <header className="mx-auto max-w-7xl px-4 py-4 flex items-center justify-between border-b border-border">
         <Logo />
         <Button variant="outline" size="sm" className="border-border text-muted-foreground hover:text-foreground hover:bg-muted" asChild>
-          <Link to="/auth" search={{ mode: "signup" }}>Join DOT</Link>
+          <Link to="/auth" search={{ mode: "signup" }}>Get BUILD</Link>
         </Button>
       </header>
 

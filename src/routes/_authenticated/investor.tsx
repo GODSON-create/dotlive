@@ -49,7 +49,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/investor")({
   head: () => ({
     meta: [
-      { title: "Investor Portal — DOT" },
+      { title: "Investor Portal — BUILD" },
       {
         name: "description",
         content: "Browse DOT-reviewed ventures, manage your watchlist, and send structured enquiries.",

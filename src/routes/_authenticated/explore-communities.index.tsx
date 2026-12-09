@@ -24,8 +24,8 @@ export const Route = createFileRoute("/_authenticated/explore-communities/")({
   }),
   head: () => ({
     meta: [
-      { title: "Communities — DOT" },
-      { name: "description", content: "Find and join university, city, industry, interest and builder communities on DOT." },
+      { title: "Communities — BUILD" },
+      { name: "description", content: "Find and join university, city, industry, interest and builder communities on BUILD." },
     ],
   }),
   component: DirectoryPage,
@@ -56,7 +56,7 @@ function DirectoryPage() {
     <AppShell>
       <section className="relative overflow-hidden rounded-[24px] border border-border bg-hero-ink px-6 py-8 text-hero-ink-foreground sm:px-10 sm:py-10">
         <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-gold/20 blur-3xl" />
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary-foreground/70">DOT Communities</p>
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary-foreground/70">BUILD Communities</p>
         <h1 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Find your people</h1>
         <p className="mt-2 max-w-xl text-sm text-primary-foreground/80">
           Join university, city, industry, interest and builder communities. You can belong to more than one.

@@ -46,7 +46,7 @@ import {
 export const Route = createFileRoute("/_authenticated/build/")({
   head: () => ({
     meta: [
-      { title: "Build — Venture Operating Workspace — DOT" },
+      { title: "Ventures — Operating Workspace — BUILD" },
       {
         name: "description",
         content:
@@ -162,7 +162,7 @@ function BuildWorkspacePage() {
         <TintedBentoTile
           label="Learning Modules"
           value={String(academyQuery.data?.completedModules ?? 0)}
-          meta="Completed on DOT"
+          meta="Completed on BUILD"
           icon={GraduationCap}
           tone="neutral"
           to="/challenge"
@@ -360,7 +360,7 @@ function BuildWorkspacePage() {
             },
             {
               title: "ARISE Foundry",
-              desc: "Structured execution cohorts hosted on DOT.",
+              desc: "Structured execution cohorts hosted on BUILD.",
               to: "/foundry",
               icon: Building2,
             },

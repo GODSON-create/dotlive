@@ -28,17 +28,17 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DOT — Venture Building & Capital Platform | Build Better. Build Faster." },
+      { title: "BUILD by DOT — Venture-Building & Execution Application | Build Better. Build Faster." },
       {
         name: "description",
         content:
-          "Build better. Build faster. DOT brings venture development, business intelligence, FINDR discovery, collaboration, and capital access into one integrated platform for founders and investors.",
+          "Build better. Build faster. BUILD by DOT is the venture-building and execution application within the DOT ecosystem — uniting venture development, GRIOT AI intelligence, FINDR discovery, collaboration, and AURION capital rails.",
       },
-      { property: "og:title", content: "DOT — Venture Building & Capital Platform" },
+      { property: "og:title", content: "BUILD by DOT — Venture-Building & Execution Application" },
       {
         property: "og:description",
         content:
-          "Build better. Build faster. One integrated environment to build stronger ventures, evaluate opportunities on FINDR, and move forward faster.",
+          "Build better. Build faster. Develop stronger ventures, evaluate opportunities on FINDR, and connect across the DOT ecosystem inside BUILD.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -61,7 +61,7 @@ const WORKSPACE_TABS = [
       { k: "GRIOT AI & Intelligence", v: "Operational readiness & AI venture support" },
       { k: "Progress History", v: "Clear milestones & transparent change logs" },
     ],
-    ctaLabel: "Start building free",
+    ctaLabel: "Get BUILD",
     ctaTo: "/start",
   },
   {
@@ -71,7 +71,7 @@ const WORKSPACE_TABS = [
     icon: SignFindr,
     headline: "Discover prepared ventures and evaluate opportunities with clarity.",
     summary:
-      "FINDR is DOT's integrated venture and asset discovery marketplace — connecting reviewed founder profiles with qualified investors while keeping public discovery distinct from formal offerings.",
+      "FINDR is the integrated venture and asset discovery marketplace inside BUILD — connecting reviewed founder profiles with qualified investors while keeping public discovery distinct from formal offerings.",
     facts: [
       { k: "Curated Discovery", v: "Reviewed venture & asset dossiers" },
       { k: "Controlled Access", v: "Public, verified investor & private tiers" },
@@ -87,25 +87,25 @@ const WORKSPACE_TABS = [
     icon: SignAurion,
     headline: "Navigate capital access and financial infrastructure in one place.",
     summary:
-      "Powered by AURION financial infrastructure inside DOT, manage wallet rails, investor readiness, and institutional participation while keeping non-cash DOT platform credits clearly separate from financial assets.",
+      "Powered by AURION financial infrastructure inside BUILD, manage wallet rails, investor readiness, and institutional participation while keeping non-cash DOT ecosystem credits clearly separate from financial assets.",
     facts: [
       { k: "AURION Financial Rails", v: "Wallet & institutional capital infrastructure" },
       { k: "Clear Separation", v: "Non-cash DOT credits kept distinct from cash" },
       { k: "Measured Rollout", v: "Financial features activate only when verified" },
     ],
-    ctaLabel: "Explore the platform",
+    ctaLabel: "Explore BUILD",
     ctaTo: "/platform",
   },
   {
     id: "ping",
     num: "№04",
-    label: "Ping · Distribution & Network",
+    label: "PING by DOT · Distribution & Network",
     icon: SignPing,
     headline: "Connect founders, investors, institutions, and communities directly.",
     summary:
-      "Supported by Ping communication and distribution capabilities, move conversations forward faster with live operator sessions, execution Foundries, and active local communities.",
+      "Connected to PING by DOT — the communication and distribution application in the DOT ecosystem — move conversations forward faster alongside live operator sessions, execution Foundries, and active communities in BUILD.",
     facts: [
-      { k: "Ping Communication", v: "Structured founder, builder & investor reach" },
+      { k: "PING by DOT", v: "Dedicated communication & distribution app" },
       { k: "Live Sessions", v: "Operator workshops, cohorts & DOT DEMO" },
       { k: "Ecosystem Hubs", v: "Campus, city, sector & Foundry communities" },
     ],
@@ -218,7 +218,7 @@ function LandingPage() {
               <div className="relative z-10 mx-auto max-w-3xl text-center">
                 <div className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3.5 py-1.5 text-xs font-semibold tracking-tight text-foreground backdrop-blur-xl">
                   <LiveDotSign tone="volt" pulse />
-                  <span>DOT · Venture Building &amp; Capital Platform</span>
+                  <span>BUILD by DOT · Venture-Building &amp; Execution Application</span>
                 </div>
 
                 <h1 className="relative mx-auto mt-6 font-display text-[2.6rem] font-extrabold leading-[0.98] tracking-[-0.04em] text-foreground sm:text-[4rem] lg:text-[4.6rem]">
@@ -234,23 +234,26 @@ function LandingPage() {
                 </h1>
 
                 <p className="mx-auto mt-5 max-w-xl text-sm font-medium leading-relaxed text-muted-foreground sm:text-base">
-                  DOT brings venture development, business intelligence, discovery, collaboration, and capital access into one integrated environment.
+                  <strong>BUILD by DOT</strong> is the venture-building and execution application within the DOT ecosystem — uniting venture workspaces, GRIOT AI intelligence, FINDR discovery, collaboration, and AURION capital access.
                 </p>
 
-                {/* Centerpiece Double-Ring Tactile CTA + Companion Prism */}
+                {/* Centerpiece Double-Ring Tactile CTA + Primary Website CTAs */}
                 <div className="mt-8 flex flex-col items-center justify-center gap-4">
                   <TactileHeroButton to="/start">
-                    Start building free
+                    Get BUILD
                   </TactileHeroButton>
 
-                  <div className="flex flex-col items-center justify-center gap-2.5 text-xs text-muted-foreground sm:flex-row sm:gap-3">
+                  <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs text-muted-foreground sm:gap-3">
+                    <DotCapsuleButton to="/platform" variant="glass" size="sm" showArrow>
+                      Explore BUILD
+                    </DotCapsuleButton>
                     <DotCapsuleButton to="/auth" variant="glass" size="sm" showArrow diagonal>
-                      Open workspace
+                      Sign In
                     </DotCapsuleButton>
                     <span className="hidden h-3 w-px bg-border sm:inline-block" aria-hidden="true" />
                     <span className="inline-flex items-center justify-center gap-1.5 text-center font-medium">
                       <SignVerifySeal className="size-3.5 shrink-0 text-primary" />
-                      <span>For founders, investors, builders &amp; institutions</span>
+                      <span>Powered by the DOT ecosystem</span>
                     </span>
                   </div>
                 </div>
@@ -272,7 +275,7 @@ function LandingPage() {
                 <div className="max-w-xl space-y-2.5">
                   <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary backdrop-blur-xl">
                     <LiveDotSign tone="emerald" />
-                    Inside DOT
+                    Inside BUILD
                   </span>
                   <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
                     Everything you need to build, evaluate, and move forward faster.
@@ -282,7 +285,7 @@ function LandingPage() {
                 {/* Floating Glass Pill Switcher */}
                 <div
                   role="tablist"
-                  aria-label="DOT Platform Capabilities"
+                  aria-label="BUILD Application Capabilities"
                   className="dot-glass inline-flex max-w-full flex-wrap items-center gap-1 rounded-full p-1.5"
                 >
                   {WORKSPACE_TABS.map((tab) => {
@@ -387,7 +390,7 @@ function LandingPage() {
               <div className="max-w-xl space-y-2">
                 <span className="inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-xs font-semibold text-primary backdrop-blur-xl">
                   <SignFoundry className="size-3.5" />
-                  How DOT Works
+                  How BUILD Works
                 </span>
                 <h2 className="font-display text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-4xl">
                   From early concept to investor-ready discovery.
@@ -501,18 +504,27 @@ function LandingPage() {
                 <div className="relative z-10 mx-auto max-w-2xl">
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-xs font-semibold text-bento-volt">
                     <LiveDotSign tone="volt" pulse />
-                    DOT · Venture Building &amp; Capital Platform
+                    BUILD by DOT · Venture-Building &amp; Execution Application
                   </span>
                   <h2 className="mt-4 font-display text-3xl font-extrabold leading-[1.04] tracking-[-0.03em] text-white sm:text-5xl">
-                    Build better. Build faster. Start today.
+                    Build better. Build faster. Get BUILD today.
                   </h2>
                   <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/70 sm:text-base">
-                    Join founders, investors, builders, institutions, and community leaders moving stronger ventures forward inside one integrated environment.
+                    Launch BUILD on the web or install it on desktop and mobile — connected to your unified DOT ecosystem account.
                   </p>
                   <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                    <TactileHeroButton to="/auth" search={{ mode: "signup" }} showCompanion={false}>
-                      Create free account
+                    <TactileHeroButton to="/start" showCompanion={false}>
+                      Get BUILD
                     </TactileHeroButton>
+                    <DotCapsuleButton
+                      to="/platform"
+                      variant="glass"
+                      size="lg"
+                      showArrow
+                      className="border-white/18 bg-white/[0.07] text-white hover:bg-white/[0.14]"
+                    >
+                      Explore BUILD
+                    </DotCapsuleButton>
                     <DotCapsuleButton
                       to="/auth"
                       variant="glass"
@@ -521,7 +533,7 @@ function LandingPage() {
                       diagonal
                       className="border-white/18 bg-white/[0.07] text-white hover:bg-white/[0.14]"
                     >
-                      Sign in
+                      Sign In
                     </DotCapsuleButton>
                   </div>
                 </div>

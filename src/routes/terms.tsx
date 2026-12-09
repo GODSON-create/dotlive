@@ -7,11 +7,11 @@ import { LiveDotSign } from "@/components/dot/DotSymbols";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms of Service — DOT" },
+      { title: "Terms of Service — BUILD by DOT" },
       {
         name: "description",
         content:
-          "Terms governing use of DOT workspaces, FINDR discovery listings, non-cash DOT Credits, and DOT BUILD 2027 participation.",
+          "Terms governing use of BUILD by DOT workspaces, FINDR discovery listings, non-cash DOT Credits, and DOT BUILD 2027 participation.",
       },
     ],
   }),
@@ -20,16 +20,16 @@ export const Route = createFileRoute("/terms")({
 
 const SECTIONS = [
   {
-    title: "1. Platform Use & Accounts",
-    body: "By accessing or using DOT, you agree to provide accurate account information, safeguard your credentials, and use DOT workspaces in compliance with applicable law. Administrative, investor, and capital partner privileges are granted strictly through authorised verification and review.",
+    title: "1. Application Use & DOT Ecosystem Accounts",
+    body: "By accessing or using BUILD (BUILD by DOT, operated by Avantage Group within the DOT technology ecosystem), you agree to provide accurate account information, safeguard your credentials, and use BUILD workspaces in compliance with applicable law. Administrative, investor, and capital partner privileges are granted strictly through authorised verification and review.",
   },
   {
     title: "2. Venture Dossiers & FINDR Discovery Boundary",
-    body: "Founders and asset owners remain responsible for the accuracy and legality of all information, metrics, and documents submitted to DOT. Publication of a venture or asset listing on FINDR reflects DOT profile review only and does NOT constitute investment advice, due diligence completion, financial endorsement, or an approved public securities offering.",
+    body: "Founders and asset owners remain responsible for the accuracy and legality of all information, metrics, and documents submitted in BUILD. Publication of a venture or asset listing on FINDR reflects profile completeness review only and does NOT constitute investment advice, due diligence completion, financial endorsement, or an approved public securities offering.",
   },
   {
-    title: "3. Non-Cash DOT Platform Credits vs. AURION",
-    body: "DOT Credits are closed-loop, non-cash platform utility credits used solely for eligible DOT workspace features and ecosystem services. DOT Credits are non-withdrawable, non-redeemable for cash, and strictly separate from fiat balances, digital assets, regulated offerings, or custody accounts governed by AURION.",
+    title: "3. Non-Cash DOT Ecosystem Credits vs. AURION",
+    body: "DOT Credits are closed-loop, non-cash utility credits used solely for eligible BUILD workspace features and DOT ecosystem services. DOT Credits are non-withdrawable, non-redeemable for cash, and strictly separate from fiat balances, digital assets, regulated offerings, or custody accounts governed by AURION.",
   },
   {
     title: "4. DOT BUILD 2027 Programme Terms",
@@ -37,11 +37,11 @@ const SECTIONS = [
   },
   {
     title: "5. Intellectual Property & User Content",
-    body: "You retain ownership of the venture materials, code, and documents you submit to DOT. You grant DOT a limited licence to host, process, display according to your chosen visibility settings, and evaluate submitted materials as required to operate the platform and programmes you enrol in.",
+    body: "You retain ownership of the venture materials, code, and documents you submit to BUILD. You grant Avantage Group and the DOT ecosystem a limited licence to host, process, display according to your chosen visibility settings, and evaluate submitted materials as required to operate BUILD and the programmes you enrol in.",
   },
   {
     title: "6. Enforcement & Suspension",
-    body: "DOT reserves the right to review, request revisions for, suspend, or remove listings or accounts that misrepresent facts, violate platform integrity, attempt unauthorised financial manipulation, or abuse other members.",
+    body: "We reserve the right to review, request revisions for, suspend, or remove listings or accounts in BUILD that misrepresent facts, violate platform integrity, attempt unauthorised financial manipulation, or abuse other members.",
   },
 ] as const;
 
@@ -61,7 +61,7 @@ function TermsPage() {
             Terms of Service
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Governing access to DOT workspaces, FINDR discovery, and DOT BUILD programmes.
+            Governing access to BUILD by DOT workspaces, FINDR discovery, and DOT BUILD programmes.
           </p>
 
           <div className="mt-8 space-y-6 border-t border-border pt-8">

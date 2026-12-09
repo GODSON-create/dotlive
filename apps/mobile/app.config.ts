@@ -19,9 +19,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   };
 
   const appNameByEnv: Record<DotAppEnv, string> = {
-    production: "DOT",
-    staging: "DOT Staging",
-    development: "DOT Dev",
+    production: "BUILD",
+    staging: "BUILD Staging",
+    development: "BUILD Dev",
   };
 
   const schemesByEnv: Record<DotAppEnv, string[]> = {
@@ -61,9 +61,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         NSCameraUsageDescription:
-          "DOT uses your camera to capture venture media, product demos, and builder profile photos.",
+          "BUILD uses your camera to capture venture media, product demos, and builder profile photos.",
         NSPhotoLibraryUsageDescription:
-          "DOT accesses your photo library so you can upload venture visuals and profile images.",
+          "BUILD accesses your photo library so you can upload venture visuals and profile images.",
       },
     },
     android: {

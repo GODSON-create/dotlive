@@ -10,7 +10,7 @@ import { listCommunities } from "@/lib/communities.functions";
 import { COMMUNITY_TYPE_LABELS, communityLocation, formatMemberCount, parseCommunityType } from "@/lib/communities";
 
 export const Route = createFileRoute("/_authenticated/explore-communities/$id")({
-  head: () => ({ meta: [{ title: "Community — DOT" }, { name: "description", content: "Community details on DOT." }] }),
+  head: () => ({ meta: [{ title: "Community — BUILD" }, { name: "description", content: "Community details on BUILD." }] }),
   component: CommunityDetail,
 });
 

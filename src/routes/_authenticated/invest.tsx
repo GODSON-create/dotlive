@@ -15,10 +15,10 @@ import {
 export const Route = createFileRoute("/_authenticated/invest")({
   head: () => ({
     meta: [
-      { title: "Invest & Capital Partners — DOT" },
+      { title: "Invest & Capital Partners — BUILD" },
       {
         name: "description",
-        content: "Investor and Capital Partner workspaces powered by AURION inside DOT.",
+        content: "Investor and Capital Partner workspaces powered by AURION inside BUILD.",
       },
     ],
   }),

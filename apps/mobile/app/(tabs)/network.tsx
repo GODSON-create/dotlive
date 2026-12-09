@@ -45,7 +45,7 @@ export default function NetworkScreen() {
         </DotText>
         <DotText variant="h1">Network</DotText>
         <DotText variant="bodySmall" tone="secondary">
-          Find cofounders, engineers, published ventures, and regional builder hubs across DOT.
+          Find cofounders, engineers, published ventures, and regional builder hubs across BUILD.
         </DotText>
       </View>
 
@@ -103,7 +103,7 @@ export default function NetworkScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Ionicons name="chatbubbles-outline" size={18} color={palette.emerald} />
-            <DotText variant="h3">Messaging via Ping</DotText>
+            <DotText variant="h3">Messaging via PING by DOT</DotText>
           </View>
           <DotBadge
             label={data?.ping.linked ? "Linked" : "Separate app"}
@@ -111,13 +111,13 @@ export default function NetworkScreen() {
           />
         </View>
         <DotText variant="caption" tone="secondary">
-          Direct messages and real-time rooms run on Ping. DOT launches Ping conversations via
-          deep links rather than duplicating chat inside DOT.
+          Direct messages and real-time rooms run on PING by DOT. BUILD launches PING conversations
+          via deep links rather than duplicating chat inside BUILD.
         </DotText>
         {data?.ping.deepLinkUrl ? (
           <View style={{ alignSelf: "flex-start", marginTop: 2 }}>
             <DotButton
-              label="Open Ping"
+              label="Open PING"
               variant="secondary"
               size="sm"
               onPress={() => Linking.openURL(data.ping.deepLinkUrl!).catch(() => undefined)}
@@ -136,7 +136,7 @@ export default function NetworkScreen() {
           {(data?.builders ?? []).length === 0 ? (
             <DotEmptyState
               title="No matching builders yet"
-              description="Try clearing your filter or check back as more builders complete their public DOT profiles."
+              description="Try clearing your filter or check back as more builders complete their public profiles in BUILD."
             />
           ) : (
             data!.builders.map((b) => (
@@ -157,7 +157,7 @@ export default function NetworkScreen() {
                       ) : null}
                     </View>
                     <DotText variant="caption" tone="muted">
-                      {b.headline || b.industry || "DOT Builder"}
+                      {b.headline || b.industry || "Builder"}
                       {b.location ? ` · ${b.location}` : ""}
                     </DotText>
                   </View>
@@ -180,7 +180,7 @@ export default function NetworkScreen() {
           {(data?.ventures ?? []).length === 0 ? (
             <DotEmptyState
               title="No published ventures match"
-              description="Published DOT ventures appear here once reviewed and approved for discovery."
+              description="Published ventures appear here once reviewed and approved for discovery in BUILD."
             />
           ) : (
             data!.ventures.map((v) => (

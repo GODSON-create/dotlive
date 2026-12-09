@@ -95,7 +95,7 @@ export default function ProgressiveOnboardingScreen() {
     setBusy(true);
     try {
       await submitMobileOnboarding({
-        name: name.trim() || "DOT Builder",
+        name: name.trim() || "Builder",
         username: username.trim() || null,
         location: location.trim() || null,
         industry,
@@ -159,8 +159,8 @@ export default function ProgressiveOnboardingScreen() {
             </DotText>
             <DotText variant="h1">Introduce yourself</DotText>
             <DotText variant="bodySmall" tone="secondary">
-              You can enrich your profile anytime. Start with the essentials so your DOT Home feels
-              personal.
+              You can enrich your profile anytime. Start with the essentials so your BUILD Home
+              feels personal.
             </DotText>
           </View>
 
@@ -197,7 +197,7 @@ export default function ProgressiveOnboardingScreen() {
             <DotText variant="eyebrow" tone="gold">
               PRIMARY INTENT
             </DotText>
-            <DotText variant="h1">What brings you to DOT?</DotText>
+            <DotText variant="h1">What brings you to BUILD?</DotText>
             <DotText variant="bodySmall" tone="secondary">
               We tailor your Home command centre around what matters most right now.
             </DotText>
@@ -271,7 +271,7 @@ export default function ProgressiveOnboardingScreen() {
             </DotText>
             <DotText variant="h1">Your sector & skills</DotText>
             <DotText variant="bodySmall" tone="secondary">
-              Helps DOT match you with relevant collaborators, ventures, and learning tracks.
+              Helps BUILD match you with relevant collaborators, ventures, and learning tracks.
             </DotText>
           </View>
 
@@ -362,7 +362,7 @@ export default function ProgressiveOnboardingScreen() {
             </DotText>
             <DotText variant="h1">Personalise your workspace</DotText>
             <DotText variant="bodySmall" tone="secondary">
-              Optional: give your venture idea a working name, or jump straight into DOT Home.
+              Optional: give your venture idea a working name, or jump straight into BUILD Home.
             </DotText>
           </View>
 
@@ -445,7 +445,7 @@ export default function ProgressiveOnboardingScreen() {
           />
         ) : (
           <DotButton
-            label="Enter DOT"
+            label="Enter BUILD"
             loading={busy}
             onPress={handleFinish}
             rightIcon={<Ionicons name="sparkles" size={18} color={palette.emeraldOnFill} />}

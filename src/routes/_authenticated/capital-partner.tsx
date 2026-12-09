@@ -23,7 +23,7 @@ import { EmptyState, StatusIndicator } from "@/components/dot/DotPrimitives";
 export const Route = createFileRoute("/_authenticated/capital-partner")({
   head: () => ({
     meta: [
-      { title: "Capital Partner Portal — DOT" },
+      { title: "Capital Partner Portal — BUILD" },
       {
         name: "description",
         content: "Institutional venture pipeline, mandate discovery, and AURION portfolio records.",

@@ -280,7 +280,7 @@ export default function HomeCommandCentreScreen() {
             {data.ventures.length === 0 ? (
               <DotEmptyState
                 title="Start your first venture"
-                description="Document your industry problem, business model, and stage in DOT Build — no programme enrollment required."
+                description="Document your industry problem, business model, and stage in BUILD — no programme enrollment required."
                 ctaLabel="Create venture draft"
                 onCta={() => router.push("/venture/new")}
               />

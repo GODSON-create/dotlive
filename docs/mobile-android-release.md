@@ -8,7 +8,7 @@
 
 DOT uses **Capacitor** on top of the existing TanStack Start + React 19 + Vite + Supabase + Vercel platform — zero duplicate mobile backends, zero separate user identities, and zero competing venture or programme tables.
 
-- **Application Name:** `DOT`
+- **Application Name:** `BUILD` (`BUILD by DOT`)
 - **Android Application ID / iOS Bundle ID:** `cv.dotlive.app`
 - **Native Shell Entry (`webDir`):** `mobile-shell/` (bundled branded offline/connectivity recovery page configured as `server.errorPath`)
 - **Remote Server Origin (`server.url`):** Configurable via `CAPACITOR_SERVER_URL` (defaults to `https://www.dotlive.cv`, avoiding apex `308` redirect hops)

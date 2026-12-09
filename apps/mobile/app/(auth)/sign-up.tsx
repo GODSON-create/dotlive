@@ -117,12 +117,12 @@ export default function SignUpScreen() {
         <>
           <View style={{ gap: 6 }}>
             <DotText variant="eyebrow" tone="gold">
-              JOIN DOT
+              BUILD BY DOT
             </DotText>
-            <DotText variant="h1">Create your builder identity</DotText>
+            <DotText variant="h1">Create your BUILD account</DotText>
             <DotText variant="bodySmall" tone="secondary">
-              One account gives you access to venture building, builder discovery, learning paths,
-              and DOT programmes across mobile and web.
+              One DOT ecosystem identity gives you access to BUILD venture workspaces, builder
+              discovery, learning paths, and cohorts across mobile and web.
             </DotText>
           </View>
 
@@ -167,7 +167,7 @@ export default function SignUpScreen() {
             ) : null}
 
             <DotButton
-              label="Create DOT Account"
+              label="Create BUILD Account"
               loading={busy}
               disabled={!configured}
               onPress={handleSignUp}

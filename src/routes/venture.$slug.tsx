@@ -38,10 +38,10 @@ import { useAuth } from "@/hooks/use-auth";
 export const Route = createFileRoute("/venture/$slug")({
   head: () => ({
     meta: [
-      { title: "Venture Profile — DOT" },
+      { title: "Venture Profile — BUILD by DOT" },
       {
         name: "description",
-        content: "Published venture profile on DOT.",
+        content: "Published venture profile on BUILD by DOT.",
       },
     ],
   }),
@@ -112,7 +112,7 @@ function PublicVentureProfile() {
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <DotCapsuleButton to="/auth" variant="volt" size="md" showArrow>
-                Sign in to DOT
+                Sign in to BUILD
               </DotCapsuleButton>
               <DotCapsuleButton to="/" variant="glass" size="md">
                 Home
@@ -208,7 +208,7 @@ function PublicVentureProfile() {
               </span>
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
-                  <span>{owner.name || "DOT Founder"}</span>
+                  <span>{owner.name || "BUILD Founder"}</span>
                   {owner.verified && (
                     <CheckCircle2 className="size-4 shrink-0 text-gold" strokeWidth={1.75} />
                   )}
@@ -263,7 +263,7 @@ function PublicVentureProfile() {
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-foreground">
-                      {m.name || "DOT Member"}
+                      {m.name || "BUILD Member"}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {m.title
@@ -400,7 +400,7 @@ function PublicVentureProfile() {
         <footer className="flex items-start gap-2.5 rounded-[16px] border border-border bg-card p-4 text-xs text-muted-foreground">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-gold" strokeWidth={1.75} />
           <p>
-            This is a founder-submitted venture profile approved for public discovery on DOT. It
+            This is a founder-submitted venture profile approved for public discovery on BUILD. It
             does not imply investment approval, due diligence completion, financial endorsement, or
             an active AURION investment offering.
           </p>

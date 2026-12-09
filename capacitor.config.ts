@@ -21,7 +21,7 @@ const isCleartextLocal =
 
 const config: CapacitorConfig = {
   appId: "cv.dotlive.app",
-  appName: "DOT",
+  appName: "BUILD",
   webDir: "mobile-shell",
   backgroundColor: "#07130F",
   server: {
