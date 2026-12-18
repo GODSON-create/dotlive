@@ -20,57 +20,28 @@ const updateCampaignInput = z.object({
 
 export const submitSpotlightCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
+  .inputValidator((data: unknown) => {
+    const payload =
+      data && typeof data === "object" && "data" in data ? (data as { data: unknown }).data : data;
     return submitCampaignInput.parse(payload);
   })
   .handler(async ({ data, context }) => {
-    const { userId, supabase } = context;
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { supabase } = context;
 
-    // Map packages to costs
-    const packageCosts: Record<string, number> = {
-      Starter: 20000,
-      Growth: 50000,
-      Premium: 200000,
-    };
-    const cost = packageCosts[data.packageType];
+    // Canonical Spotlight pricing & target impressions are enforced strictly in PostgreSQL
+    // by the single server-authoritative `create_spotlight_campaign_atomic` RPC (migration 0010).
+    // Client-supplied cost/impression parameters are intentionally omitted.
+    const { data: campaign, error: atomicErr } = await supabase.rpc(
+      "create_spotlight_campaign_atomic",
+      {
+        _venture_name: data.ventureName.trim(),
+        _pitch: data.pitch.trim(),
+        _package_type: data.packageType,
+      },
+    );
 
-    // Map packages to target impressions
-    const targetImpressions: Record<string, number> = {
-      Starter: 10000,
-      Growth: 30000,
-      Premium: 150000,
-    };
-
-    // 1. Charge spotlight fee
-    const { data: charged, error: chargeErr } = await supabase.rpc("charge_spotlight_fee", {
-      _user_id: userId,
-      _fee: cost,
-      _package: data.packageType,
-    });
-
-    if (chargeErr) throw new Error(chargeErr.message);
-    if (!charged) {
-      throw new Error("INSUFFICIENT_FUNDS");
-    }
-
-    // 2. Insert spotlight campaign (use supabaseAdmin to bypass founder write restrictions on specific fields)
-    const { data: campaign, error: insertErr } = await supabaseAdmin
-      .from("spotlight_campaigns")
-      .insert({
-        user_id: userId,
-        venture_name: data.ventureName,
-        pitch: data.pitch,
-        package_type: data.packageType,
-        cost_dot: cost,
-        target_impressions: targetImpressions[data.packageType],
-        status: "pending",
-      })
-      .select()
-      .single();
-
-    if (insertErr) throw new Error(insertErr.message);
+    if (atomicErr) throw new Error(atomicErr.message);
+    if (!campaign) throw new Error("Could not create Spotlight campaign");
     return campaign;
   });
 
@@ -88,51 +59,63 @@ export const getFounderCampaigns = createServerFn({ method: "GET" })
     return campaigns;
   });
 
+async function requireStrictAdmin(userId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: rows, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId);
+  if (error) throw new Error("UNAUTHORIZED");
+  const roles = (rows ?? []).map((r) => r.role);
+  if (!roles.includes("admin") && !roles.includes("super_admin")) {
+    throw new Error("UNAUTHORIZED");
+  }
+  return supabaseAdmin;
+}
+
 export const getAdminCampaigns = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { userId, supabase } = context;
+    const supabaseAdmin = await requireStrictAdmin(context.userId);
 
-    // Check if caller is admin
-    const { data: isAdmin, error: roleErr } = await supabase.rpc("is_admin", {
-      _user_id: userId,
-    });
-    if (roleErr || !isAdmin) {
-      throw new Error("UNAUTHORIZED");
-    }
-
-    const { data: campaigns, error } = await supabase
+    const { data: campaigns, error } = await supabaseAdmin
       .from("spotlight_campaigns")
-      .select(`
-        *,
-        profiles:user_id (
-          name,
-          email
-        )
-      `)
+      .select("*")
       .order("created_at", { ascending: false });
 
     if (error) throw new Error(error.message);
-    return campaigns;
+
+    const userIds = Array.from(new Set((campaigns ?? []).map((c) => c.user_id).filter(Boolean)));
+    let profileMap = new Map<string, { name: string | null; email: string | null }>();
+    if (userIds.length > 0) {
+      const { data: profiles } = await supabaseAdmin
+        .from("profiles")
+        .select("id, name, email")
+        .in("id", userIds);
+      profileMap = new Map((profiles ?? []).map((p) => [p.id, { name: p.name, email: p.email }]));
+    }
+
+    return (campaigns ?? []).map((c) => ({
+      ...c,
+      profiles: profileMap.get(c.user_id) ?? null,
+    }));
   });
 
 export const updateCampaignStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: any) => {
-    const payload = data && typeof data === "object" && "data" in data ? data.data : data;
+  .inputValidator((data: unknown) => {
+    const payload =
+      data && typeof data === "object" && "data" in data ? (data as { data: unknown }).data : data;
     return updateCampaignInput.parse(payload);
   })
   .handler(async ({ data, context }) => {
-    const { userId, supabase } = context;
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await requireStrictAdmin(context.userId);
 
-    // Check if caller is admin
-    const { data: isAdmin, error: roleErr } = await supabase.rpc("is_admin", {
-      _user_id: userId,
-    });
-    if (roleErr || !isAdmin) {
-      throw new Error("UNAUTHORIZED");
-    }
+    const { data: before } = await supabaseAdmin
+      .from("spotlight_campaigns")
+      .select("status, user_id")
+      .eq("id", data.campaignId)
+      .maybeSingle();
 
     const { data: campaign, error } = await supabaseAdmin
       .from("spotlight_campaigns")
@@ -150,5 +133,15 @@ export const updateCampaignStatus = createServerFn({ method: "POST" })
       .single();
 
     if (error) throw new Error(error.message);
+
+    await supabaseAdmin.from("admin_audit_log").insert({
+      admin_id: context.userId,
+      action: "spotlight_status_update",
+      target_user_id: before?.user_id ?? null,
+      reason: `Campaign ${data.campaignId} -> ${data.status}`,
+      before_value: JSON.stringify({ status: before?.status ?? null }),
+      after_value: JSON.stringify({ status: data.status }),
+    });
+
     return campaign;
   });

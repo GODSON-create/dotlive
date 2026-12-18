@@ -1,0 +1,17 @@
+// Windows CMake/Ninja MAX_PATH (260-char) mitigation for React Native New Architecture codegen.
+// Usage: ./gradlew -I ../scripts/android-cmake-fix.gradle assembleRelease
+allprojects { proj ->
+  proj.plugins.withId("com.android.library") {
+    def androidExt = proj.extensions.findByName("android")
+    if (androidExt != null) {
+      androidExt.externalNativeBuild.cmake.buildStagingDirectory = new File("C:/t/d/${proj.name}")
+    }
+  }
+  proj.plugins.withId("com.android.application") {
+    def androidExt = proj.extensions.findByName("android")
+    if (androidExt != null) {
+      androidExt.externalNativeBuild.cmake.buildStagingDirectory = new File("C:/t/a")
+      androidExt.defaultConfig.externalNativeBuild.cmake.arguments("-DCMAKE_OBJECT_PATH_MAX=245")
+    }
+  }
+}

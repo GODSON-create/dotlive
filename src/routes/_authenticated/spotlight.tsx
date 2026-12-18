@@ -27,10 +27,10 @@ import {
 export const Route = createFileRoute("/_authenticated/spotlight")({
   head: () => ({
     meta: [
-      { title: "Spotlight — Feature your venture on DOT" },
+      { title: "Spotlight — Feature your venture on BUILD" },
       {
         name: "description",
-        content: "Submit your venture for a DOT Spotlight placement and track your campaigns.",
+        content: "Submit your venture for a BUILD Spotlight placement and track your campaigns.",
       },
     ],
   }),

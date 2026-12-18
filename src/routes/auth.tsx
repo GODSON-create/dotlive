@@ -1,25 +1,40 @@
-import { useState, useEffect } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState, useEffect, useRef } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Mail, Loader2, ArrowLeft, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/use-auth";
 import { Logo } from "@/components/site/Logo";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { KineticBackdrop } from "@/components/site/KineticBackdrop";
+import { DotCapsuleButton } from "@/components/dot/DotButtons";
+import { LiveDotSign } from "@/components/dot/DotSymbols";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { consumePendingDeepLink, sanitizeInternalDestination } from "@/lib/ping/deep-links";
 import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
+  DOT_NATIVE_APP_ID,
+  isNativeCapacitorRuntime,
+  openExternalInAppBrowser,
+} from "@/lib/mobile/capacitor";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { mode?: "signin" | "signup" | "otp" | "forgot" } => {
+    const raw = search.mode;
+    if (raw === "signup" || raw === "otp" || raw === "forgot" || raw === "signin") {
+      return { mode: raw };
+    }
+    return {};
+  },
   head: () => ({
     meta: [
-      { title: "Sign in — DOT" },
-      { name: "description", content: "Sign in or create your DOT founder account." },
+      { title: "Sign In — BUILD" },
+      { name: "description", content: "Sign in or create your BUILD account with your DOT ecosystem identity." },
     ],
   }),
   component: AuthPage,
@@ -29,25 +44,77 @@ type Mode = "signin" | "signup" | "otp" | "otp-verify" | "forgot";
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { mode: searchMode } = Route.useSearch();
   const { user, loading } = useAuth();
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>(() => {
+    if (searchMode) return searchMode;
+    if (typeof window === "undefined") return "signin";
+    const param = new URLSearchParams(window.location.search).get("mode");
+    if (param === "signup" || param === "otp" || param === "forgot") return param;
+    return "signin";
+  });
+
+  useEffect(() => {
+    if (searchMode) {
+      setMode(searchMode);
+    }
+  }, [searchMode]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
+  const resolvedDestRef = useRef<string | null>(null);
+
+  function resolvePostAuthDestination(): string {
+    if (!resolvedDestRef.current) {
+      resolvedDestRef.current = consumePendingDeepLink() ?? "/dashboard";
+    }
+    return resolvedDestRef.current;
+  }
 
   useEffect(() => {
     if (!loading && user) {
-      navigate({ to: "/dashboard" });
+      const target = resolvePostAuthDestination();
+      navigate({ to: target as never, replace: true });
     }
   }, [user, loading, navigate]);
 
   async function handleGoogle() {
     setBusy(true);
     try {
+      const next =
+        typeof window !== "undefined"
+          ? sanitizeInternalDestination(new URLSearchParams(window.location.search).get("next"))
+          : null;
+
+      // Inside Android/iOS Capacitor WebViews, Google blocks embedded WebView OAuth
+      // (403 disallowed_useragent). Launch Chrome Custom Tabs / Safari View Controller
+      // and return via the registered custom app scheme `cv.dotlive.app://auth-callback`.
+      if (isNativeCapacitorRuntime()) {
+        const callbackUrl = next
+          ? `${DOT_NATIVE_APP_ID}://auth-callback?next=${encodeURIComponent(next)}`
+          : `${DOT_NATIVE_APP_ID}://auth-callback`;
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: callbackUrl,
+            skipBrowserRedirect: true,
+          },
+        });
+        if (error) throw error;
+        if (data?.url) {
+          await openExternalInAppBrowser(data.url);
+          setBusy(false);
+          return;
+        }
+      }
+
+      const redirectUri = next
+        ? `${window.location.origin}/auth?next=${encodeURIComponent(next)}`
+        : `${window.location.origin}/auth`;
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin + "/auth",
+        redirect_uri: redirectUri,
       });
       if (result && "error" in result && result.error) throw result.error;
     } catch (err) {
@@ -60,34 +127,48 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
+        const nextDest = resolvePostAuthDestination();
+        const { data, error } = await supabase.auth.signUp({
+          email: normalizedEmail,
           password,
           options: {
-            emailRedirectTo: window.location.origin + "/dashboard",
+            emailRedirectTo: `${window.location.origin}${nextDest}`,
             data: { name },
           },
         });
         if (error) throw error;
-        toast.success("Account created! Welcome to DOT.");
-        navigate({ to: "/dashboard" });
+        if (!data.session) {
+          toast.success(
+            "Account created! Check your email to confirm your address before signing in.",
+          );
+          setMode("signin");
+          return;
+        }
+        toast.success("Account created! Welcome to BUILD.");
+        navigate({ to: nextDest as never, replace: true });
       } else {
-        const finalEmail = email.trim().toLowerCase() === "admin" ? "admin@dotlive.cv" : email.trim();
-        const { data, error } = await supabase.auth.signInWithPassword({ email: finalEmail, password });
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
+        });
         if (error) throw error;
 
-        // Log session details into login_audit_log
         if (data.user) {
-          await supabase.from("login_audit_log").insert({
-            user_id: data.user.id,
-            email: data.user.email,
-            user_agent: navigator.userAgent,
-          });
+          try {
+            await supabase.from("login_audit_log").insert({
+              user_id: data.user.id,
+              email: data.user.email,
+              user_agent: navigator.userAgent,
+            });
+          } catch {
+            // Non-blocking audit write: never prevent authenticated login navigation
+          }
         }
 
         toast.success("Welcome back!");
-        navigate({ to: "/dashboard" });
+        navigate({ to: resolvePostAuthDestination() as never, replace: true });
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Authentication failed");
@@ -100,9 +181,9 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const finalEmail = email.trim().toLowerCase() === "admin" ? "admin@dotlive.cv" : email.trim();
+      const normalizedEmail = email.trim().toLowerCase();
       const { error } = await supabase.auth.signInWithOtp({
-        email: finalEmail,
+        email: normalizedEmail,
         options: { shouldCreateUser: true },
       });
       if (error) throw error;
@@ -118,21 +199,28 @@ function AuthPage() {
   async function handleVerifyOtp(value: string) {
     setBusy(true);
     try {
-      const finalEmail = email.trim().toLowerCase() === "admin" ? "admin@dotlive.cv" : email.trim();
-      const { data, error } = await supabase.auth.verifyOtp({ email: finalEmail, token: value, type: "email" });
+      const normalizedEmail = email.trim().toLowerCase();
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: normalizedEmail,
+        token: value,
+        type: "email",
+      });
       if (error) throw error;
 
-      // Log session details into login_audit_log
       if (data.user) {
-        await supabase.from("login_audit_log").insert({
-          user_id: data.user.id,
-          email: data.user.email,
-          user_agent: navigator.userAgent,
-        });
+        try {
+          await supabase.from("login_audit_log").insert({
+            user_id: data.user.id,
+            email: data.user.email,
+            user_agent: navigator.userAgent,
+          });
+        } catch {
+          // Non-blocking audit write: never prevent authenticated login navigation
+        }
       }
 
       toast.success("Signed in!");
-      navigate({ to: "/dashboard" });
+      navigate({ to: resolvePostAuthDestination() as never, replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Invalid code");
       setBusy(false);
@@ -143,8 +231,8 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const finalEmail = email.trim().toLowerCase() === "admin" ? "admin@dotlive.cv" : email.trim();
-      const { error } = await supabase.auth.resetPasswordForEmail(finalEmail, {
+      const normalizedEmail = email.trim().toLowerCase();
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
         redirectTo: window.location.origin + "/reset-password",
       });
       if (error) throw error;
@@ -158,13 +246,21 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-muted/30">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
-        <Link to="/" className="mb-8 flex justify-center">
+    <div className="relative flex min-h-dvh flex-col text-foreground">
+      <KineticBackdrop />
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
+        <div className="dot-glass mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full px-4">
           <Logo />
-        </Link>
-
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <DotCapsuleButton to="/" variant="glass" size="sm">
+              Home
+            </DotCapsuleButton>
+          </div>
+        </div>
+      </header>
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-12 pt-6">
+        <div className="dot-glass-panel rounded-[32px] p-6 sm:p-8">
           {mode === "otp-verify" ? (
             <div className="space-y-6 text-center">
               <button
@@ -201,21 +297,25 @@ function AuthPage() {
           ) : (
             <>
               <div className="mb-6 text-center">
-                <h1 className="font-display text-2xl font-bold">
+                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1 text-[11px] font-semibold text-primary">
+                  <LiveDotSign tone="volt" />
+                  <span>BUILD by DOT · DOT Ecosystem Identity</span>
+                </div>
+                <h1 className="font-display text-2xl font-extrabold tracking-[-0.025em]">
                   {mode === "signup"
-                    ? "Create your account"
+                    ? "Create your BUILD account"
                     : mode === "forgot"
                       ? "Reset password"
                       : mode === "otp"
                         ? "Sign in with email code"
-                        : "Welcome back"}
+                        : "Sign in to BUILD"}
                 </h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {mode === "signup"
-                    ? "Start your venture progression journey"
+                    ? "One DOT ecosystem identity for BUILD on web, desktop, and mobile"
                     : mode === "forgot"
                       ? "We'll email you a reset link"
-                      : "Africa's Venture Progression Network"}
+                      : "Venture-building & execution application"}
                 </p>
               </div>
 
@@ -251,7 +351,11 @@ function AuthPage() {
                     />
                   </div>
                   <Button type="submit" variant="hero" className="w-full" disabled={busy}>
-                    {busy ? <Loader2 className="size-4 animate-spin" /> : <Mail className="size-4" />}
+                    {busy ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Mail className="size-4" />
+                    )}
                     Send reset link
                   </Button>
                 </form>
@@ -269,7 +373,11 @@ function AuthPage() {
                     />
                   </div>
                   <Button type="submit" variant="hero" className="w-full" disabled={busy}>
-                    {busy ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
+                    {busy ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <KeyRound className="size-4" />
+                    )}
                     Send code
                   </Button>
                 </form>
@@ -338,8 +446,11 @@ function AuthPage() {
                       Sign in with a one-time code instead
                     </button>
                     <p className="text-muted-foreground">
-                      New to DOT?{" "}
-                      <button onClick={() => setMode("signup")} className="font-medium text-primary hover:underline">
+                      New to BUILD?{" "}
+                      <button
+                        onClick={() => setMode("signup")}
+                        className="font-medium text-primary hover:underline"
+                      >
                         Create an account
                       </button>
                     </p>
@@ -348,13 +459,19 @@ function AuthPage() {
                 {mode === "signup" && (
                   <p className="text-muted-foreground">
                     Already have an account?{" "}
-                    <button onClick={() => setMode("signin")} className="font-medium text-primary hover:underline">
+                    <button
+                      onClick={() => setMode("signin")}
+                      className="font-medium text-primary hover:underline"
+                    >
                       Sign in
                     </button>
                   </p>
                 )}
                 {(mode === "forgot" || mode === "otp") && (
-                  <button onClick={() => setMode("signin")} className="text-muted-foreground hover:text-foreground">
+                  <button
+                    onClick={() => setMode("signin")}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
                     Back to sign in
                   </button>
                 )}
@@ -362,7 +479,7 @@ function AuthPage() {
             </>
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

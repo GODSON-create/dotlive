@@ -60,8 +60,8 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/work")({
   head: () => ({
     meta: [
-      { title: "DOT Work — Earn DOT" },
-      { name: "description", content: "Hire builders or sell your skills and earn DOT." },
+      { title: "BUILD Work — BUILD" },
+      { name: "description", content: "Hire builders or sell your skills and earn DOT credits in BUILD." },
     ],
   }),
   component: WorkPage,
@@ -86,8 +86,8 @@ function WorkPage() {
           <Hammer className="size-5" />
         </span>
         <div>
-          <h1 className="font-display text-3xl font-bold">DOT Work</h1>
-          <p className="text-sm text-muted-foreground">Hire builders or earn DOT with your skills.</p>
+          <h1 className="font-display text-3xl font-bold">BUILD Work</h1>
+          <p className="text-sm text-muted-foreground">Hire builders or earn DOT credits with your skills.</p>
         </div>
       </div>
 
@@ -191,8 +191,10 @@ function ServiceCard({ service, onOrder }: { service: Service; onOrder: () => vo
       </div>
       <div className="mt-4 flex items-center justify-between">
         <div>
-          <p className="font-display text-lg font-bold text-primary">{formatDot(service.price_dot)} DOT</p>
-          <p className="text-xs text-muted-foreground">{formatNaira(dotToNaira(service.price_dot))}</p>
+          <p className="font-display text-lg font-bold text-primary">
+            {formatDot(service.price_dot)} DOT
+          </p>
+          <p className="text-[11px] text-muted-foreground">DOT platform credits</p>
         </div>
         <Button variant="hero" onClick={onOrder}>
           Order
@@ -417,17 +419,27 @@ function SellTab() {
   const { data: stats } = useBuilderStats(user?.id);
   const qc = useQueryClient();
   const [editService, setEditService] = useState<Service | null | "new">(null);
+  const [deliverOrderId, setDeliverOrderId] = useState<string | null>(null);
+  const [deliveryNote, setDeliveryNote] = useState("");
+  const [delivering, setDelivering] = useState(false);
 
-  async function deliver(id: string) {
-    const note = window.prompt("Add a delivery note or link for the client:");
-    if (note === null) return;
+  async function confirmDeliver() {
+    if (!deliverOrderId) return;
+    setDelivering(true);
     try {
-      const { error } = await supabase.rpc("deliver_service_order", { _order_id: id, _note: note || undefined });
+      const { error } = await supabase.rpc("deliver_service_order", {
+        _order_id: deliverOrderId,
+        _note: deliveryNote.trim() || undefined,
+      });
       if (error) throw error;
       qc.invalidateQueries({ queryKey: ["orders", "builder"] });
       toast.success("Marked as delivered.");
+      setDeliverOrderId(null);
+      setDeliveryNote("");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not deliver");
+    } finally {
+      setDelivering(false);
     }
   }
 
@@ -528,7 +540,15 @@ function SellTab() {
                     </p>
                   )}
                   {o.status === "in_progress" && (
-                    <Button variant="hero" size="sm" className="mt-4" onClick={() => deliver(o.id)}>
+                    <Button
+                      variant="hero"
+                      size="sm"
+                      className="mt-4"
+                      onClick={() => {
+                        setDeliverOrderId(o.id);
+                        setDeliveryNote("");
+                      }}
+                    >
                       Mark delivered
                     </Button>
                   )}
@@ -545,6 +565,44 @@ function SellTab() {
           onClose={() => setEditService(null)}
         />
       )}
+
+      <Dialog
+        open={deliverOrderId !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeliverOrderId(null);
+            setDeliveryNote("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display">Mark Order as Delivered</DialogTitle>
+            <DialogDescription>
+              Include a brief delivery note or HTTPS link for the client before requesting sign-off.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            <Label htmlFor="work-delivery-note">Delivery note or link (optional)</Label>
+            <Textarea
+              id="work-delivery-note"
+              rows={3}
+              value={deliveryNote}
+              onChange={(e) => setDeliveryNote(e.target.value)}
+              placeholder="e.g. Uploaded final files and Figma link: https://..."
+            />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDeliverOrderId(null)} disabled={delivering}>
+              Cancel
+            </Button>
+            <Button variant="hero" onClick={() => void confirmDeliver()} disabled={delivering}>
+              {delivering && <Loader2 className="size-4 animate-spin" />}
+              Confirm delivery
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -827,31 +885,45 @@ function JobsTab() {
   }
 
   function handleApply(job: any) {
-    let dest = job.application_destination;
+    const dest = String(job.application_destination ?? "").trim();
+    if (!dest) return;
     if (job.application_type === "whatsapp") {
       let phone = dest.replace(/[^0-9]/g, "");
       if (!phone.startsWith("234") && phone.startsWith("0")) {
         phone = "234" + phone.slice(1);
       }
       const text = encodeURIComponent(
-        `Hello, I am applying for your job listing: "${job.title}" on DOT.`
+        `Hello, I am applying for your job listing: "${job.title}" on BUILD.`
       );
-      window.open(`https://wa.me/${phone}?text=${text}`, "_blank");
+      window.open(`https://wa.me/${phone}?text=${text}`, "_blank", "noopener,noreferrer");
     } else if (job.application_type === "email") {
-      window.open(`mailto:${dest}?subject=${encodeURIComponent("Job Application: " + job.title)}`, "_blank");
+      window.open(
+        `mailto:${dest}?subject=${encodeURIComponent("Job Application: " + job.title)}`,
+        "_blank",
+        "noopener,noreferrer",
+      );
     } else {
       let url = dest;
       if (!/^https?:\/\//i.test(url)) {
         url = "https://" + url;
       }
-      window.open(url, "_blank");
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+          toast.error("Invalid application URL.");
+          return;
+        }
+        window.open(parsed.toString(), "_blank", "noopener,noreferrer");
+      } catch {
+        toast.error("Invalid application URL.");
+      }
     }
   }
 
   return (
     <div className="mt-4 space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-1 flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -862,7 +934,7 @@ function JobsTab() {
             />
           </div>
           <Select value={category || "all"} onValueChange={(v) => setCategory(v === "all" ? "" : v)}>
-            <SelectTrigger className="w-48 sm:w-56 bg-background border-border text-foreground">
+            <SelectTrigger className="w-full sm:w-56 bg-background border-border text-foreground">
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent className="bg-popover border-border">

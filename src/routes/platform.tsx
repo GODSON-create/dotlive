@@ -1,17 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell, FeatureGrid } from "@/components/site/PageShell";
+import { DotCapsuleButton, TactileHeroButton } from "@/components/dot/DotButtons";
 
 export const Route = createFileRoute("/platform")({
   head: () => ({
     meta: [
-      { title: "Platform — DOT" },
+      { title: "Explore BUILD — BUILD by DOT | Venture-Building & Execution Application" },
       {
         name: "description",
         content:
-          "The six pillars of DOT: Vantage, DOT Academy, Founder Sessions, Pitchathons, DOT Demo and the Community Operating System.",
+          "Explore how BUILD by DOT unites venture workspaces, GRIOT AI intelligence, FINDR discovery, PING by DOT connectivity, AURION capital rails, and communities.",
       },
-      { property: "og:title", content: "The DOT Platform" },
-      { property: "og:description", content: "Six pillars. One venture progression network." },
+      { property: "og:title", content: "Explore BUILD — BUILD by DOT" },
+      {
+        property: "og:description",
+        content:
+          "Build better. Build faster. Explore the venture-building and execution application within the DOT ecosystem.",
+      },
     ],
   }),
   component: PlatformPage,
@@ -19,39 +24,56 @@ export const Route = createFileRoute("/platform")({
 
 const pillars = [
   {
-    title: "Vantage",
-    desc: "Venture assessment and intelligence engine. A 0–1000 Vantage Point plus fundability and investment readiness scores with reports, benchmarking and reassessment.",
+    title: "Venture Development",
+    tag: "Core Workspace",
+    desc: "Build structured venture profiles, collaborate with co-founders and builders, attach supporting evidence, and track every milestone from early draft to public launch.",
   },
   {
-    title: "DOT Academy",
-    desc: "Founder learning progression powered by Whop. DOT handles access control, course tracking, scoring, rewards and eligibility — Whop handles content delivery.",
+    title: "GRIOT AI & Venture Intelligence",
+    tag: "GRIOT AI",
+    desc: "AI capabilities and operational readiness diagnostics embedded inside BUILD to help founders analyze markets, architect solutions, and close execution gaps early.",
   },
   {
-    title: "Founder Sessions",
-    desc: "Live access to entrepreneurs, investors, operators and experts. Event listings, DOT-based registration, attendance tracking and replays.",
+    title: "FINDR Discovery Marketplace",
+    tag: "FINDR",
+    desc: "Surface reviewed venture profiles and structured asset dossiers inside BUILD's integrated discovery layer, keeping public profiles distinct from formal offerings.",
   },
   {
-    title: "Pitchathons",
-    desc: "Founder selection and evaluation. Applications, submissions, judge portals, scoring, rankings and leaderboards with configurable eligibility.",
+    title: "AURION Wallet & Capital Rails",
+    tag: "AURION",
+    desc: "Dedicated financial infrastructure powering BUILD Wallet rails, investor eligibility, and capital workflows while keeping non-cash DOT ecosystem credits distinct from financial assets.",
   },
   {
-    title: "DOT Demo",
-    desc: "Investor discovery and funding marketplace. Venture profiles, pitch decks, investor profiles, meeting requests and funding tracking.",
+    title: "PING by DOT Connectivity",
+    tag: "PING by DOT",
+    desc: "Connect BUILD with PING by DOT — the ecosystem's dedicated communication and distribution application — for structured alerts, reach, and founder-investor connections.",
   },
   {
-    title: "Community OS",
-    desc: "Community-led founder acquisition. Referral links, community dashboards, community Vantage scoring and DOT leader rewards.",
+    title: "Communities & Institutions",
+    tag: "Ecosystem",
+    desc: "Accelerate momentum through execution Foundries, university hubs, industry circles, competitive pitchathons, and tools built for community leaders.",
   },
 ];
 
 function PlatformPage() {
   return (
     <PageShell
-      eyebrow="The Platform"
-      title="Six integrated pillars built for venture progression"
-      intro="DOT combines venture intelligence, education, access, competition, capital discovery and community-led distribution into a single network."
+      eyebrow="Explore BUILD by DOT"
+      title="The venture-building and execution application in the DOT ecosystem"
+      intro="BUILD brings venture development, GRIOT AI intelligence, FINDR discovery, AURION wallet rails, PING by DOT connectivity, and communities into one focused application."
     >
       <FeatureGrid items={pillars} />
+      <div className="mt-12 flex flex-wrap items-center justify-center gap-4">
+        <TactileHeroButton to="/start" showCompanion={false}>
+          Get BUILD
+        </TactileHeroButton>
+        <DotCapsuleButton to="/auth" variant="glass" size="lg" showArrow diagonal>
+          Sign In
+        </DotCapsuleButton>
+        <DotCapsuleButton to="/scholarship" variant="glass" size="lg" showArrow>
+          DOT BUILD 2027 Cohort
+        </DotCapsuleButton>
+      </div>
     </PageShell>
   );
 }

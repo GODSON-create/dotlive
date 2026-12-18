@@ -1,7 +1,11 @@
 // DOT platform constants
 
-export const DOT_RATE_NGN = 15; // 1 DOT = ₦15
-export const MIN_DEPOSIT_DOT = 200; // minimum deposit
+/**
+ * Legacy NGN rate retained only for non-checkout historical display compatibility.
+ * Live Paystack checkout reads dynamic pricing strictly from server-side `wallet_settings`.
+ */
+export const DOT_RATE_NGN = 15;
+export const MIN_DEPOSIT_DOT = 200;
 
 export function dotToNaira(dot: number): number {
   return Math.round(dot * DOT_RATE_NGN);
@@ -19,10 +23,21 @@ export function formatDot(dot: number): string {
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(dot);
 }
 
+export function formatUsdCompact(amount: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+/**
+ * DOT founder progression stages.
+ * DOT Learn has been removed (education and media distribution live on Ping).
+ */
 export const JOURNEY_STAGES = [
   "Assess",
-  "Learn",
-  "Improve",
+  "Build",
   "Validate",
   "Pitch",
   "Fund",
@@ -30,6 +45,17 @@ export const JOURNEY_STAGES = [
 ] as const;
 
 export type JourneyStage = (typeof JOURNEY_STAGES)[number];
+
+export const VENTURE_STAGES = [
+  "Idea",
+  "Prototype",
+  "MVP",
+  "Early Traction",
+  "Growth",
+  "Scale",
+] as const;
+
+export type VentureStage = (typeof VENTURE_STAGES)[number];
 
 export type AppRole =
   | "founder"
@@ -54,26 +80,43 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   moderator: "Moderator",
 };
 
-// Roles a user can self-assign / switch into from the app
+/**
+ * Roles a member may self-assign directly.
+ * SECURITY (SEC-01): `investor`, `capital_partner`, `admin`, `super_admin`, and `moderator`
+ * are intentionally excluded so elevated workspaces and investor-scoped data require
+ * server-side verification, KYC/eligibility, or admin approval.
+ */
 export const SELF_ASSIGNABLE_ROLES: AppRole[] = [
   "founder",
   "builder",
   "vendor",
   "community_leader",
+];
+
+export const APPROVAL_REQUIRED_ROLES: AppRole[] = [
   "investor",
   "capital_partner",
+];
+
+export const PROTECTED_ROLES: AppRole[] = [
+  "investor",
+  "capital_partner",
+  "moderator",
+  "admin",
+  "super_admin",
 ];
 
 export const INDUSTRIES = [
   "Agriculture",
   "Fintech",
   "Health",
-  "Education",
+  "Climate & Energy",
   "Commerce",
   "Logistics",
-  "Energy",
+  "Infrastructure",
   "Media",
   "SaaS",
+  "AI & Data",
   "Other",
 ] as const;
 

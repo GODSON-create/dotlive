@@ -31,19 +31,18 @@ export async function trackPXXL(eventName: PXXLEvent, metadata: Record<string, a
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id || null;
 
-    // 3. Trigger server-side insertion into pxxl_analytics table
-    await trackEventServer({
-      data: {
-        eventName,
-        userId,
-        metadata: {
-          ...metadata,
-          path: typeof window !== "undefined" ? window.location.pathname : "",
-          userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
-          timestamp: new Date().toISOString(),
+    // 3. Trigger authenticated server-side insertion into pxxl_analytics table
+    if (userId) {
+      await trackEventServer({
+        data: {
+          eventName,
+          metadata: {
+            path: typeof window !== "undefined" ? window.location.pathname : "",
+            timestamp: new Date().toISOString(),
+          },
         },
-      },
-    });
+      });
+    }
 
     // 4. Fire-and-forget payload simulation to PXXL cloud API
     if (typeof window !== "undefined") {

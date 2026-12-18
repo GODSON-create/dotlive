@@ -38,13 +38,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { INDUSTRIES, AFRICAN_COUNTRIES, type AppRole, formatNaira, formatDot } from "@/lib/constants";
+import { INDUSTRIES, AFRICAN_COUNTRIES, SELF_ASSIGNABLE_ROLES, type AppRole, formatNaira, formatDot } from "@/lib/constants";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { submitAssessment } from "@/lib/vantage.functions";
+import { updateUserRoles } from "@/lib/user.functions";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
-  head: () => ({ meta: [{ title: "Welcome to DOT" }] }),
+  head: () => ({ meta: [{ title: "Welcome to BUILD" }] }),
   component: OnboardingPage,
 });
 
@@ -56,11 +57,10 @@ interface RoleOption {
 }
 
 const ROLE_OPTIONS: RoleOption[] = [
-  { role: "founder", title: "Founder", desc: "Building a venture and raising capital.", icon: Rocket },
+  { role: "founder", title: "Founder", desc: "Building a venture and tracking readiness.", icon: Rocket },
   { role: "builder", title: "Builder", desc: "Developer, designer, or product operator.", icon: Hammer },
   { role: "community_leader", title: "Community Leader", desc: "Running a startup community or hub.", icon: Users },
-  { role: "investor", title: "Investor", desc: "Discovering and backing high-potential startups.", icon: Briefcase },
-  { role: "vendor", title: "Vendor", desc: "Offering professional startup services.", icon: Store },
+  { role: "vendor", title: "Vendor", desc: "Offering specialist startup services.", icon: Store },
 ];
 
 const STAGE_OPTIONS = [
@@ -95,6 +95,7 @@ function OnboardingPage() {
   const navigate = useNavigate();
   const { user, roles, profile, loading, refresh } = useAuth();
   const submitAssessmentFn = useServerFn(submitAssessment);
+  const updateRolesFn = useServerFn(updateUserRoles);
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedRoles, setSelectedRoles] = useState<AppRole[]>([]);
@@ -202,15 +203,9 @@ function OnboardingPage() {
         .eq("id", user.id);
       if (profileErr) throw profileErr;
 
-      // 2. Insert user roles
-      const roleInserts = selectedRoles.map(role => ({
-        user_id: user.id,
-        role: role
-      }));
-      const { error: roleErr } = await supabase
-        .from("user_roles")
-        .insert(roleInserts);
-      if (roleErr && !roleErr.message.includes("duplicate")) throw roleErr;
+      // 2. Assign self-assignable roles via server function (SEC-01)
+      const safeRoles = selectedRoles.filter((r) => SELF_ASSIGNABLE_ROLES.includes(r));
+      await updateRolesFn({ data: { roles: safeRoles.length > 0 ? safeRoles : ["founder"] } });
 
       // 3. Upsert Founder Profile
       const { error: fpErr } = await supabase
@@ -245,7 +240,7 @@ function OnboardingPage() {
 
   function handleShare(platform: "whatsapp" | "linkedin" | "twitter") {
     if (!resultScore) return;
-    const shareText = `I just took my AVA baseline on DOT — AVA Score: ${resultScore.vantagePoint}. Now working on what to improve next.`;
+    const shareText = `I just took my AVA baseline on BUILD by DOT — AVA Score: ${resultScore.vantagePoint}. Now working on what to improve next.`;
     const url = encodeURIComponent(window.location.origin + `/result/${resultScore.assessmentId}`);
     
     let link = "";
@@ -309,7 +304,7 @@ function OnboardingPage() {
     ctx.fillStyle = "#64748b"; // slate-500
     ctx.font = "bold 26px sans-serif";
     ctx.letterSpacing = "6px";
-    ctx.fillText("DOT WRAPPED", 80, 150);
+    ctx.fillText("BUILD WRAPPED", 80, 150);
 
     ctx.fillStyle = "#ec4899"; // pink-500
     ctx.font = "bold 32px sans-serif";
@@ -394,7 +389,7 @@ function OnboardingPage() {
     ctx.fillText("🏆", 120, 1390);
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 36px sans-serif";
-    if (resultScore.rankPercent) ctx.fillText(`Top ${resultScore.rankPercent}% of founders on DOT`, 190, 1390);
+    if (resultScore.rankPercent) ctx.fillText(`Top ${resultScore.rankPercent}% of founders on BUILD`, 190, 1390);
 
     // SECTION 5: Scan Box
     drawRoundRect(80, 1490, 920, 210, 28, "rgba(15, 23, 42, 0.6)", "rgba(255, 255, 255, 0.03)", 1.5);
@@ -403,7 +398,7 @@ function OnboardingPage() {
     ctx.fillText("Find out what your startup is worth.", 120, 1560);
     ctx.fillStyle = "#94a3b8";
     ctx.font = "500 26px sans-serif";
-    ctx.fillText("Take your AVA assessment on DOT at", 120, 1615);
+    ctx.fillText("Take your AVA assessment on BUILD at", 120, 1615);
     ctx.fillStyle = "#ec4899";
     ctx.font = "bold 30px sans-serif";
     ctx.fillText("dotlive.cv", 120, 1665);
@@ -416,7 +411,7 @@ function OnboardingPage() {
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 32px sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText("DOT.", 1000, 1830);
+    ctx.fillText("BUILD by DOT", 1000, 1830);
 
     // 7. Trigger download
     const link = document.createElement("a");
@@ -736,7 +731,7 @@ function OnboardingPage() {
               <div className="absolute bottom-0 left-0 size-32 bg-[#89f336]/10 blur-3xl -z-10" />
 
               <div className="flex items-center justify-between mt-2">
-                <span className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">DOT WRAPPED</span>
+                <span className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">BUILD WRAPPED</span>
                 <span className="text-[10px] font-bold text-accent">#{resultScore.founderArchetype || "Founder"}</span>
               </div>
 
@@ -763,14 +758,14 @@ function OnboardingPage() {
                   <p className="text-xs font-semibold text-slate-400">Ecosystem Rank</p>
                   <p className="font-display text-base font-bold text-white mt-1 flex items-center gap-1.5">
                     <Trophy className="size-4 text-accent" />
-                    {resultScore.rankPercent ? `Top ${resultScore.rankPercent}% of founders on DOT` : "Not ranked yet"}
+                    {resultScore.rankPercent ? `Top ${resultScore.rankPercent}% of founders on BUILD` : "Not ranked yet"}
                   </p>
                 </div>
               </div>
 
               <div className="border-t border-white/10 pt-4 flex items-center justify-between text-[10px] text-slate-400">
                 <span>dotlive.cv/result/{resultScore.assessmentId}</span>
-                <span className="font-black text-white">DOT.</span>
+                <span className="font-black text-white">BUILD by DOT</span>
               </div>
             </div>
 

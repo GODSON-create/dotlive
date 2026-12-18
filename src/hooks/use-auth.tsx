@@ -30,6 +30,7 @@ interface Profile {
   industry: string | null;
   community: string | null;
   achievements: string[];
+  verified: boolean;
   force_password_change: boolean;
 }
 
@@ -48,7 +49,17 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const ROLE_PRIORITY: AppRole[] = ["admin", "super_admin", "community_leader", "investor", "capital_partner", "founder", "builder", "vendor"];
+const ROLE_PRIORITY: AppRole[] = [
+  "super_admin",
+  "admin",
+  "moderator",
+  "community_leader",
+  "investor",
+  "capital_partner",
+  "founder",
+  "builder",
+  "vendor",
+];
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -62,13 +73,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase
         .from("profiles")
         .select(
-          "id, name, email, phone, avatar_url, dot_id, username, active_role, banner_url, bio, location, website, linkedin, twitter, whatsapp, skills, industry, community, achievements, force_password_change"
+          "id, name, email, phone, avatar_url, dot_id, username, active_role, banner_url, bio, location, website, linkedin, twitter, whatsapp, skills, industry, community, achievements, verified, force_password_change"
         )
         .eq("id", uid)
         .maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", uid),
     ]);
-    setProfile((prof as any) ?? null);
+    setProfile((prof as unknown as Profile | null) ?? null);
     setRoles(((roleRows as { role: AppRole }[]) ?? []).map((r) => r.role));
   }, []);
 
@@ -118,21 +129,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRoles([]);
   }, []);
 
-  const switchActiveRole = useCallback(async (role: AppRole) => {
-    if (!user) return;
-    const { error } = await supabase
-      .from("profiles")
-      .update({ active_role: role })
-      .eq("id", user.id);
-    if (error) {
-      console.error("Failed to switch active role:", error);
-      throw error;
-    }
-    setProfile((prev) => (prev ? { ...prev, active_role: role } : null));
-  }, [user]);
+  const switchActiveRole = useCallback(
+    async (role: AppRole) => {
+      if (!user) return;
+      if (!roles.includes(role)) {
+        throw new Error("You can only switch to a role assigned to your account.");
+      }
+      const { error } = await supabase
+        .from("profiles")
+        .update({ active_role: role })
+        .eq("id", user.id);
+      if (error) {
+        console.error("Failed to switch active role:", error);
+        throw error;
+      }
+      setProfile((prev) => (prev ? { ...prev, active_role: role } : null));
+    },
+    [user, roles],
+  );
 
   const primaryRole = ROLE_PRIORITY.find((r) => roles.includes(r)) ?? null;
-  const activeRole = (profile?.active_role as AppRole) || primaryRole;
+  const savedActiveRole = profile?.active_role as AppRole | null | undefined;
+  const activeRole =
+    savedActiveRole && roles.includes(savedActiveRole) ? savedActiveRole : primaryRole;
 
   return (
     <AuthContext.Provider

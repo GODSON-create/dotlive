@@ -10,7 +10,7 @@ import { formatDot, formatNaira } from "@/lib/constants";
 export const Route = createFileRoute("/_authenticated/leaderboards")({
   head: () => ({
     meta: [
-      { title: "Ecosystem Leaderboards — DOT" },
+      { title: "Ecosystem Leaderboards — BUILD" },
       { name: "description", content: "Compare valuations and vantage scores across Africa's startup communities." },
     ],
   }),

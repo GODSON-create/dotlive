@@ -43,7 +43,7 @@ import { submitAssessment } from "@/lib/vantage.functions";
 export const Route = createFileRoute("/_authenticated/vantage")({
   head: () => ({
     meta: [
-      { title: "AVA Assessment — DOT" },
+      { title: "AVA Assessment — BUILD" },
       { name: "description", content: "Measure your venture with the AVA assessment." },
     ],
   }),
@@ -110,7 +110,7 @@ function VantagePage() {
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : "";
       if (errMsg.includes("INSUFFICIENT_FUNDS")) {
-        toast.error("You have used your 2 free attempts! Please fund your DOT Wallet with at least 100 DOT to perform a revaluation.", {
+        toast.error("You have used your 2 free attempts! Please fund your BUILD Wallet with at least 100 DOT to perform a revaluation.", {
           duration: 6000
         });
       } else {
@@ -253,10 +253,10 @@ function VantagePage() {
           </div>
 
           <div className="mt-6 flex flex-col gap-4 sm:flex-row">
-            <Button variant="hero" asChild className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 text-white font-semibold shadow-md">
+            <Button variant="hero" asChild className="rounded-full font-semibold shadow-sm">
               <Link to="/result/$id" params={{ id: latest.id }}>
-                <Sparkles className="mr-2 size-4 animate-pulse" />
-                View my DOT Wrapped Recap
+                <Sparkles className="mr-2 size-4" />
+                View my BUILD Wrapped Recap
               </Link>
             </Button>
           </div>
@@ -272,7 +272,7 @@ function VantagePage() {
                     <XAxis dataKey="date" className="text-xs" />
                     <YAxis className="text-xs" />
                     <Tooltip />
-                    <Line type="monotone" dataKey="vantage" name="AVA Score" stroke="hsl(var(--primary))" strokeWidth={2} dot />
+                    <Line type="monotone" dataKey="vantage" name="AVA Score" stroke="var(--primary)" strokeWidth={2} dot />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

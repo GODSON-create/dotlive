@@ -102,6 +102,7 @@ DECLARE
   _caller uuid := auth.uid();
 BEGIN
   IF NOT public.is_admin(_caller) THEN RAISE EXCEPTION 'Admins only'; END IF;
+  IF _amount IS NULL OR _amount <= 0 THEN RAISE EXCEPTION 'Amount must be positive'; END IF;
   IF EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _caller AND role = 'moderator') THEN
     RAISE EXCEPTION 'Moderators do not have permission to lock funds';
   END IF;
@@ -128,6 +129,7 @@ DECLARE
   _caller uuid := auth.uid();
 BEGIN
   IF NOT public.is_admin(_caller) THEN RAISE EXCEPTION 'Admins only'; END IF;
+  IF _amount IS NULL OR _amount <= 0 THEN RAISE EXCEPTION 'Amount must be positive'; END IF;
   IF EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _caller AND role = 'moderator') THEN
     RAISE EXCEPTION 'Moderators do not have permission to release funds';
   END IF;
@@ -154,6 +156,7 @@ DECLARE
   _caller uuid := auth.uid();
 BEGIN
   IF NOT public.is_admin(_caller) THEN RAISE EXCEPTION 'Admins only'; END IF;
+  IF _amount IS NULL OR _amount <= 0 THEN RAISE EXCEPTION 'Amount must be positive'; END IF;
   IF EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _caller AND role = 'moderator') THEN
     RAISE EXCEPTION 'Moderators do not have permission to burn funds';
   END IF;
@@ -183,6 +186,7 @@ DECLARE
   _caller uuid := auth.uid();
 BEGIN
   IF NOT public.is_admin(_caller) THEN RAISE EXCEPTION 'Admins only'; END IF;
+  IF _amount IS NULL OR _amount <= 0 THEN RAISE EXCEPTION 'Amount must be positive'; END IF;
   IF EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _caller AND role = 'moderator') THEN
     RAISE EXCEPTION 'Moderators do not have permission to transfer funds';
   END IF;
@@ -210,6 +214,15 @@ BEGIN
     VALUES (_caller, 'transfer_pools', _amount, _reason, 
             jsonb_build_object('from_pool', _from_pool, 'to_pool', _to_pool));
 END; $$;
+
+REVOKE ALL ON FUNCTION public.lock_pool_funds(text, numeric, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lock_pool_funds(text, numeric, text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.release_pool_funds(text, numeric, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.release_pool_funds(text, numeric, text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.burn_pool_funds(text, numeric, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.burn_pool_funds(text, numeric, text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.transfer_pool_funds(text, text, numeric, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.transfer_pool_funds(text, text, numeric, text) TO authenticated, service_role;
 
 -- 8. Create login_audit_log table to track device/session tracking
 CREATE TABLE IF NOT EXISTS public.login_audit_log (
@@ -244,154 +257,8 @@ ALTER TABLE public.jobs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Jobs viewable by authenticated" ON public.jobs FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Users manage own jobs" ON public.jobs FOR ALL TO authenticated USING (auth.uid() = poster_id) WITH CHECK (auth.uid() = poster_id);
 
--- 10. Automated Referral Rewards Trigger Functions
-CREATE OR REPLACE FUNCTION public.process_community_member_referral()
-RETURNS trigger AS $$
-DECLARE
-  _leader uuid;
-  _leader_name text;
-BEGIN
-  SELECT leader_id, name INTO _leader, _leader_name FROM public.communities WHERE id = NEW.community_id;
-  IF _leader IS NOT NULL AND _leader <> NEW.founder_id THEN
-    -- Update referrer (referred_by_id) in profiles
-    UPDATE public.profiles SET referred_by_id = _leader WHERE id = NEW.founder_id AND referred_by_id IS NULL;
-    
-    -- Award leader 500 DOT from community reward pool
-    UPDATE public.treasury_pools SET balance = balance - 500, total_allocated = total_allocated + 500 WHERE pool_name = 'community';
-    UPDATE public.wallets SET balance = balance + 500 WHERE user_id = _leader;
-    INSERT INTO public.transactions (user_id, amount, type, description)
-      VALUES (_leader, 500, 'Referral Reward', 'Referral bonus: member joined community');
-    
-    -- Award new member 200 DOT
-    UPDATE public.treasury_pools SET balance = balance - 200, total_allocated = total_allocated + 200 WHERE pool_name = 'community';
-    UPDATE public.wallets SET balance = balance + 200 WHERE user_id = NEW.founder_id;
-    INSERT INTO public.transactions (user_id, amount, type, description)
-      VALUES (NEW.founder_id, 200, 'Signup Reward', 'Welcome bonus: joined community');
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-DROP TRIGGER IF EXISTS trg_community_member_referral ON public.community_members;
-CREATE TRIGGER trg_community_member_referral AFTER INSERT ON public.community_members
-  FOR EACH ROW EXECUTE FUNCTION public.process_community_member_referral();
-
-CREATE OR REPLACE FUNCTION public.process_wallet_funding_referral()
-RETURNS trigger AS $$
-DECLARE
-  _referrer uuid;
-BEGIN
-  IF NEW.credited_at IS NOT NULL AND OLD.credited_at IS NULL THEN
-    SELECT referred_by_id INTO _referrer FROM public.profiles WHERE id = NEW.user_id;
-    IF _referrer IS NOT NULL THEN
-      -- Reward referrer with 1000 DOT from community pool
-      UPDATE public.treasury_pools SET balance = balance - 1000, total_allocated = total_allocated + 1000 WHERE pool_name = 'community';
-      UPDATE public.wallets SET balance = balance + 1000 WHERE user_id = _referrer;
-      INSERT INTO public.transactions (user_id, amount, type, description)
-        VALUES (_referrer, 1000, 'Referral Reward', 'Referral bonus: referred user funded wallet');
-    END IF;
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-DROP TRIGGER IF EXISTS trg_wallet_funding_referral ON public.payments;
-CREATE TRIGGER trg_wallet_funding_referral AFTER UPDATE ON public.payments
-  FOR EACH ROW EXECUTE FUNCTION public.process_wallet_funding_referral();
-
-CREATE OR REPLACE FUNCTION public.process_academy_completion_referral()
-RETURNS trigger AS $$
-DECLARE
-  _referrer uuid;
-BEGIN
-  IF NEW.status = 'completed' AND OLD.status <> 'completed' THEN
-    SELECT referred_by_id INTO _referrer FROM public.profiles WHERE id = NEW.user_id;
-    IF _referrer IS NOT NULL THEN
-      -- Reward referrer with 1000 DOT from reward pool
-      UPDATE public.treasury_pools SET balance = balance - 1000, total_allocated = total_allocated + 1000 WHERE pool_name = 'reward';
-      UPDATE public.wallets SET balance = balance + 1000 WHERE user_id = _referrer;
-      INSERT INTO public.transactions (user_id, amount, type, description)
-        VALUES (_referrer, 1000, 'Referral Reward', 'Referral bonus: referred user completed academy course');
-    END IF;
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-DROP TRIGGER IF EXISTS trg_academy_completion_referral ON public.course_enrollments;
-CREATE TRIGGER trg_academy_completion_referral AFTER UPDATE ON public.course_enrollments
-  FOR EACH ROW EXECUTE FUNCTION public.process_academy_completion_referral();
-
-CREATE OR REPLACE FUNCTION public.process_vantage_completion_referral()
-RETURNS trigger AS $$
-DECLARE
-  _referrer uuid;
-BEGIN
-  SELECT referred_by_id INTO _referrer FROM public.profiles WHERE id = NEW.user_id;
-  IF _referrer IS NOT NULL THEN
-    -- Reward referrer with 1000 DOT from reward pool
-    UPDATE public.treasury_pools SET balance = balance - 1000, total_allocated = total_allocated + 1000 WHERE pool_name = 'reward';
-    UPDATE public.wallets SET balance = balance + 1000 WHERE user_id = _referrer;
-    INSERT INTO public.transactions (user_id, amount, type, description)
-      VALUES (_referrer, 1000, 'Referral Reward', 'Referral bonus: referred user completed Vantage assessment');
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-DROP TRIGGER IF EXISTS trg_vantage_completion_referral ON public.assessments;
-CREATE TRIGGER trg_vantage_completion_referral AFTER INSERT ON public.assessments
-  FOR EACH ROW EXECUTE FUNCTION public.process_vantage_completion_referral();
-
--- 11. Seed initial Super Admin account
--- Email: admin@dotlive.cv | Password: admin2025
-CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
-
-DO $$
-DECLARE
-  _admin_id uuid := '00000000-0000-0000-0000-0000000000ad';
-  _hash text;
-BEGIN
-  _hash := public.crypt('admin2025', public.gen_salt('bf', 10));
-
-  -- Insert auth.users
-  INSERT INTO auth.users (
-    id,
-    instance_id,
-    email,
-    encrypted_password,
-    email_confirmed_at,
-    raw_app_meta_data,
-    raw_user_meta_data,
-    created_at,
-    updated_at,
-    role,
-    aud,
-    confirmation_token
-  )
-  VALUES (
-    _admin_id,
-    '00000000-0000-0000-0000-000000000000',
-    'admin@dotlive.cv',
-    _hash,
-    now(),
-    '{"provider": "email", "providers": ["email"]}'::jsonb,
-    '{"name": "admin", "username": "admin"}'::jsonb,
-    now(),
-    now(),
-    'authenticated',
-    'authenticated',
-    ''
-  )
-  ON CONFLICT (id) DO NOTHING;
-
-  -- Ensure profile exists
-  INSERT INTO public.profiles (id, name, email, dot_id, username, active_role, force_password_change)
-  VALUES (_admin_id, 'Admin', 'admin@dotlive.cv', 'DOT-ADMIN', 'admin', 'super_admin', true)
-  ON CONFLICT (id) DO UPDATE SET username = 'admin', active_role = 'super_admin', force_password_change = true;
-
-  -- Ensure super_admin role exists in user_roles
-  INSERT INTO public.user_roles (user_id, role)
-  VALUES (_admin_id, 'super_admin')
-  ON CONFLICT (user_id, role) DO NOTHING;
-END; $$;
+-- 10. Legacy automated referral minting triggers & hardcoded seed account REMOVED
+-- Security audit note: This unapplied migration previously contained uncapped
+-- auto-minting referral triggers and a hardcoded Super Admin password seed.
+-- Super Admin provisioning MUST be performed out-of-band via authenticated
+-- bootstrap (`bootstrap_super_admin`) rather than checked-in SQL credentials.
